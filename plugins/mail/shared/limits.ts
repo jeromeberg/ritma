@@ -1,0 +1,11 @@
+export const MEGABYTE = 1024 * 1024;
+export const MAX_FILE_BYTES = 10 * MEGABYTE;
+export const MAX_MESSAGE_BYTES = 20 * MEGABYTE;
+export const MAX_TEXT_BYTES = MEGABYTE;
+export const MAX_TEXT_CHARACTERS = 200_000;
+export const MAX_CHARACTERS_FOR_AGENTS = 30_000;
+export const MAX_RECIPIENTS = 50;
+export const MESSAGES_PER_PAGE = 50;
+export const MESSAGES_FOR_AGENTS = 25;
+export const MAX_OPEN_TASKS = 500;
+export const MAX_HANDOVERS = 5;

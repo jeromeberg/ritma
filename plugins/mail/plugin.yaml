@@ -1,0 +1,17 @@
+name: Mail
+description: Work on your e-mail with your agents
+icon: mail
+version: 1.0.0
+author: ritma
+server:
+  type: local
+  command: node
+  args: [server/index.mjs]
+  hosts:
+    - imap.mail.me.com:993
+    - smtp.mail.me.com:587
+    - imap.gmail.com:993
+    - smtp.gmail.com:465
+data: true
+page: true
+events: [received, assigned]
