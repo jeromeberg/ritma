@@ -1,15 +1,13 @@
 import { getSupportedLocales, UserModel } from "@ironcalc/nodejs";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { answer, ONLY_FOR_THE_SCREEN } from "../../common/server/results.ts";
 import { decodeFile, exportFile, importFile, type Region } from "./files.ts";
 import { type Library, MissingSpreadsheet } from "./library.ts";
 import type { Workbooks } from "./workbooks.ts";
 
-const ONLY_FOR_THE_SCREEN = { ui: { visibility: ["app"] } };
 const id = z.string();
 const region = { locale: z.string(), timeZone: z.string() };
-
-const answer = (result: object) => ({ content: [], structuredContent: { ...result } });
 
 function supportedRegion({ locale, timeZone }: Region): Region {
   const supported = getSupportedLocales();

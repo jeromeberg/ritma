@@ -1,70 +1,23 @@
 import assert from "node:assert/strict";
 import { randomInt } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { resolve } from "node:path";
-import { after, before, test, type TestContext } from "node:test";
+import { before, test, type TestContext } from "node:test";
 import { UserModel } from "@ironcalc/nodejs";
 import initializeEngine, { Model } from "@ironcalc/wasm";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { fromBase64, toBase64 } from "../plugins/common/view/base64.ts";
 import { parseCsv } from "../plugins/spreadsheet/server/csv.ts";
 import type { ExportedFile, OpenedSpreadsheet, SpreadsheetEntry, Update } from "../plugins/spreadsheet/shared/protocol.ts";
-import { fromBase64, toBase64 } from "../plugins/spreadsheet/view/base64.ts";
 import { type Remote, Sync, type SyncState } from "../plugins/spreadsheet/view/sync.ts";
-import { confinementFlags } from "../src/server/containers/flags.ts";
-import { docker, quietly } from "./support/docker.ts";
+import { docker } from "./support/docker.ts";
+import { pluginHarness, type PluginServer } from "./support/pluginServer.ts";
 
-type Result = { content: { type: string; text?: string; resource?: { uri: string; blob: string } }[]; structuredContent?: Record<string, unknown>; isError?: boolean };
-type Running = { call: (name: string, input: object) => Promise<Result>; text: (name: string, input: object) => Promise<string>; screen: <Data>(name: string, input: object) => Promise<Data>; client: Client; close: () => Promise<void> };
-
-const PLUGIN = resolve(import.meta.dirname, "../plugins/spreadsheet/dist");
-const LIMITS = { memory: "1g", cpus: 2, processes: 256 };
+const { inVolume, start } = pluginHarness("spreadsheet");
 const REGION = { locale: "en-US", timeZone: "Europe/Paris" };
-const volumes = new Set<string>();
 
 before(async () => {
-  assert.ok(existsSync(PLUGIN), "Run `npm run build:plugins` first");
   await initializeEngine({ module_or_path: readFileSync(createRequire(import.meta.url).resolve("@ironcalc/wasm/wasm_bg.wasm")) });
 });
-
-after(() => volumes.forEach((volume) => quietly(() => docker("volume", "rm", "--force", volume))));
-
-function newVolume(): string {
-  const volume = `ritma-test-spreadsheet-${process.pid}-${volumes.size}`;
-  volumes.add(volume);
-  docker("run", "--rm", "--user", "0", "--network", "none", "--volume", `${volume}:/data`, "ritma-agent", "chown", "1000:1000", "/data");
-  return volume;
-}
-
-function inVolume(volume: string, ...command: string[]): string {
-  return docker("run", "--rm", "--network", "none", "--volume", `${volume}:/data`, "ritma-agent", ...command);
-}
-
-async function start(t: TestContext, volume = newVolume()): Promise<Running & { volume: string }> {
-  const args = ["run", "--rm", "--interactive", ...confinementFlags("test", LIMITS, "none"), "--volume", `${volume}:/data`, "--volume", `${PLUGIN}:/plugin:ro`, "--workdir", "/plugin", "ritma-agent", "node", "server/index.mjs"];
-  const client = new Client({ name: "test", version: "1.0.0" });
-  await client.connect(new StdioClientTransport({ command: "docker", args, maxBufferSize: 20 * 1024 * 1024 }));
-  const close = () => client.close();
-  t.after(close);
-  const call = async (name: string, input: object) => (await client.callTool({ name, arguments: { ...input } })) as Result;
-  const succeed = async (name: string, input: object) => {
-    const result = await call(name, input);
-    assert.ok(!result.isError, `${name}: ${result.content[0]?.text}`);
-    return result;
-  };
-  return {
-    volume, client, call, close,
-    text: async (name, input) => (await succeed(name, input)).content[0]?.text ?? "",
-    screen: async <Data,>(name: string, input: object) => (await succeed(name, input)).structuredContent as Data,
-  };
-}
-
-async function failure(running: Running, name: string, input: object): Promise<string> {
-  const result = await running.call(name, input);
-  assert.equal(result.isError, true, `${name} should fail`);
-  return result.content[0]?.text ?? "";
-}
 
 test("agents create, fill, read and calculate", async (t) => {
   const { text } = await start(t);
@@ -106,9 +59,9 @@ test("spreadsheets survive a killed server, and a damaged file does not stop the
   docker("kill", ...docker("ps", "--quiet", "--filter", `volume=${first.volume}`).split("\n"));
   inVolume(first.volume, "sh", "-c", `echo damaged > /data/${damaged}.ic && echo '{' > /data/index.json`);
 
-  const second = await start(t, first.volume);
+  const second = await start(t, { volume: first.volume });
   assert.match(await second.text("read_range", { spreadsheet: "Good" }), /1\tkept\t1\n2\tlast\t3$/);
-  assert.match(await failure(second, "read_range", { spreadsheet: damaged ?? "" }), /damaged and cannot be opened\. Its last XLSX copy can still be exported/);
+  assert.match(await second.failure("read_range", { spreadsheet: damaged ?? "" }), /damaged and cannot be opened\. Its last XLSX copy can still be exported/);
   const exported = await second.call("export_spreadsheet", { spreadsheet: damaged, format: "xlsx" });
   assert.ok((exported.content[1]?.resource?.blob.length ?? 0) > 1_000);
   await new Promise((done) => setTimeout(done, 1_000));
@@ -142,19 +95,19 @@ test("bad input is refused, says why and changes nothing", async (t) => {
   const running = await start(t);
   const { text } = running;
   await text("create_spreadsheet", { name: "Data", rows: [["untouched"]] });
-  assert.match(await failure(running, "create_spreadsheet", { name: "data" }), /already a spreadsheet named/);
-  assert.match(await failure(running, "read_range", { spreadsheet: "../../etc/passwd" }), /There is no spreadsheet/);
-  assert.match(await failure(running, "read_range", { spreadsheet: "Data", range: "A1:B2:C3" }), /not a range/);
-  assert.match(await failure(running, "read_range", { spreadsheet: "Data", worksheet: "Nope" }), /Worksheets: Sheet1/);
-  assert.match(await failure(running, "set_cells", { spreadsheet: "Data", cells: { A1: "changed", ZZZ1: 1 } }), /outside the worksheet/);
-  assert.match(await failure(running, "set_cells", { spreadsheet: "Data", cells: { A1: "changed", A2: "x".repeat(40_000) } }), /at most 32767 characters/);
-  assert.match(await failure(running, "set_cells", { spreadsheet: "Data", start: "A1", rows: Array.from({ length: 201 }, () => Array(100).fill(1)) }), /At most 20000 cells/);
-  assert.match(await failure(running, "add_worksheet", { spreadsheet: "Data", name: "a/b" }), /Invalid name/);
-  assert.match(await failure(running, "import_spreadsheet", { file: "notes.txt" }), /./);
-  assert.match(await failure(running, "import_spreadsheet", { file: { name: "x.xlsx", data: "bm90IGEgemlw" } }), /could not be read as XLSX/);
-  assert.match(await failure(running, "import_spreadsheet", { file: { name: "x.pdf", data: "bm8=" } }), /Only \.xlsx and \.csv/);
-  assert.match(await failure(running, "import_spreadsheet", { file: { name: "x.csv", data: "A".repeat(15_000_000) } }), /at most 10 MB/);
-  assert.match(await failure(running, "screen_open", { id: "../index" }), /does not exist/);
+  assert.match(await running.failure("create_spreadsheet", { name: "data" }), /already a spreadsheet named/);
+  assert.match(await running.failure("read_range", { spreadsheet: "../../etc/passwd" }), /There is no spreadsheet/);
+  assert.match(await running.failure("read_range", { spreadsheet: "Data", range: "A1:B2:C3" }), /not a range/);
+  assert.match(await running.failure("read_range", { spreadsheet: "Data", worksheet: "Nope" }), /Worksheets: Sheet1/);
+  assert.match(await running.failure("set_cells", { spreadsheet: "Data", cells: { A1: "changed", ZZZ1: 1 } }), /outside the worksheet/);
+  assert.match(await running.failure("set_cells", { spreadsheet: "Data", cells: { A1: "changed", A2: "x".repeat(40_000) } }), /at most 32767 characters/);
+  assert.match(await running.failure("set_cells", { spreadsheet: "Data", start: "A1", rows: Array.from({ length: 201 }, () => Array(100).fill(1)) }), /At most 20000 cells/);
+  assert.match(await running.failure("add_worksheet", { spreadsheet: "Data", name: "a/b" }), /Invalid name/);
+  assert.match(await running.failure("import_spreadsheet", { file: "notes.txt" }), /./);
+  assert.match(await running.failure("import_spreadsheet", { file: { name: "x.xlsx", data: "bm90IGEgemlw" } }), /could not be read as XLSX/);
+  assert.match(await running.failure("import_spreadsheet", { file: { name: "x.pdf", data: "bm8=" } }), /Only \.xlsx and \.csv/);
+  assert.match(await running.failure("import_spreadsheet", { file: { name: "x.csv", data: "A".repeat(15_000_000) } }), /at most 10 MB/);
+  assert.match(await running.failure("screen_open", { id: "../index" }), /does not exist/);
   assert.equal(await text("read_range", { spreadsheet: "Data" }), "Data / Sheet1\n\tA\n1\tuntouched");
   assert.match(await text("list_spreadsheets", { spreadsheet: "Data" }), /- Sheet1: used range A1:A1$/);
 });
@@ -196,7 +149,7 @@ test("the screen renames, duplicates, deletes, imports and exports", async (t) =
 
 type Screen = { sync: Sync<Model>; model: () => Model; states: SyncState[]; lost: () => number };
 
-async function openScreen(running: Running, id: string, disturb: (work: () => Promise<Update>) => Promise<Update> = (work) => work()): Promise<Screen> {
+async function openScreen(running: PluginServer, id: string, disturb: (work: () => Promise<Update>) => Promise<Update> = (work) => work()): Promise<Screen> {
   const opened = await running.screen<OpenedSpreadsheet>("screen_open", { id });
   let model = Model.fromBytes(fromBase64(opened.copy), "en");
   let lost = 0;

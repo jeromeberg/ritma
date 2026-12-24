@@ -1,6 +1,6 @@
+import { Dialog } from "../../common/view/Dialog.tsx";
+import { useAction } from "../../common/view/useAction.ts";
 import type { Api } from "./api.ts";
-import { Dialog } from "./Dialog.tsx";
-import { useAction } from "./useAction.ts";
 
 type Props = { api: Api; spreadsheet: { id: string; name: string }; onDeleted: () => void; onClose: () => void };
 

@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { MORE } from "./drawings.ts";
 import { Icon } from "./Icon.tsx";
 
 export type MenuAction = { label: string; isDangerous?: boolean; run: () => void };
@@ -42,7 +43,7 @@ export function Menu({ label, actions }: { label: string; actions: MenuAction[] 
   return (
     <div className="menu" ref={root} onKeyDown={isOpen ? moveFocus : undefined}>
       <button ref={trigger} type="button" className="quiet square" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
-        <Icon name="more" />
+        <Icon drawing={MORE} />
       </button>
       {isOpen && (
         <div role="menu" aria-label={label} className="menu-items">

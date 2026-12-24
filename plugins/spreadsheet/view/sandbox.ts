@@ -1,4 +1,4 @@
-import { fromBase64 } from "./base64.ts";
+import { fromBase64 } from "../../common/view/base64.ts";
 
 type Replacements = {
   say: (message: string) => void;

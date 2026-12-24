@@ -40,6 +40,6 @@
 - `docs/guide` is read by agents through `read_documentation`. Update it when you change a setting, a command or a file format.
 - The application name lives in `src/shared/app.ts`.
 - A plugin wakes agents only through `threads/wake.ts`, with an event it declared and a routine that waits for it. An event carries no content.
-- Plugins in `plugins/` get no special access. Build steps of one plugin go in its `build.ts`.
+- Plugins in `plugins/` get no special access. Build steps of one plugin go in its `build.ts`, code that several use in `plugins/common`.
 - Tests cover isolation, permissions, recovery and budgets. Extend them when you change those.
 - Use the interface in a real browser before calling interface work finished.

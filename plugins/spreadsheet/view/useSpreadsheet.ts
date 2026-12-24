@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { fromBase64 } from "../../common/view/base64.ts";
+import { messageOf } from "../../common/view/useAction.ts";
 import type { Api } from "./api.ts";
-import { fromBase64 } from "./base64.ts";
 import { loadModel, type Model, reloadModel } from "./model.ts";
 import { withFocusKept } from "./sandbox.ts";
 import { Sync, type SyncState } from "./sync.ts";
-import { messageOf } from "./useAction.ts";
 
 const SEND_EVERY_MS = 250;
 const RETRY_AFTER_MS = 5_000;

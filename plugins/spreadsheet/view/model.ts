@@ -1,6 +1,6 @@
 import { init, Model } from "@ironcalc/workbook";
 import engine from "@ironcalc/wasm/wasm_bg.wasm?url&inline";
-import { fromBase64 } from "./base64.ts";
+import { fromBase64 } from "../../common/view/base64.ts";
 
 export type { Model };
 

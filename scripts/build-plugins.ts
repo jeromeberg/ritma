@@ -10,6 +10,7 @@ type Bundle = { files: Rolldown.RolldownOutput["output"]; modules: string[] };
 const ROOT = resolve(import.meta.dirname, "..");
 const PLUGINS = join(ROOT, "plugins");
 const COPIED = ["plugin.yaml", "skill.md", "README.md", "images"];
+const USED_BY_ALL_PAGES = "@fontsource-variable/instrument-sans";
 const MAX_PLUGIN_BYTES = 20 * 1024 * 1024;
 const MAX_PLUGIN_FILES = 200;
 const LICENCE_FILE = /^(licen[cs]e|copying|notice|third-party-notices)/i;
@@ -72,7 +73,7 @@ function licencesOf(folder: string): string {
 }
 
 function writeLicences(output: string, modules: string[], licensedPackages: string[] = []): void {
-  const named = licensedPackages.map((name) => join(ROOT, "node_modules", name));
+  const named = [USED_BY_ALL_PAGES, ...licensedPackages].map((name) => join(ROOT, "node_modules", name));
   const folders = new Set([...named, ...modules.map(packageFolder).filter((folder) => folder !== null)]);
   writeFileSync(join(output, "server/LICENSES.txt"), `${[...folders].sort().map(licencesOf).join("\n\n")}\n`);
 }

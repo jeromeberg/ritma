@@ -84,5 +84,5 @@ export default {
   viewPlugins: [embeddableGrid],
   serverPlugins: [nativeEngine],
   addFiles: addNativeEngine,
-  licensedPackages: ["@ironcalc/nodejs", "@fontsource-variable/instrument-sans"],
+  licensedPackages: ["@ironcalc/nodejs"],
 } satisfies PluginBuild;

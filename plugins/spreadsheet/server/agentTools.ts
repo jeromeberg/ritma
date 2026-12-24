@@ -1,19 +1,18 @@
 import { type UserModel, UserModel as Workbook } from "@ironcalc/nodejs";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { count, say } from "../../common/server/results.ts";
 import type { SpreadsheetEntry } from "../shared/protocol.ts";
+import { MAX_CELLS_READ, MAX_CELLS_WRITTEN } from "../shared/limits.ts";
 import { type CellChange, type CellValue, findWorksheet, formulaResults, isErrorValue, parseCell, parseRange, rangeName, rowsAt, usedRange, withLocale, worksheetName, writeCells } from "./cells.ts";
 import { exportFile, importFile } from "./files.ts";
 import { checkName, type Library } from "./library.ts";
-import { MAX_CELLS_READ, MAX_CELLS_WRITTEN } from "../shared/limits.ts";
 import { readRange } from "./readRange.ts";
 import type { Workbooks } from "./workbooks.ts";
 
 const MAX_RESULTS_SHOWN = 20;
 const DEFAULT_REGION = { locale: "en", timeZone: "UTC" };
 
-const say = (text: string) => ({ content: [{ type: "text" as const, text }] });
-const count = (amount: number, noun: string) => `${amount} ${noun}${amount === 1 ? "" : "s"}`;
 const cellValue = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 const spreadsheet = z.string().describe("Name or id of the spreadsheet");
 const worksheet = z.string().optional().describe("Name of the worksheet. Default: the first one");

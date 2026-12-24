@@ -1,7 +1,7 @@
+import { fromBase64, toBase64 } from "../../common/view/base64.ts";
 import { applyChanges, hasChanges } from "../shared/changes.ts";
 import { MAX_FILE_BYTES } from "../shared/limits.ts";
 import type { Update } from "../shared/protocol.ts";
-import { fromBase64, toBase64 } from "./base64.ts";
 import { newId } from "./newId.ts";
 
 export type SyncedModel = {

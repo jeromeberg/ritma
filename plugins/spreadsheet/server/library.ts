@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { UserModel } from "@ironcalc/nodejs";
+import { writeAtomically } from "../../common/server/writeAtomically.ts";
 import type { SpreadsheetEntry } from "../shared/protocol.ts";
 import { MAX_NAME_LENGTH, MAX_REMEMBERED_PUSHES, MAX_SPREADSHEETS } from "../shared/limits.ts";
 
@@ -17,19 +18,6 @@ export function checkName(name: string): string {
   if (clean === "") throw new Error("The name of a spreadsheet cannot be empty.");
   if (clean.length > MAX_NAME_LENGTH) throw new Error(`The name of a spreadsheet can have at most ${MAX_NAME_LENGTH} characters.`);
   return clean;
-}
-
-function writeAtomically(path: string, bytes: Uint8Array | string): void {
-  const temporary = `${path}.new`;
-  const file = openSync(temporary, "w", 0o600);
-  try {
-    const buffer = Buffer.from(bytes);
-    for (let written = 0; written < buffer.length; ) written += writeSync(file, buffer, written);
-    fsyncSync(file);
-  } finally {
-    closeSync(file);
-  }
-  renameSync(temporary, path);
 }
 
 function isStoredEntry(value: unknown): value is StoredEntry {

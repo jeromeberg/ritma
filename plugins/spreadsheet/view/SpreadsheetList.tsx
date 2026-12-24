@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PLUS } from "../../common/view/drawings.ts";
+import { Icon } from "../../common/view/Icon.tsx";
+import { Menu } from "../../common/view/Menu.tsx";
+import { Message } from "../../common/view/Message.tsx";
+import { useAction } from "../../common/view/useAction.ts";
 import type { SpreadsheetEntry } from "../shared/protocol.ts";
 import type { Api } from "./api.ts";
 import { DeleteDialog } from "./DeleteDialog.tsx";
-import { Icon } from "./Icon.tsx";
-import { Menu } from "./Menu.tsx";
-import { Message } from "./Message.tsx";
 import { RenameDialog } from "./RenameDialog.tsx";
-import { useAction } from "./useAction.ts";
+import { SHEET, UPLOAD } from "./drawings.ts";
 
 type Props = { api: Api; changes: number; onOpen: (id: string) => void };
 type Asking = { kind: "rename" | "delete"; spreadsheet: SpreadsheetEntry };
@@ -42,7 +44,7 @@ export function SpreadsheetList({ api, changes, onOpen }: Props) {
   ];
 
   return (
-    <main className="list-page">
+    <main className="ui controls list-page">
       <header>
         <h1>Spreadsheets</h1>
         <div className="actions">
@@ -50,14 +52,14 @@ export function SpreadsheetList({ api, changes, onOpen }: Props) {
             ref={picker} type="file" accept=".xlsx,.csv" hidden aria-label="File to import"
             onChange={(event) => { void importFile(event.target.files?.[0]); event.target.value = ""; }}
           />
-          <button type="button" disabled={isBusy} onClick={() => picker.current?.click()}><Icon name="upload" />Import</button>
-          <button type="button" className="primary" disabled={isBusy} onClick={create}><Icon name="plus" />New</button>
+          <button type="button" disabled={isBusy} onClick={() => picker.current?.click()}><Icon drawing={UPLOAD} />Import</button>
+          <button type="button" className="primary" disabled={isBusy} onClick={create}><Icon drawing={PLUS} />New</button>
         </div>
       </header>
       {error && <Message text={error} onClose={clearError} />}
       {spreadsheets?.length === 0 && (
         <div className="empty">
-          <Icon name="sheet" />
+          <Icon drawing={SHEET} />
           <h2>No spreadsheets yet</h2>
           <p>Create one, import an XLSX or CSV file, or ask an agent to log something here.</p>
         </div>
@@ -67,7 +69,7 @@ export function SpreadsheetList({ api, changes, onOpen }: Props) {
           {spreadsheets.map((spreadsheet) => (
             <li key={spreadsheet.id}>
               <button type="button" className="open" onClick={() => onOpen(spreadsheet.id)}>
-                <Icon name="sheet" />
+                <Icon drawing={SHEET} />
                 <span className="name">{spreadsheet.name}</span>
                 <span className="time">{describeTime(spreadsheet.updatedAt)}</span>
               </button>

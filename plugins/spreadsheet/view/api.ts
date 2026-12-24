@@ -1,6 +1,6 @@
+import { fromBase64, toBase64 } from "../../common/view/base64.ts";
+import type { Host } from "../../common/view/host.ts";
 import type { ExportedFile, FileFormat, OpenedSpreadsheet, SpreadsheetEntry } from "../shared/protocol.ts";
-import { fromBase64, toBase64 } from "./base64.ts";
-import type { Host } from "./host.ts";
 import type { Remote } from "./sync.ts";
 
 export type Api = ReturnType<typeof createApi>;

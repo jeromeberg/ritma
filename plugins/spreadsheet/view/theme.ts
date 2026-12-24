@@ -1,6 +1,5 @@
 import { darkThemeVariables } from "@ironcalc/workbook";
-
-export type Theme = "light" | "dark";
+import type { Theme } from "../../common/view/applyTheme.ts";
 
 const FONT = { "--typography-font-family": '"Instrument Sans Variable", system-ui, sans-serif' };
 
@@ -29,7 +28,3 @@ const DARK = {
 };
 
 export const gridTheme = (theme: Theme) => (theme === "dark" ? DARK : LIGHT);
-
-export function applyTheme(theme: Theme): void {
-  document.documentElement.style.colorScheme = theme;
-}

@@ -1,24 +1,21 @@
 import { useEffect, useState } from "react";
+import { applyTheme, type Theme } from "../../common/view/applyTheme.ts";
+import type { HostContext, HostEvents } from "../../common/view/host.ts";
+import { messageOf } from "../../common/view/useAction.ts";
+import { useToast } from "../../common/view/useToast.tsx";
 import type { Api } from "./api.ts";
-import type { HostContext, HostEvents } from "./host.ts";
-import { Message } from "./Message.tsx";
 import { SpreadsheetList } from "./SpreadsheetList.tsx";
 import { SpreadsheetPage } from "./SpreadsheetPage.tsx";
-import { applyTheme, type Theme } from "./theme.ts";
-import { messageOf } from "./useAction.ts";
 
 export type Listener = HostEvents & { say: (text: string) => void };
 type Props = { api: Api; context: HostContext; listen: (listener: Listener) => void };
 type Opened = { id: string; isFromFiles: boolean };
 
-const MESSAGE_TIME_MS = 8_000;
-
 export function App({ api, context, listen }: Props) {
   const [theme, setTheme] = useState<Theme>(context.theme ?? "light");
   const [changes, setChanges] = useState(0);
   const [opened, setOpened] = useState<Opened>();
-  const [message, setMessage] = useState<{ text: string }>();
-  const say = (text: string) => setMessage({ text });
+  const { toast, say } = useToast();
 
   useEffect(() => applyTheme(theme), [theme]);
   useEffect(() => {
@@ -31,18 +28,13 @@ export function App({ api, context, listen }: Props) {
       },
     });
   }, [api, listen]);
-  useEffect(() => {
-    if (!message) return;
-    const hiding = setTimeout(() => setMessage(undefined), MESSAGE_TIME_MS);
-    return () => clearTimeout(hiding);
-  }, [message]);
 
   return (
     <>
       {opened
         ? <SpreadsheetPage key={opened.id} api={api} {...opened} changes={changes} theme={theme} say={say} onClose={() => setOpened(undefined)} />
         : <SpreadsheetList api={api} changes={changes} onOpen={(id) => setOpened({ id, isFromFiles: false })} />}
-      {message && <div className="toast"><Message text={message.text} isProblem={false} onClose={() => setMessage(undefined)} /></div>}
+      {toast}
     </>
   );
 }

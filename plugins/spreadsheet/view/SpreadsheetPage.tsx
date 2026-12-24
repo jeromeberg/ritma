@@ -1,14 +1,16 @@
 import { IronCalc } from "@ironcalc/workbook";
 import { useMemo, useState } from "react";
+import { Dialog } from "../../common/view/Dialog.tsx";
+import { BACK } from "../../common/view/drawings.ts";
+import { Icon } from "../../common/view/Icon.tsx";
+import { Menu } from "../../common/view/Menu.tsx";
+import { Message } from "../../common/view/Message.tsx";
+import type { Theme } from "../../common/view/applyTheme.ts";
+import { useAction } from "../../common/view/useAction.ts";
 import type { Api } from "./api.ts";
-import { Dialog } from "./Dialog.tsx";
-import { Icon } from "./Icon.tsx";
-import { Menu } from "./Menu.tsx";
-import { Message } from "./Message.tsx";
 import { RenameDialog } from "./RenameDialog.tsx";
 import type { SyncState } from "./sync.ts";
-import { gridTheme, type Theme } from "./theme.ts";
-import { useAction } from "./useAction.ts";
+import { gridTheme } from "./theme.ts";
 import { useDescribedSelection } from "./useDescribedSelection.ts";
 import { useSpreadsheet } from "./useSpreadsheet.ts";
 
@@ -37,9 +39,9 @@ export function SpreadsheetPage({ api, id, changes, theme, isFromFiles, say, onC
   ];
 
   return (
-    <main className="spreadsheet-page">
-      <header>
-        <button type="button" className="quiet square" aria-label="All spreadsheets" title="All spreadsheets" onClick={close}><Icon name="back" /></button>
+    <main className="ui spreadsheet-page">
+      <header className="controls">
+        <button type="button" className="quiet square" aria-label="All spreadsheets" title="All spreadsheets" onClick={close}><Icon drawing={BACK} /></button>
         <h1><button type="button" className="quiet" title="Rename" disabled={!model} onClick={() => setAsking("rename")}>{name}</button></h1>
         {model && <span role="status" className={`state ${state.kind}`}>{STATE_LABELS[state.kind]}</span>}
         {model && <Menu label="Actions" actions={actions} />}
