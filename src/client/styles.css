@@ -1,0 +1,84 @@
+@import "tailwindcss";
+@import "@fontsource-variable/instrument-sans/wght.css";
+
+:root {
+  color-scheme: light dark;
+  --chrome: light-dark(#e9ecf3, #14161c);
+  --sheet: light-dark(#ffffff, #1e212a);
+  --sunken: light-dark(#f2f4f9, #181a21);
+  --line: light-dark(#dce0ea, #313644);
+  --ink: light-dark(#1a1f2c, #e7eaf2);
+  --muted: light-dark(#596175, #9ba3b7);
+  --attention: light-dark(#9a5200, #f2b45c);
+  --attention-soft: light-dark(#fff1dc, #35291a);
+  --danger: light-dark(#b42b32, #ff918c);
+  --danger-soft: light-dark(#fde9e9, #38202a);
+  --success: light-dark(#1d7a45, #6fd197);
+}
+
+:root, [data-color="blue"] { --tone-solid: #2b62d9; --tone: light-dark(#2558c7, #8fb2ff); }
+[data-color="slate"] { --tone-solid: #566079; --tone: light-dark(#4b556d, #b4bed6); }
+[data-color="teal"] { --tone-solid: #0d7a69; --tone: light-dark(#0b6d5e, #5fd0bb); }
+[data-color="violet"] { --tone-solid: #7343d4; --tone: light-dark(#6737c6, #bb9fff); }
+[data-color="pink"] { --tone-solid: #bd337b; --tone: light-dark(#a9296c, #f59ac8); }
+[data-color="red"] { --tone-solid: #c73a3f; --tone: light-dark(#b22f35, #ff9a98); }
+[data-color="orange"] { --tone-solid: #b9540b; --tone: light-dark(#a24906, #ffb27a); }
+[data-color="green"] { --tone-solid: #45761b; --tone: light-dark(#3c6a15, #a6d877); }
+:root, [data-color] { --tone-soft: color-mix(in srgb, var(--tone) 12%, var(--sheet)); }
+
+@theme inline {
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+  --color-chrome: var(--chrome);
+  --color-sheet: var(--sheet);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-attention: var(--attention);
+  --color-attention-soft: var(--attention-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-tone: var(--tone);
+  --color-tone-solid: var(--tone-solid);
+  --color-tone-soft: var(--tone-soft);
+}
+
+@layer base {
+  body { @apply bg-chrome text-ink font-sans text-sm antialiased; }
+  h1, h2, h3, h4 { @apply font-semibold; }
+  button, summary, [role="button"] { cursor: pointer; }
+  button:disabled { cursor: default; }
+  pre { @apply whitespace-pre-wrap wrap-anywhere; }
+  code, pre, kbd { @apply font-mono text-[0.9em]; }
+  dialog { @apply m-auto text-ink; }
+  dialog::backdrop { background: rgb(12 15 24 / 0.45); }
+  :focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
+  summary::-webkit-details-marker { display: none; }
+  summary { list-style: none; }
+  ::placeholder { color: var(--muted); opacity: 0.8; }
+}
+
+@layer components {
+  .markdown { @apply leading-relaxed wrap-anywhere; }
+  .markdown > * + * { @apply mt-3; }
+  .markdown ul { @apply list-disc pl-5; }
+  .markdown ol { @apply list-decimal pl-5; }
+  .markdown li + li { @apply mt-1; }
+  .markdown h1 { @apply text-lg; }
+  .markdown h2 { @apply text-base; }
+  .markdown a { @apply text-tone underline underline-offset-2; }
+  .markdown pre { @apply bg-sunken border border-line rounded-lg p-3; }
+  .markdown :not(pre) > code { @apply bg-sunken rounded px-1 py-0.5; }
+  .markdown blockquote { @apply border-l-2 border-line pl-3 text-muted; }
+  .markdown table { @apply block overflow-x-auto; }
+  .markdown th, .markdown td { @apply border-b border-line py-1.5 pr-4 text-left; }
+}
+
+@media (max-width: 768px) {
+  input:not([type="checkbox"], [type="radio"]), textarea, select { font-size: 16px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}

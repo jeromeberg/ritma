@@ -1,0 +1,17 @@
+export const MEGABYTE = 1024 * 1024;
+export const MAX_FILE_BYTES = 10 * MEGABYTE;
+export const MAX_WORKBOOK_BYTES = 10 * MEGABYTE;
+export const MAX_MESSAGE_BYTES = 20 * MEGABYTE;
+export const MAX_SPREADSHEETS = 1_000;
+export const MAX_NAME_LENGTH = 100;
+export const MAX_CELL_TEXT = 32_767;
+export const MAX_CELLS_WRITTEN = 20_000;
+export const MAX_CELLS_READ = 5_000;
+export const MAX_CHARACTERS_READ = 40_000;
+export const MAX_CELLS_EXPORTED = 2_000_000;
+export const MAX_ROW = 1_048_576;
+export const MAX_COLUMN = 16_384;
+export const MAX_OPEN_WORKBOOKS = 8;
+export const MAX_REMEMBERED_CHANGES = 200;
+export const MAX_REMEMBERED_CHANGE_BYTES = MEGABYTE;
+export const MAX_REMEMBERED_PUSHES = 5;

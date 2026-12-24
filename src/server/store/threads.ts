@@ -1,0 +1,119 @@
+import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
+import type { NeedsYou, Outcome, Report, Thread, ThreadKind, ThreadStatus } from "../../shared/types.ts";
+
+export type StoredThread = Thread & { conversationId: number | null; costAllowance: number };
+
+export type NewThread = {
+  id: string;
+  agentId: string;
+  kind: ThreadKind;
+  title: string;
+  task: string;
+  origin: string;
+  createdByThread: string | null;
+  model: string | null;
+  notBefore: number | null;
+  night: boolean;
+  status: ThreadStatus;
+  costAllowance: number;
+  createdAt: number;
+};
+
+type Row = Record<string, SQLOutputValue>;
+
+const VISIBLE_DONE_THREADS = 200;
+const HAS_PENDING_APPROVAL = "EXISTS (SELECT 1 FROM approvals WHERE thread_id = threads.id AND status = 'pending')";
+
+function parseJson<T>(value: SQLOutputValue | undefined): T | null {
+  return typeof value === "string" ? (JSON.parse(value) as T) : null;
+}
+
+function toThread(row: Row): StoredThread {
+  return {
+    id: row.id as string,
+    agentId: row.agent_id as string,
+    kind: row.kind as ThreadKind,
+    title: row.title as string,
+    task: row.task as string,
+    createdByThread: row.created_by_thread as string | null,
+    conversationId: row.conversation_id as number | null,
+    model: row.model as string | null,
+    notBefore: row.not_before as number | null,
+    night: row.night === 1,
+    status: row.status as ThreadStatus,
+    outcome: row.outcome as Outcome | null,
+    report: parseJson<Report>(row.report),
+    needsYou: parseJson<NeedsYou>(row.needs_you),
+    costAllowance: row.cost_allowance as number,
+    createdAt: row.created_at as number,
+    startedAt: row.started_at as number | null,
+    finishedAt: row.finished_at as number | null,
+  };
+}
+
+export function createThreadStore(database: DatabaseSync) {
+  const findOne = (where: string, value: string | number) => {
+    const row = database.prepare(`SELECT * FROM threads WHERE ${where}`).get(value);
+    return row && toThread(row);
+  };
+  const findMany = (clause: string, ...values: (string | number)[]) =>
+    database.prepare(`SELECT * FROM threads ${clause}`).all(...values).map(toThread);
+
+  return {
+    insert(thread: NewThread) {
+      database
+        .prepare(
+          `INSERT INTO threads (id, agent_id, kind, title, task, origin, created_by_thread, model, not_before, night, status, cost_allowance, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          thread.id, thread.agentId, thread.kind, thread.title, thread.task, thread.origin,
+          thread.createdByThread, thread.model, thread.notBefore, Number(thread.night), thread.status, thread.costAllowance, thread.createdAt,
+        );
+    },
+    get: (id: string) => findOne("id = ?", id),
+    byOrigin: (origin: string) => findOne("origin = ?", origin),
+    byConversation: (conversationId: number) => findOne("conversation_id = ?", conversationId),
+    nextWaiting: (now: number, isNight: boolean) =>
+      findMany(
+        "WHERE status = 'todo' AND needs_you IS NULL AND (not_before IS NULL OR not_before <= ?) AND (night = 0 OR ?) ORDER BY created_at, rowid LIMIT 1",
+        now, Number(isNight),
+      )[0],
+    unfinished: () => findMany("WHERE status = 'doing' ORDER BY created_at, rowid"),
+    ofAgent: (agentId: string) => findMany("WHERE agent_id = ? AND kind = 'work' ORDER BY created_at DESC, rowid DESC LIMIT 50", agentId),
+    visible: () => [
+      ...findMany("WHERE status != 'done' ORDER BY created_at DESC, rowid DESC"),
+      ...findMany("WHERE status = 'done' ORDER BY finished_at DESC LIMIT ?", VISIBLE_DONE_THREADS),
+    ],
+    countRunning(): number {
+      const row = database
+        .prepare(`SELECT COUNT(*) AS running FROM threads WHERE kind = 'work' AND status = 'doing' AND needs_you IS NULL AND NOT ${HAS_PENDING_APPROVAL}`)
+        .get();
+      return row?.running as number;
+    },
+    setConversation(id: string, conversationId: number) {
+      database.prepare("UPDATE threads SET conversation_id = ? WHERE id = ?").run(conversationId, id);
+    },
+    setTiming(id: string, notBefore: number | null, night: boolean) {
+      database.prepare("UPDATE threads SET not_before = ?, night = ? WHERE id = ?").run(notBefore, Number(night), id);
+    },
+    markDoing(id: string, at: number) {
+      database.prepare("UPDATE threads SET status = 'doing', started_at = COALESCE(started_at, ?) WHERE id = ?").run(at, id);
+    },
+    setNeedsYou(id: string, needsYou: NeedsYou | null) {
+      database.prepare("UPDATE threads SET needs_you = ? WHERE id = ?").run(needsYou && JSON.stringify(needsYou), id);
+    },
+    setCostAllowance(id: string, dollars: number) {
+      database.prepare("UPDATE threads SET cost_allowance = ? WHERE id = ?").run(dollars, id);
+    },
+    setOutcome(id: string, outcome: Outcome, report: Report) {
+      database.prepare("UPDATE threads SET outcome = ?, report = ? WHERE id = ? AND outcome IS NULL").run(outcome, JSON.stringify(report), id);
+    },
+    markDone(id: string, at: number) {
+      database.prepare("UPDATE threads SET status = 'done', needs_you = NULL, finished_at = ? WHERE id = ?").run(at, id);
+    },
+    reopen(id: string) {
+      database.prepare("UPDATE threads SET status = 'doing', outcome = NULL, report = NULL, finished_at = NULL WHERE id = ?").run(id);
+    },
+  };
+}

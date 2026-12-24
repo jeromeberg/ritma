@@ -1,0 +1,68 @@
+import { randomUUID } from "node:crypto";
+import type { When } from "../../shared/types.ts";
+import type { App } from "../app.ts";
+import { requireModel } from "../models.ts";
+import type { StoredThread } from "../store/threads.ts";
+import { agentOf } from "./lookup.ts";
+import { startWaitingThreads } from "./start.ts";
+import { timingOf } from "./timing.ts";
+
+export type ThreadRequest = {
+  agentId: string;
+  title: string;
+  task: string;
+  model: string | null;
+  createdByThread: string | null;
+  origin?: string;
+  when?: When;
+  by?: string;
+};
+
+const TITLE_LENGTH = 80;
+
+function titleFrom(task: string): string {
+  const line = task.trim().split("\n")[0] ?? "";
+  return line.length > TITLE_LENGTH ? `${line.slice(0, TITLE_LENGTH - 1)}…` : line;
+}
+
+export function createThread(app: App, request: ThreadRequest): StoredThread {
+  const origin = request.origin ?? `request:${randomUUID()}`;
+  const existing = app.store.threads.byOrigin(origin);
+  if (existing) return existing;
+  const agent = agentOf(app, request);
+  requireModel(app, request.model);
+  const id = randomUUID();
+  app.store.threads.insert({
+    id, origin,
+    agentId: agent.id,
+    kind: "work",
+    title: request.title || titleFrom(request.task),
+    task: request.task,
+    model: request.model,
+    createdByThread: request.createdByThread,
+    ...timingOf(app, request.when ?? { kind: "now" }),
+    status: "todo",
+    costAllowance: agent.budget.cost_per_thread,
+    createdAt: app.now(),
+  });
+  app.store.events.record(id, app.now(), "created", { by: request.by ?? (request.createdByThread ? "agent" : "you") });
+  app.changed();
+  void startWaitingThreads(app);
+  return app.store.threads.get(id)!;
+}
+
+export const chatOrigin = (agentId: string) => `chat:${agentId}`;
+
+export function ensureChat(app: App, agentId: string): StoredThread {
+  const origin = chatOrigin(agentId);
+  const existing = app.store.threads.byOrigin(origin);
+  if (existing) return existing;
+  const id = randomUUID();
+  app.store.threads.insert({
+    id, origin, agentId,
+    kind: "chat", title: "Chat", task: "", model: null, createdByThread: null, notBefore: null, night: false, status: "doing",
+    costAllowance: Number.MAX_VALUE,
+    createdAt: app.now(),
+  });
+  return app.store.threads.get(id)!;
+}

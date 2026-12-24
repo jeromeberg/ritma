@@ -1,0 +1,57 @@
+import { ORCHESTRATOR_ID } from "../../shared/app.ts";
+import type { AgentSummary, AppState, Approval, ThreadSummary } from "../../shared/types.ts";
+import type { App } from "../app.ts";
+import type { AgentConfig } from "../config/schema.ts";
+import { collectProblems } from "../problems.ts";
+import type { StoredThread } from "../store/threads.ts";
+import { sourceOfTool } from "../mcp/sources.ts";
+import { summarizePlugin } from "../plugins/summary.ts";
+import { summarizeRoutines } from "../threads/routines.ts";
+import { hasWorkspace } from "../threads/lookup.ts";
+import { currentMonth } from "../threads/usage.ts";
+
+function summarizeAgent(app: App, agent: AgentConfig): AgentSummary {
+  const { id, name, description, icon, color, model, tools, network, computer, budget } = agent;
+  return {
+    id, name, description, icon, color, model, tools, network, computer,
+    monthCost: app.store.usage.ofMonth(id, currentMonth(app)),
+    monthLimit: budget.cost_per_month,
+    plugins: agent.plugins,
+    connectors: agent.connectors,
+    servers: app.servers.statuses(id),
+    routines: summarizeRoutines(app, agent),
+    skills: Object.entries(agent.skills).map(([skill, { description: summary }]) => ({ id: skill, description: summary })),
+    memoryCharacters: agent.memory.length,
+    browser: app.browsers.state(id),
+    desktop: app.desktops.state(id),
+    terminal: app.terminals.state(id),
+    workspaceChanges: hasWorkspace(agent) ? (app.workspaceChanges.get(id) ?? 0) : null,
+  };
+}
+
+function summarizeThread(app: App, thread: StoredThread, approvals: Approval[]): ThreadSummary {
+  const { conversationId: _conversation, costAllowance: _allowance, ...visible } = thread;
+  return {
+    ...visible,
+    cost: app.store.usage.ofThread(thread.id),
+    pendingApprovals: approvals.filter((approval) => approval.threadId === thread.id).length,
+  };
+}
+
+export function describeState(app: App): AppState {
+  const approvals = app.store.approvals.pending().map(({ callTaskId: _task, status: _status, ...approval }) => ({ ...approval, source: sourceOfTool(app.config, approval.tool) }));
+  const agents = [...app.config.agents.values()].sort((a, b) => Number(b.id === ORCHESTRATOR_ID) - Number(a.id === ORCHESTRATOR_ID));
+  return {
+    agents: agents.map((agent) => summarizeAgent(app, agent)),
+    threads: app.store.threads.visible().map((thread) => summarizeThread(app, thread, approvals)),
+    approvals,
+    bookmarks: app.store.bookmarks.all(),
+    plugins: [...app.config.plugins.values()].map((plugin) => summarizePlugin(app, plugin)),
+    connectors: Object.entries(app.config.global.connectors).map(([id, connector]) => ({ id, ...connector })),
+    pluginDrafts: app.drafts.summaries(),
+    problems: collectProblems(app),
+    memoryLimit: app.config.global.limits.memory_characters,
+    timezone: app.config.global.timezone,
+    chatgpt: app.runtime.signIn.state(),
+  };
+}

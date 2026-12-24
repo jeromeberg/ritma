@@ -1,0 +1,12 @@
+name: Spreadsheets
+description: Spreadsheets that you and your agents edit together
+icon: chart
+version: 1.0.0
+author: ritma
+server:
+  type: local
+  command: node
+  args: [server/index.mjs]
+data: true
+page: true
+opens: [xlsx, csv]

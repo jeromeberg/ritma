@@ -1,0 +1,46 @@
+import { api } from "../api.ts";
+import type { CommandContext, Confirmation } from "../commands.ts";
+import type { Contact } from "../mentions.ts";
+import { Button, IconButton } from "../ui/Button.tsx";
+import { FilePicker } from "../ui/FilePicker.tsx";
+import { ErrorNote } from "../ui/Notes.tsx";
+import { PendingFiles } from "./PendingFiles.tsx";
+import { suggestionId, SuggestionMenu } from "./SuggestionMenu.tsx";
+import { useComposer } from "./useComposer.ts";
+
+function ConfirmationNote({ confirmation: { text, link } }: { confirmation: Confirmation }) {
+  return <p>{text} {link && <a href={link.href} className="font-medium text-tone underline underline-offset-2">{link.label}</a>}</p>;
+}
+
+export function Composer({ placeholder, contacts, ...context }: CommandContext & { placeholder: string; contacts: Contact[] }) {
+  const { text, write, menu, selected, hint, confirmation, action, attachments, canSend, send, onKeyDown } = useComposer(context, contacts);
+  const { threadId, isChat, busy } = context;
+  const activeOption = menu[selected] && suggestionId(selected);
+  return (
+    <div className="mx-auto grid w-full max-w-184 shrink-0 gap-2 px-4 pb-4">
+      <ErrorNote>{action.error}</ErrorNote>
+      <div role="status" className="px-1 empty:hidden">{confirmation && <ConfirmationNote confirmation={confirmation} />}</div>
+      <div className="relative rounded-2xl border border-line bg-sheet shadow-sm transition-colors focus-within:border-tone">
+        {menu.length > 0 && <SuggestionMenu suggestions={menu} selected={selected} />}
+        <PendingFiles files={attachments.files} onRemove={attachments.remove} />
+        <textarea
+          id="composer" aria-label="Message" rows={2} value={text} placeholder={placeholder} aria-autocomplete="list"
+          aria-controls={menu.length > 0 ? "suggestions" : undefined} aria-activedescendant={activeOption}
+          onChange={(event) => write(event.target.value)} onKeyDown={onKeyDown}
+          onPaste={(event) => {
+            if (event.clipboardData.files.length === 0 || event.clipboardData.types.includes("text/plain")) return;
+            event.preventDefault();
+            attachments.add(event.clipboardData.files);
+          }}
+          className="block field-sizing-content max-h-60 min-h-16 w-full resize-none bg-transparent px-4 pt-3 leading-relaxed outline-none"
+        />
+        <div className="flex items-center gap-2 px-2 pb-2">
+          <FilePicker label="Files to attach" onFiles={attachments.add}>{(open) => <IconButton icon="attach" label="Attach files" onClick={open} />}</FilePicker>
+          <p className="min-w-0 flex-1 truncate text-xs text-muted">{hint ? `/${hint.name} takes a ${hint.argument}. ${hint.description}.` : ""}</p>
+          {busy && isChat && <Button icon="stop" onClick={() => action.run(() => api.act(threadId, "stop"))}>Stop</Button>}
+          <IconButton variant="primary" icon="send" label={busy ? "Send while the agent works" : "Send"} disabled={!canSend} onClick={send} />
+        </div>
+      </div>
+    </div>
+  );
+}
