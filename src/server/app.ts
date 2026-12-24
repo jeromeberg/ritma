@@ -29,6 +29,7 @@ import { runDueRoutines } from "./threads/routines.ts";
 import { settleThread } from "./threads/settle.ts";
 import { conversationSetup } from "./threads/lookup.ts";
 import { installToolsets } from "./threads/toolsets.ts";
+import { wakeAgents } from "./threads/wake.ts";
 import { startWaitingThreads } from "./threads/start.ts";
 
 type ImageNeeds = { agent: boolean; browser: boolean; computer: boolean };
@@ -171,6 +172,8 @@ export async function openApp({ dataDirectory, now = Date.now, extraProviders, b
     const agents = agentIds.flatMap((agentId) => config.agents.get(agentId) ?? []);
     if (!closing) for (const agent of agents) installToolsets(app, agent);
     app.changed();
+  }, (pluginId, event) => {
+    if (!closing) wakeAgents(app, pluginId, event);
   });
   app.drafts = await openPluginDrafts(app, stateDirectory);
   app.bundledPlugins = openBundledPlugins(app, bundledPluginsDirectory);

@@ -14,6 +14,7 @@ export type ThreadRequest = {
   model: string | null;
   createdByThread: string | null;
   origin?: string;
+  queue?: string;
   when?: When;
   by?: string;
 };
@@ -34,6 +35,7 @@ export function createThread(app: App, request: ThreadRequest): StoredThread {
   const id = randomUUID();
   app.store.threads.insert({
     id, origin,
+    queue: request.queue ?? null,
     agentId: agent.id,
     kind: "work",
     title: request.title || titleFrom(request.task),
@@ -60,7 +62,7 @@ export function ensureChat(app: App, agentId: string): StoredThread {
   const id = randomUUID();
   app.store.threads.insert({
     id, origin, agentId,
-    kind: "chat", title: "Chat", task: "", model: null, createdByThread: null, notBefore: null, night: false, status: "doing",
+    queue: null, kind: "chat", title: "Chat", task: "", model: null, createdByThread: null, notBefore: null, night: false, status: "doing",
     costAllowance: Number.MAX_VALUE,
     createdAt: app.now(),
   });

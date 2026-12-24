@@ -98,11 +98,12 @@ function isSchedule(pattern: string): boolean {
 
 const routine = z.strictObject({
   title: z.string().min(1).max(100),
-  schedule: z.string().refine(isSchedule, 'write it as five cron fields, for example "0 8 * * 1-5"'),
+  schedule: z.string().refine(isSchedule, 'write it as five cron fields, for example "0 8 * * 1-5"').optional(),
+  on: z.string().regex(/^[a-z0-9-]+\/[a-z0-9-]+$/, "write it as plugin/event, for example mail/received").optional(),
   task: z.string().min(1),
   model: modelReference.optional(),
   enabled: z.boolean().default(true),
-});
+}).refine(({ schedule, on }) => (schedule === undefined) !== (on === undefined), { path: ["schedule"], message: "give either schedule, or on with an event of a plugin" });
 
 export const routinesSchema = z.record(identifier, routine);
 

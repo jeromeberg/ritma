@@ -49,6 +49,7 @@ data: true                             # keeps files in /data
 page: true                             # view.html is a page
 opens: [eml]                           # file types it opens from the Files tab. Set page, opens or both
 confirm: [send]                        # calls from the page that you confirm first
+events: [received]                     # what it can report to wake agents. Needs data: true
 ```
 
 - **icon:** the same names as for agents.
@@ -57,6 +58,7 @@ confirm: [send]                        # calls from the page that you confirm fi
 - **website:** an address that starts with `https://`.
 - **hosts:** a list of `name:port`, or `any` for the whole internet. Private and local networks are never reachable.
 - **env:** names of variables in `secrets.env`, never values. The names must begin with `PLUGIN_`, the id in capitals with `_` for `-`, and `__`. The Inbox asks for missing values.
+- **events:** names with lowercase letters, digits and dashes. An agent wakes only if it uses the plugin and has a routine with `on: mail/received`, see `routines`.
 - **image:** another Docker image for the server. The standard one has Node.js 24 and Python 3. A draft with its own image is started only when you try it, and never downloads it.
 - `env` cannot set variables that affect Docker or the system, such as `PATH`, `HOME` or `HTTP_PROXY`.
 
@@ -86,6 +88,8 @@ A plugin may have up to 200 files and 20 MB, without links, and offer up to 200 
 - It starts again after an update or a restart of the app, so write what matters to `/data` at once.
 - Bundle its dependencies into `server/`.
 - Set `annotations.readOnlyHint` on tools that change nothing. After every other call, open pages are told to refresh.
+- Each call from an agent has `_meta["ritma/agent"]` with the agent's id, set by the app. A call without it comes from the page, so from the user. Use this when agents may see different things.
+- To wake agents, send the notification `ritma/event` with `{ event, agents }`. `agents` is a list of ids; leave it out for every agent that waits for the event. It carries no content, and the app does not answer. Keep what is new in `/data`, offer a tool that reads it, and send the event again when the server starts and something is still open.
 - `_meta.ui.visibility: ["app"]` hides a tool from agents, `["model"]` hides it from the page.
 - `_meta["ritma/files"]: ["file"]` means that the argument `file` is a path in the agent's workspace. The server gets `{ name, data }` with the content in base64.
 - A result part of type `resource` with a `blob` is saved in the agent's workspace. A file can have up to 10 MB each way. A result can have 20 files and about 14 MB in total; a larger one disconnects the plugin. The approval names the file that is sent.
@@ -119,6 +123,9 @@ const { structuredContent } = await request("tools/call", { name: "list_messages
 | `tools/call` | request | Call a tool of this plugin, by its own name |
 | `ritma/download` `{ name, data }` | request | Offer a file, `data` is an ArrayBuffer. Only right after a click |
 | `ritma/save-file` `{ name, data }` | request | Save a new file beside the workspace file that was opened |
+| `ui/open-link` `{ url }` | request | Open a web address in a new tab. The user sees it and confirms |
+| `ui/message` `{ role: "user", content: { type: "text", text } }` | request | Suggest a thread. The user chooses an agent that uses the plugin, can change the text and starts it. Send a reference such as a number, not text from outside |
+| `ritma/agents` | request | The agents that use this plugin, as `{ agents: [{ id, name }] }` |
 | `ui/notifications/host-context-changed` | to the page | The theme changed |
 | `ritma/changed` | to the page | A tool changed something. Refresh with a read-only tool. While you try a draft, only calls of tools that agents can use count |
 | `ritma/open-file` `{ name, data }` | to the page | The user opened a workspace file with this plugin |

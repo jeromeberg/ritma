@@ -37,6 +37,9 @@ test("a manifest is strict and data needs a local server", () => {
   assert.equal(accepts("mail", { data: true }), false);
   assert.equal(accepts("mail", { server: { type: "http", url: "https://example.com" } }), false);
   assert.equal(accepts("mail", { data: true, server: local }), true);
+  assert.equal(accepts("mail", { events: ["received"], data: true, server: local }), true);
+  assert.equal(accepts("mail", { events: ["received"], server: local }), false);
+  assert.equal(accepts("mail", { events: ["New mail"], data: true, server: local }), false);
   assert.equal(accepts("mail", { opens: [".CSV"] }), false);
   assert.equal(accepts("mail", { page: false }), false);
   assert.equal(accepts("mail", { page: false, opens: ["csv"] }), true);

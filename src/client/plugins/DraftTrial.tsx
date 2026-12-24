@@ -16,7 +16,7 @@ export function DraftTrial({ draft: { id, hash, manifest, tools } }: { draft: Pl
         <div className="min-w-0 flex-1 basis-60"><h2 className="text-base">Try it</h2><p className="text-muted">Its real page, with empty data, no network and no keys.</p></div>
         <Button icon={isOpen ? "stop" : "play"} aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>{isOpen ? "Close" : "Try it"}</Button>
       </div>
-      {isOpen && <BoxedScreen className="h-[70dvh]" name={manifest.name} base={draftBase(id)} version={hash} confirm={manifest.confirm} changes={changes} onToolCalled={countChange} />}
+      {isOpen && <BoxedScreen className="h-[70dvh]" name={manifest.name} base={draftBase(id)} version={hash} confirm={manifest.confirm} changes={changes} agents={[]} onToolCalled={countChange} />}
     </section>
   );
 }

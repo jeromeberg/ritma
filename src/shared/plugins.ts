@@ -21,7 +21,10 @@ export type PluginManifest = {
   page: boolean;
   opens: string[];
   confirm: string[];
+  events: string[];
 };
+
+export type PluginAgent = { id: string; name: string; model: string };
 
 export type PluginSummary = PluginManifest & {
   id: string;
@@ -30,6 +33,7 @@ export type PluginSummary = PluginManifest & {
   viewVersion: string;
   connection: Omit<ServerStatus, "name"> | null;
   changes: number;
+  agents: PluginAgent[];
 };
 
 export type PluginDetails = { files: string[]; tools: McpTool[]; readme: string | null };

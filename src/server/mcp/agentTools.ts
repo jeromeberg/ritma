@@ -91,7 +91,8 @@ function explainToAgent(source: string, error: unknown): unknown {
   return new Error([error.summary, error.detail && markUntrusted(source, error.detail)].filter(Boolean).join("\n"));
 }
 
-export function agentTools({ kind, id }: Pick<ServerSource, "kind" | "id">, connection: ServerConnection, files: FileExchange): ToolDefinition[] {
+export function agentTools({ kind, id }: Pick<ServerSource, "kind" | "id">, connection: ServerConnection, files: FileExchange, agentId: string): ToolDefinition[] {
+  const meta = kind === "plugin" ? { "ritma/agent": agentId } : undefined;
   return connection.tools().filter((tool) => isOfferedTo("model", tool)).map((tool) => {
     const source = `${kind} ${id}, tool ${tool.name}`;
     return {
@@ -103,7 +104,7 @@ export function agentTools({ kind, id }: Pick<ServerSource, "kind" | "id">, conn
       describeCall: (args) => describeFiles(id, tool, args),
       async execute(args, context) {
         const sent = await withFiles(tool, args, files, context);
-        const result = await connection.call(tool.name, sent, context.signal).catch((error) => {
+        const result = await connection.call(tool.name, sent, context.signal, meta).catch((error) => {
           throw explainToAgent(source, error);
         });
         return toOutput(source, result, (name, data) => files.save(context.conversationId, name, data));

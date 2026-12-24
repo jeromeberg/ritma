@@ -24,7 +24,7 @@ Text files hold configuration, SQLite holds activity.
 ```text
 threads    id, agent_id, kind, title, conversation_id, created_by, model,
            status (todo | doing | done), outcome (succeeded | failed | cancelled),
-           report, needs_you, cost_allowance, not_before, night, created_at, started_at, finished_at
+           report, needs_you, cost_allowance, not_before, night, queue, created_at, started_at, finished_at
 approvals  id, thread_id, call_task_id, tool, arguments, detail, status, decided_at
 usage      thread_id, agent_id, at, model, tokens, cost (null when unknown)
 events     thread_id, at, type, data
@@ -137,6 +137,10 @@ page  -- sandboxed frame -- app client -- http/pluginScreens.ts -- the same plug
 A plugin's server runs from an image built without network from the installed files. A plugin with data runs once and has a volume. Others, and all connectors, run once per agent. After a call that may have changed something, a counter in the state goes up and open pages are told to refresh.
 
 A plugin or connector with a list of hosts joins the network namespace of a guard, like a computer. There the listed names point to loopback addresses, where a small forwarder passes the encrypted connection on. Its user can reach nothing else, not even DNS. The rules are set before it starts.
+
+The app adds the id of the calling agent to each call of a plugin tool, never to a connector. A plugin with data can so decide what each agent may see. A call from its page has no agent.
+
+A plugin can report an event it declared. `threads/wake.ts` starts the routines that wait for it. These threads share a `queue`: one runs, one waits, and further events change nothing. The event carries no content, so nothing from outside enters a task.
 
 An agent submits a plugin from its workspace. The files are read inside its container, checked, stored as a draft and started once without network, keys or data. Installing copies exactly the files with the hash you reviewed.
 

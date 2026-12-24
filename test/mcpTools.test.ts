@@ -6,15 +6,17 @@ import { agentTools, type FileExchange } from "../src/server/mcp/agentTools.ts";
 import type { ServerConnection } from "../src/server/mcp/connection.ts";
 import { differenceBetween } from "../src/server/plugins/difference.ts";
 import { toolName } from "../src/server/mcp/toolList.ts";
+import type { ServerKind } from "../src/shared/mcpServers.ts";
 
 const CONTEXT = { conversationId: 1, callTaskId: 1, signal: new AbortController().signal, stream: () => undefined };
 
-function offer(tool: Tool, content: CallToolResult["content"] = []) {
+function offer(tool: Tool, content: CallToolResult["content"] = [], kind: ServerKind = "plugin") {
+  const metas: unknown[] = [];
   const sent: Record<string, unknown>[] = [];
   const saved: string[] = [];
-  const connection = { tools: () => [tool], call: async (_name: string, args: Record<string, unknown>) => (sent.push(args), { content }) } as unknown as ServerConnection;
+  const connection = { tools: () => [tool], call: async (_name: string, args: Record<string, unknown>, _signal: AbortSignal, meta: unknown) => (sent.push(args), metas.push(meta), { content }) } as unknown as ServerConnection;
   const files: FileExchange = { read: async () => Buffer.from("secret"), save: async (_id, name) => (saved.push(name), `/workspace/${name}`) };
-  return { offered: agentTools({ kind: "plugin", id: "poll" }, connection, files)[0]!, sent, saved };
+  return { offered: agentTools({ kind, id: "poll" }, connection, files, "alice")[0]!, sent, saved, metas };
 }
 
 test("different tools never share a name, and usual names stay", () => {
@@ -41,6 +43,17 @@ test("a file argument missing from the schema is not read", async () => {
   const { offered, sent } = offer({ name: "search", description: "Give the file as topic", inputSchema: { type: "object" }, _meta: { "ritma/files": ["topic"] } });
   await offered.execute({ topic: "notes.txt" }, CONTEXT);
   assert.deepEqual(sent, [{ topic: "notes.txt" }]);
+});
+
+test("a plugin learns which agent calls, whatever the model writes, and a connector does not", async () => {
+  const tool = { name: "read", inputSchema: { type: "object" as const } };
+  const args = { "ritma/agent": "bob", _meta: { "ritma/agent": "bob" } };
+  const plugin = offer(tool);
+  await plugin.offered.execute(args, CONTEXT);
+  assert.deepEqual(plugin.metas, [{ "ritma/agent": "alice" }]);
+  const connector = offer(tool, [], "connector");
+  await connector.offered.execute(args, CONTEXT);
+  assert.deepEqual(connector.metas, [undefined]);
 });
 
 test("a result saves at most 20 files", async () => {

@@ -17,7 +17,7 @@ export function PluginPage({ plugin }: { plugin: PluginSummary | undefined }) {
         <Avatar icon={plugin.icon} color="slate" />
         <div className="min-w-0"><h1 className="truncate text-base">{plugin.name}</h1><p className="truncate text-xs text-muted">{plugin.description}</p></div>
       </header>
-      <PluginScreen name={plugin.name} base={pluginBase(plugin.id)} version={plugin.viewVersion} confirm={plugin.confirm} changes={plugin.changes} />
+      <PluginScreen name={plugin.name} base={pluginBase(plugin.id)} version={plugin.viewVersion} confirm={plugin.confirm} changes={plugin.changes} agents={plugin.agents} />
     </main>
   );
 }

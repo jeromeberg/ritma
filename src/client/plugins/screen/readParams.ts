@@ -4,6 +4,9 @@ import { invalidParams } from "./protocolErrors.ts";
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const MAX_ARGUMENT_CHARACTERS = 20 * 1024 * 1024;
 const MAX_FILE_NAME_LENGTH = 200;
+const MAX_LINK_LENGTH = 2_000;
+const MAX_TASK_LENGTH = 10_000;
+const INVISIBLE_IN_TASKS = /(?![\n\t])[\p{Cc}\p{Cf}]/gu;
 const TOOL_NAME = /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127}$/;
 const UNSAFE_IN_FILE_NAMES = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069/\\]/g;
 
@@ -33,4 +36,18 @@ export function readFile({ name, data }: Record<string, unknown>): ScreenFile {
   if (data.byteLength > MAX_FILE_BYTES) throw invalidParams("The file is too large");
   const safeName = name.toWellFormed().replace(UNSAFE_IN_FILE_NAMES, "_").replace(/^\.+/, "_").slice(-MAX_FILE_NAME_LENGTH);
   return { name: safeName, data };
+}
+
+export function readLink({ url }: Record<string, unknown>): string {
+  const link = typeof url === "string" && url.length <= MAX_LINK_LENGTH ? URL.parse(url) : null;
+  if (!link || !["https:", "http:"].includes(link.protocol)) throw invalidParams("The address must start with https:// or http://");
+  if (link.username || link.password) throw invalidParams("The address must not contain a user name or a password");
+  return link.href;
+}
+
+export function readTask({ role, content }: Record<string, unknown>): string {
+  const text = role === "user" && isRecord(content) && content.type === "text" ? content.text : undefined;
+  if (typeof text !== "string" || !text.trim()) throw invalidParams("The message must be a text from the user");
+  if (text.length > MAX_TASK_LENGTH) throw invalidParams("The message is too long");
+  return text.toWellFormed().replace(INVISIBLE_IN_TASKS, "");
 }

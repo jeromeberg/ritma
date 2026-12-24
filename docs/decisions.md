@@ -91,6 +91,9 @@ Each entry gives the choice and the reason.
 
 - **The interface writes cron.** Days and a time are a reading of the same `schedule` field, so there is one format in the file.
 - **A paused routine does not make up missed times** when you resume it.
+- **An event of a plugin is a second way to start a routine**, not a new concept. Pausing, models, approvals and the interface stay the same.
+- **An event is only a signal.** Its content would put text from outside into a task.
+- **Threads of one event routine run one after another.** Two at once would work on the same message, and many events could start many threads.
 
 ## Plugins and connectors
 
@@ -102,6 +105,9 @@ Each entry gives the choice and the reason.
 - **A plugin with data is shared by the agents that use it.** You and several agents can then work on the same spreadsheet. For separate data, install a copy under another id.
 - **Pages and agents use the same tools**, so there is one source of truth.
 - **Pages speak MCP Apps**, the MCP extension for interfaces, with a few additional `ritma/` messages for files and refreshing.
+- **Plugins learn which agent calls, connectors do not.** A connector is an outside service and does not need to know your agents.
+- **Agents cannot wake each other.** A plugin can offer a tool that hands one of its items to an agent. That passes on a reference, not instructions.
+- **A page can suggest a link or a thread, and you confirm it.** An address or a task could otherwise carry data out or give orders in your name.
 - **A page is one file in a sandboxed frame** and is served with `Connection-Allowlist: ()`, because a content security policy does not stop WebRTC.
 - **Listed hosts are forwarded instead of filtered by address.** Addresses behind a name change, and an open DNS would be a way out.
 - **Keys carry the name of the plugin or connector.** Otherwise one could ask for a provider key under a harmless label.

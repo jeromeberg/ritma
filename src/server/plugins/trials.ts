@@ -43,7 +43,7 @@ export function createTrials(app: App, idleMs = IDLE_MS): Trials {
     const existing = trials.get(plugin.id);
     if (!server || existing?.hash === plugin.hash) return existing;
     const host = { owner: TRIAL_OWNER, isTrial: true, containers: app.containers, limits: app.config.global.limits.container, secrets: { get: () => PLACEHOLDER_KEY }, signIns: noSignIns };
-    const trial: Trial = { connection: connectServer(pluginSource(plugin, server), host, { onChange: () => undefined, onChanged: () => undefined }), hash: plugin.hash, idle: undefined, calls: 0 };
+    const trial: Trial = { connection: connectServer(pluginSource(plugin, server), host, { onChange: () => undefined, onChanged: () => undefined, onEvent: () => undefined }), hash: plugin.hash, idle: undefined, calls: 0 };
     void existing?.connection.close();
     clearTimeout(existing?.idle);
     trials.set(plugin.id, trial);

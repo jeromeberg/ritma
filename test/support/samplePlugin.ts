@@ -13,6 +13,8 @@ const tools = {
   write: { inputSchema: object({ text }), work: ({ text }) => (writeFileSync("/data/note", text), "written") },
   read: { inputSchema: object(), annotations: { readOnlyHint: true }, work: () => (existsSync("/data/note") ? readFileSync("/data/note", "utf8") : "empty") },
   fail: { inputSchema: object(), work: () => { throw new Error("it broke"); } },
+  ring: { inputSchema: object({ event: text, agents: { type: "array", items: text } }), work: (params) => (console.log(JSON.stringify({ jsonrpc: "2.0", method: "ritma/event", params })), "rang") },
+  caller: { inputSchema: object(), annotations: { readOnlyHint: true }, work: (_args, meta) => "called by " + (meta?.["ritma/agent"] ?? "the page") },
   screen_only: { inputSchema: object(), _meta: { ui: { visibility: ["app"] } }, work: () => "for the screen" },
   agent_only: { inputSchema: object(), _meta: { ui: { visibility: ["model"] } }, work: () => "for agents" },
   measure: { inputSchema: object({ file: { type: "object", description: "The file" } }), _meta: { "ritma/files": ["file"] }, work: ({ file }) => file.name + " " + Buffer.from(file.data, "base64").toString("utf8") },
@@ -20,9 +22,9 @@ const tools = {
 };
 const list = Object.entries(tools).map(([name, { work, ...tool }]) => ({ name, description: name, ...tool }));
 
-function call({ name, arguments: args = {} }) {
+function call({ name, arguments: args = {}, _meta }) {
   try {
-    const result = tools[name].work(args);
+    const result = tools[name].work(args, _meta);
     return { content: typeof result === "string" ? [{ type: "text", text: result }] : result };
   } catch (error) {
     return { content: [{ type: "text", text: error.message }], isError: true };

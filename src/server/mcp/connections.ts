@@ -9,6 +9,7 @@ import { callFromView } from "../plugins/viewCall.ts";
 import type { ToolDefinition } from "../runtime/types.ts";
 import { agentTools, type FileExchange } from "./agentTools.ts";
 import { connectionKey, connectServer, type ServerConnection } from "./connection.ts";
+import type { PluginEvent } from "./pluginEvents.ts";
 import { keyOf, openSignInStore, type ServerOwner } from "./signInStore.ts";
 import { createSignIns, type SignInAnswer } from "./signIns.ts";
 import { agentsUsing, isShared, isUsedBy, ownersOf, requireSource, type ServerSource, sourcesFor, sourcesOf } from "./sources.ts";
@@ -33,7 +34,7 @@ export type McpConnections = {
   close(): Promise<void>;
 };
 
-export function createMcpConnections(app: App, signInFile: string, onToolsChange: (agentIds: string[]) => void): McpConnections {
+export function createMcpConnections(app: App, signInFile: string, onToolsChange: (agentIds: string[]) => void, onEvent: (pluginId: string, event: PluginEvent) => void): McpConnections {
   const connections = new Map<string, ServerConnection>();
   const changes = new Map<string, number>();
   const signInStore = openSignInStore(signInFile);
@@ -48,11 +49,15 @@ export function createMcpConnections(app: App, signInFile: string, onToolsChange
 
   const audienceOf = (owner: string, source: ServerSource) => (owner !== YOU ? [owner] : isShared(source) ? agentsUsing(app.config, source) : []);
 
+  const reportDeclared = ({ id, plugin }: ServerSource, event: PluginEvent) => {
+    if (plugin?.manifest.events.includes(event.event)) onEvent(id, event);
+  };
+
   const connect = (owner: string, source: ServerSource): ServerConnection => {
     const current = connections.get(keyOf({ owner, id: source.id }));
     const isReusable = current?.key === connectionKey(source, app.secrets) && current.status().status !== "failed";
     if (isReusable) return current;
-    return connectServer(source, hostOf(owner), { onChange: () => onToolsChange(audienceOf(owner, source)), onChanged: () => countChange(source.id) });
+    return connectServer(source, hostOf(owner), { onChange: () => onToolsChange(audienceOf(owner, source)), onChanged: () => countChange(source.id), onEvent: (event) => reportDeclared(source, event) });
   };
 
   const wantedConnections = () => {
@@ -104,7 +109,7 @@ export function createMcpConnections(app: App, signInFile: string, onToolsChange
       const closed = previous.filter((connection) => !kept.has(connection)).map((connection) => connection.close());
       void Promise.all(closed).then(removeUnusedImages).catch(() => undefined);
     },
-    tools: (agentId, files) => connectedOf(app.config.agents.get(agentId)).flatMap(({ source, connection }) => agentTools(source, connection, files)),
+    tools: (agentId, files) => connectedOf(app.config.agents.get(agentId)).flatMap(({ source, connection }) => agentTools(source, connection, files, agentId)),
     toolLists: (agentId) => Object.fromEntries(connectedOf(app.config.agents.get(agentId)).map(({ source: { id }, connection }) => [id, describeAgentTools(id, connection.tools())])),
     statuses: (agentId) => connectedOf(app.config.agents.get(agentId)).map(({ source, connection }) => ({ name: source.id, isShared: isShared(source), ...connection.status() })),
     summary(pluginId) {

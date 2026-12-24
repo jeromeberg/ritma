@@ -4,6 +4,7 @@ import type { CallToolResult, Tool } from "@modelcontextprotocol/sdk/types.js";
 import { APP_NAME } from "../../shared/app.ts";
 import type { ServerStatus } from "../../shared/types.ts";
 import { describeFailure, isSessionLost, isUnauthorized } from "./failure.ts";
+import { type PluginEvent, pluginEventNotification } from "./pluginEvents.ts";
 import type { ServerSource } from "./sources.ts";
 import { isReadOnly, listAllTools } from "./toolList.ts";
 import { hasAuthorization, openTransport, secretNamesOf, type ServerHost } from "./transport.ts";
@@ -13,13 +14,15 @@ const LONGEST_RETRY_MS = 10 * 60 * 1000;
 const CALL_TIMEOUT_MS = 10 * 60 * 1000;
 
 type ConnectionStatus = Pick<ServerStatus, "status" | "detail">;
-type Listeners = { onChange(): void; onChanged(): void };
+type Listeners = { onChange(): void; onChanged(): void; onEvent(event: PluginEvent): void };
+
+export type CallMeta = { "ritma/agent": string };
 
 export type ServerConnection = {
   readonly key: string;
   status(): ConnectionStatus & { toolCount: number };
   tools(): Tool[];
-  call(tool: string, args: Record<string, unknown>, signal: AbortSignal): Promise<CallToolResult>;
+  call(tool: string, args: Record<string, unknown>, signal: AbortSignal, meta?: CallMeta): Promise<CallToolResult>;
   readonly ready: Promise<void>;
   reconnect(whileStopped?: () => Promise<void>): Promise<void>;
   close(): Promise<void>;
@@ -41,7 +44,7 @@ export function connectionKey({ server, plugin }: ServerSource, secrets: ServerH
   return createHash("sha256").update(JSON.stringify([server, plugin?.manifest.data, plugin?.codeHash, values])).digest("hex");
 }
 
-export function connectServer(source: ServerSource, host: ServerHost, { onChange, onChanged }: Listeners): ServerConnection {
+export function connectServer(source: ServerSource, host: ServerHost, { onChange, onChanged, onEvent }: Listeners): ServerConnection {
   const { kind, id, server } = source;
   let client: Client | undefined;
   let stopLatest = async () => {};
@@ -104,6 +107,11 @@ export function connectServer(source: ServerSource, host: ServerHost, { onChange
     const current = ++attempt;
     const isCurrent = () => !closed && current === attempt;
     const next = createClient();
+    const isReady = Promise.withResolvers<void>();
+    next.setNotificationHandler(pluginEventNotification, async ({ params }) => {
+      await isReady.promise;
+      if (isCurrent()) onEvent(params);
+    });
     let opened: Awaited<ReturnType<typeof openTransport>> | undefined;
     stopLatest = async () => end(next, async () => opened?.stop());
     try {
@@ -122,6 +130,7 @@ export function connectServer(source: ServerSource, host: ServerHost, { onChange
       listed = tools;
       retryDelay = FIRST_RETRY_MS;
       update({ status: "connected", detail: "" });
+      isReady.resolve();
     } catch (error) {
       await end(next, async () => opened?.stop());
       if (isCurrent()) fail(error, opened?.errorOutput() ?? "");
@@ -154,13 +163,13 @@ export function connectServer(source: ServerSource, host: ServerHost, { onChange
     fail(error, "");
   };
 
-  const call = async (name: string, args: Record<string, unknown>, signal: AbortSignal): Promise<CallToolResult> => {
+  const call = async (name: string, args: Record<string, unknown>, signal: AbortSignal, meta?: CallMeta): Promise<CallToolResult> => {
     const active = client;
     const tool = listed.find((each) => each.name === name);
     if (!active) throw new CallFailure(`The ${kind} ${id} is not connected.`, status.detail || status.status);
     if (!tool) throw new CallFailure(`The ${kind} ${id} has no tool with this name.`, "");
     try {
-      return (await active.callTool({ name, arguments: args }, undefined, { signal, timeout: CALL_TIMEOUT_MS })) as CallToolResult;
+      return (await active.callTool({ name, arguments: args, ...(meta ? { _meta: meta } : {}) }, undefined, { signal, timeout: CALL_TIMEOUT_MS })) as CallToolResult;
     } catch (error) {
       const explanation = explain(error);
       if (active === client) await recoverFrom(error);

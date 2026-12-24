@@ -176,7 +176,7 @@ test("a closed connection does not start again while it was reconnecting", async
   };
   const settings = connectorSettingsSchema("mail").parse({ name: "Mail", server: { type: "local", command: "node" } });
   const host = { owner: "coder", isTrial: false, limits: {}, secrets: { get: () => undefined }, signIns: { secretsOf: () => [] }, containers: { mcpServers: { create } } } as unknown as ServerHost;
-  const connection = connectServer({ kind: "connector", id: "mail", ...settings }, host, { onChange: () => undefined, onChanged: () => undefined });
+  const connection = connectServer({ kind: "connector", id: "mail", ...settings }, host, { onChange: () => undefined, onChanged: () => undefined, onEvent: () => undefined });
   await connection.ready;
   let finishWork: (() => void) | undefined;
   const reconnecting = connection.reconnect(() => new Promise((done) => (finishWork = done)));

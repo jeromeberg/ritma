@@ -17,7 +17,7 @@ export function PluginTab({ plugin, choices, onChoose, ...enlarging }: Props) {
         )}
         <EnlargeButton {...enlarging} />
       </div>
-      <BoxedScreen name={plugin.name} base={pluginBase(plugin.id)} version={plugin.viewVersion} confirm={plugin.confirm} changes={plugin.changes} />
+      <BoxedScreen name={plugin.name} base={pluginBase(plugin.id)} version={plugin.viewVersion} confirm={plugin.confirm} changes={plugin.changes} agents={plugin.agents} />
     </div>
   );
 }

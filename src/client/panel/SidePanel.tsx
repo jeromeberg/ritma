@@ -51,7 +51,7 @@ export function SidePanel({ agent, plugins, threads, selectedThread, tab, onTab,
   const shownPlugin = pages.find(({ id }) => tabName(id) === shown);
   const content: Record<OwnTab, () => ReactNode> = {
     threads: () => <ThreadsTab key={agent.id} threads={threads} selectedThread={selectedThread} onNewThread={() => openForm({ kind: "thread" })} />,
-    routines: () => <RoutinesTab agent={agent} onNewRoutine={() => openForm({ kind: "routine", task: "" })} />,
+    routines: () => <RoutinesTab agent={agent} plugins={plugins} onNewRoutine={() => openForm({ kind: "routine", task: "" })} />,
     files: () => <FilesTab key={`${agent.id}/${startFolder}`} agent={agent} plugins={plugins} startFolder={startFolder} {...enlarging} />,
     browser: () => <BrowserTab key={agent.id} agent={agent} {...enlarging} />,
     desktop: () => <DesktopTab key={agent.id} agent={agent} {...enlarging} />,

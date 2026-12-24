@@ -7,7 +7,7 @@ An agent is a directory, `agents/<id>/`, in the data directory. The directory na
 | `agent.yaml` | Name, model, tools, permissions, plugins, connectors, budget |
 | `prompt.md` | Who the agent is and how it works |
 | `memory.md` | What it remembers, see `memory` |
-| `routines.yaml` | Work on a schedule, see `routines` |
+| `routines.yaml` | Work on a schedule or on an event of a plugin, see `routines` |
 | `skills/<id>.md` | Instructions for particular kinds of work, see `skills` |
 
 **Ritma** is your main agent. Its id is `ritma`, whatever you name it, and it is the only one that can hand work to other agents and configure the application.
@@ -40,7 +40,7 @@ budget:
 
 Only `name` and `model` are required.
 
-- **icon:** robot, compass, code, globe, book, pencil, chart, calendar, mail, search, wrench, beaker, music, camera, heart, bolt
+- **icon:** robot, compass, code, globe, book, pencil, chart, calendar, mail, search, wrench, beaker, music, camera, heart, bolt, cube, branch
 - **color:** slate, teal, blue, violet, pink, red, orange, green
 
 ## Tools

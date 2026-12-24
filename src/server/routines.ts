@@ -9,7 +9,7 @@ import { slugFrom } from "../shared/slug.ts";
 
 const FILE = "routines.yaml";
 const SUFFIX_ROOM = 26;
-const DEFAULTS: Partial<Record<keyof RoutineInput, unknown>> = { model: null, enabled: true };
+const DEFAULTS: Partial<Record<keyof RoutineInput, unknown>> = { schedule: null, on: null, model: null, enabled: true };
 
 export function routineOf(app: App, agentId: string, id: string): Routine {
   const routines = app.config.agents.get(agentId)?.routines ?? {};
@@ -43,10 +43,10 @@ function writeFields(document: Document, id: unknown, fields: Partial<RoutineInp
   }
 }
 
-function writeNewRoutine(document: Document, { title, schedule, task, model, enabled }: RoutineInput): string {
+function writeNewRoutine(document: Document, { title, schedule, on, task, model, enabled }: RoutineInput): string {
   const id = freeId(document, title);
   if (isMap(document.contents) && document.contents.items.length === 0) document.contents.flow = false;
-  document.setIn([id], document.createNode({ title, schedule, task }));
+  document.setIn([id], document.createNode({ title, ...(on ? { on } : { schedule }), task }));
   writeFields(document, id, { model, enabled });
   return id;
 }

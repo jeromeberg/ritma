@@ -1,7 +1,7 @@
 export const AGENT_TOOLS = ["shell", "files", "web_search", "web_fetch", "browser", "build_plugins"] as const;
 export const AGENT_ICONS = [
   "robot", "compass", "code", "globe", "book", "pencil", "chart", "calendar",
-  "mail", "search", "wrench", "beaker", "music", "camera", "heart", "bolt",
+  "mail", "search", "wrench", "beaker", "music", "camera", "heart", "bolt", "cube", "branch",
 ] as const;
 export const AGENT_COLORS = ["slate", "teal", "blue", "violet", "pink", "red", "orange", "green"] as const;
 

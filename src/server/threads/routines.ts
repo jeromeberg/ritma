@@ -7,7 +7,7 @@ import { createThread } from "./create.ts";
 import { nextRunAfter } from "./timing.ts";
 
 function missedSince(app: App, { enabled, schedule }: Routine, lastCheck: number | undefined): number | undefined {
-  if (!enabled || lastCheck === undefined) return undefined;
+  if (!enabled || !schedule || lastCheck === undefined) return undefined;
   const due = nextRunAfter(schedule, app.config.global.timezone, lastCheck);
   return due !== null && due <= app.now() ? due : undefined;
 }
@@ -49,8 +49,8 @@ export function runDueRoutines(app: App) {
 }
 
 export function summarizeRoutines(app: App, agent: AgentConfig): RoutineSummary[] {
-  return Object.entries(agent.routines).map(([id, { title, task, schedule, enabled, model = null }]) => ({
-    id, title, task, schedule, model, enabled,
-    nextRun: enabled ? nextRunAfter(schedule, app.config.global.timezone, app.now()) : null,
+  return Object.entries(agent.routines).map(([id, { title, task, schedule = null, on = null, enabled, model = null }]) => ({
+    id, title, task, schedule, on, model, enabled,
+    nextRun: enabled && schedule ? nextRunAfter(schedule, app.config.global.timezone, app.now()) : null,
   }));
 }

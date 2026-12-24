@@ -2,8 +2,8 @@ import { useRef, useState } from "react";
 import { viewUrl } from "../../api.ts";
 import { Button } from "../../ui/Button.tsx";
 import { ErrorNote } from "../../ui/Notes.tsx";
-import { ConfirmCall } from "./ConfirmCall.tsx";
-import { useCallConfirmation } from "./useCallConfirmation.ts";
+import { AnswerQuestion } from "./AnswerQuestion.tsx";
+import { useQuestion } from "./useQuestion.ts";
 import { type ScreenSource, useScreen } from "./useScreen.ts";
 
 type Props = ScreenSource & { name: string; version: string | null };
@@ -24,8 +24,8 @@ function ScreenProblem({ kind, onReload }: { kind: keyof typeof PROBLEMS; onRelo
 
 function Screen({ name, onReload, ...source }: Props & { onReload: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
-  const { pending, confirmCall } = useCallConfirmation();
-  const { status, error, onLoad } = useScreen(frame, source, confirmCall);
+  const { pending, ask } = useQuestion();
+  const { status, error, onLoad } = useScreen(frame, source, ask);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       {error && <div className="p-3"><ErrorNote>{error}</ErrorNote></div>}
@@ -37,7 +37,7 @@ function Screen({ name, onReload, ...source }: Props & { onReload: () => void })
           className={`min-h-0 w-full flex-1 ${status === "starting" ? "opacity-0" : ""}`}
         />
       )}
-      {pending && <ConfirmCall plugin={name} call={pending} onClosed={() => frame.current?.focus()} />}
+      {pending && <AnswerQuestion plugin={name} agents={source.agents} question={pending} onClosed={() => frame.current?.focus()} />}
     </div>
   );
 }

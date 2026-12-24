@@ -1,10 +1,12 @@
 import { MUCH_DISK_GIGABYTES } from "../shared/computer.ts";
 import { SECRETS_FILE } from "../shared/configFiles.ts";
+import { eventTrigger } from "../shared/routines.ts";
 import type { ConfigProblem } from "../shared/types.ts";
 import type { App } from "./app.ts";
 import type { AgentConfig } from "./config/schema.ts";
 import { MAX_TOOL_NAME } from "./mcp/toolList.ts";
 import { ownersOf, type ServerSource, sourcesOf } from "./mcp/sources.ts";
+import { enabledPluginsOf } from "./plugins/usage.ts";
 import { requiredSecrets } from "./requiredSecrets.ts";
 import { hasWorkspace } from "./threads/lookup.ts";
 
@@ -20,6 +22,12 @@ function agentProblems(app: App, agent: AgentConfig): ConfigProblem[] {
     ...(agent.tools.includes("web_search") && !search ? ["web_search is enabled, but config.yaml has no web_search section."] : []),
   ];
   return messages.map((message) => ({ path, message }));
+}
+
+function routineProblems(app: App, agent: AgentConfig): ConfigProblem[] {
+  const triggers = enabledPluginsOf(app.config, agent).flatMap(({ id, manifest }) => manifest.events.map((event) => eventTrigger(id, event)));
+  const stuck = Object.entries(agent.routines).filter(([, { enabled, on }]) => enabled && on !== undefined && !triggers.includes(on));
+  return stuck.map(([id, { on }]) => ({ path: `agents/${agent.id}/routines.yaml`, message: `The routine ${id} waits for ${on}, but no plugin that is on for this agent reports it.` }));
 }
 
 function missingSecrets(app: App): ConfigProblem[] {
@@ -43,7 +51,7 @@ export function collectProblems(app: App): ConfigProblem[] {
     ...app.config.problems,
     ...app.bundledPlugins.problems(),
     ...missingSecrets(app),
-    ...agents.flatMap((agent) => agentProblems(app, agent)),
+    ...agents.flatMap((agent) => [...agentProblems(app, agent), ...routineProblems(app, agent)]),
     ...(container ? [{ path: "docker", message: container }] : []),
     ...app.errors(),
   ];

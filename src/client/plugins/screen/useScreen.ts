@@ -1,19 +1,20 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
+import type { PluginAgent } from "../../../shared/plugins.ts";
 import { errorText } from "../../../shared/errorText.ts";
 import { api } from "../../api.ts";
 import { useMediaQuery } from "../../shell/useMediaQuery.ts";
 import { connectScreen, type ScreenConnection, type ScreenHost } from "./connectScreen.ts";
 import { offerDownload } from "./offerDownload.ts";
-import type { ToolCall } from "./readParams.ts";
 import { readLook } from "./screenLook.ts";
+import type { Question } from "./useQuestion.ts";
 
 export type OpenedFile = { name: string; read: () => Promise<ArrayBuffer>; save: (name: string, data: ArrayBuffer) => Promise<{ name: string }> };
-export type ScreenSource = { base: string; confirm: string[]; changes: number; file?: OpenedFile; onToolCalled?: (name: string) => void };
+export type ScreenSource = { base: string; confirm: string[]; changes: number; agents: PluginAgent[]; file?: OpenedFile; onToolCalled?: (name: string) => void };
 type Status = "starting" | "slow" | "ready" | "left";
 
 const SLOW_AFTER = 15_000;
 
-export function useScreen(frame: RefObject<HTMLIFrameElement | null>, source: ScreenSource, confirmCall: (call: ToolCall) => Promise<void>) {
+export function useScreen(frame: RefObject<HTMLIFrameElement | null>, source: ScreenSource, ask: (question: Question) => Promise<void>) {
   const [status, setStatus] = useState<Status>("starting");
   const [error, setError] = useState("");
   const connection = useRef<ScreenConnection>(undefined);
@@ -37,12 +38,21 @@ export function useScreen(frame: RefObject<HTMLIFrameElement | null>, source: Sc
       look,
       callTool: async (call) => {
         const { base, confirm, onToolCalled } = latest.current;
-        if (confirm.includes(call.name)) await confirmCall(call);
+        if (confirm.includes(call.name)) await ask({ kind: "call", call });
         const result = await api.callScreenTool(base, call.name, call.values);
         onToolCalled?.(call.name);
         return result;
       },
       download: offerDownload,
+      openLink: async (address) => {
+        await ask({ kind: "link", address });
+        window.open(address, "_blank", "noopener,noreferrer");
+      },
+      startThread: async (task) => {
+        if (latest.current.agents.length === 0) throw new Error("Turn this plugin on for an agent first");
+        await ask({ kind: "thread", task });
+      },
+      agents: () => latest.current.agents.map(({ id, name }) => ({ id, name })),
       saveFile: async ({ name, data }) => {
         if (!latest.current.file) throw new Error("No workspace file is open");
         return latest.current.file.save(name, data);

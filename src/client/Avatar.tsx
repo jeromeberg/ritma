@@ -17,6 +17,8 @@ const DRAWINGS: Record<AgentIcon, string> = {
   camera: "M3 7h4l2-3h6l2 3h4v12H3zM12 9.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7",
   heart: "M12 20C5 15 3 12 3 8.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 1.5C21 12 19 15 12 20",
   bolt: "M13 3L5 14h6l-1 7l8-11h-6z",
+  cube: "M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500l8-4.500M12 12v9",
+  branch: "M7 7.500v9M7 3.500a2 2 0 1 0 0 4a2 2 0 1 0 0-4M7 16.500a2 2 0 1 0 0 4a2 2 0 1 0 0-4M17 5.500a2 2 0 1 0 0 4a2 2 0 1 0 0-4M17 9.500c0 4-10 2-10 6",
 };
 
 export function Drawing({ icon, className }: { icon: AgentIcon; className: string }) {

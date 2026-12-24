@@ -6,7 +6,7 @@ A small personal AI agent system (harness) with a lot of features to run on your
 
 - **Permanent agents**: each has its own chat, prompt, memory, skills, files, tools and budget.
 - **Threads (sub-agents)**: agents can delegate tasks, longer work runs in the background, can be postponed.
-- **Routines**: repeated tasks on a schedule
+- **Routines**: repeated tasks on a schedule, or when a plugin reports something
 - **Isolation**: each agent works in its own docker container, with its own files.
 - **Inbox**: all approvals, questions and problems that require your attention in one place.
 - **Plugins**

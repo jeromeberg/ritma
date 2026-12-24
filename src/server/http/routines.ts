@@ -10,7 +10,8 @@ const params = z.object({ routine: z.string() });
 const fields = z.strictObject({
   title: z.string().trim().min(1, "Give the routine a title").max(100),
   task: z.string().trim().min(1, "Describe the task"),
-  schedule: z.string().trim().min(1),
+  schedule: z.string().trim().min(1).nullable(),
+  on: z.string().trim().min(1).nullable(),
   model: modelReference.nullable(),
   enabled: z.boolean(),
 });

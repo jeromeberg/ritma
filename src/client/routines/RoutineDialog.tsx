@@ -1,37 +1,27 @@
 import { type FormEvent, useState } from "react";
+import type { PluginSummary } from "../../shared/plugins.ts";
 import type { AgentSummary, RoutineInput, RoutineSummary } from "../../shared/types.ts";
+import { AgentSelect } from "../AgentSelect.tsx";
 import { api } from "../api.ts";
 import { changedFields } from "../mergeEdits.ts";
 import { ModelInput } from "../ModelInput.tsx";
 import { Button } from "../ui/Button.tsx";
 import { ConfirmButton } from "../ui/ConfirmButton.tsx";
 import { Dialog } from "../ui/Dialog.tsx";
-import { Field, Input, Select, TextArea } from "../ui/Field.tsx";
+import { Field, Input, TextArea } from "../ui/Field.tsx";
 import { ErrorNote } from "../ui/Notes.tsx";
 import { useAction } from "../useAction.ts";
-import { ScheduleField } from "./ScheduleField.tsx";
+import { DEFAULT_SCHEDULE, TriggerField } from "./TriggerField.tsx";
 
-type Props = { agents: AgentSummary[]; agentId: string; routine?: RoutineSummary; task?: string; onClose: () => void };
-
-const DEFAULT_SCHEDULE = "0 8 * * 1-5";
+type Props = { agents: AgentSummary[]; plugins: PluginSummary[]; agentId: string; routine?: RoutineSummary; task?: string; onClose: () => void };
 
 function toInput(routine: RoutineSummary | undefined, task: string): RoutineInput {
-  if (!routine) return { title: "", task, schedule: DEFAULT_SCHEDULE, model: null, enabled: true };
-  const { title, schedule, model, enabled } = routine;
-  return { title, task: routine.task, schedule, model, enabled };
+  if (!routine) return { title: "", task, schedule: DEFAULT_SCHEDULE, on: null, model: null, enabled: true };
+  const { title, schedule, on, model, enabled } = routine;
+  return { title, task: routine.task, schedule, on, model, enabled };
 }
 
-function AgentSelect({ agents, value, onChange }: { agents: AgentSummary[]; value: string; onChange: (agentId: string) => void }) {
-  return (
-    <Field label="Agent">
-      <Select value={value} onChange={(event) => onChange(event.target.value)}>
-        {agents.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-      </Select>
-    </Field>
-  );
-}
-
-export function RoutineDialog({ agents, agentId, routine, task = "", onClose }: Props) {
+export function RoutineDialog({ agents, plugins, agentId, routine, task = "", onClose }: Props) {
   const [owner, setOwner] = useState(agentId);
   const [values, setValues] = useState(() => toInput(routine, task));
   const { busy, error, run } = useAction();
@@ -51,7 +41,7 @@ export function RoutineDialog({ agents, agentId, routine, task = "", onClose }: 
         {!routine && <AgentSelect agents={agents} value={owner} onChange={setOwner} />}
         <Field label="Title"><Input required data-autofocus maxLength={100} placeholder="Morning news" value={values.title} onChange={(event) => change({ title: event.target.value })} /></Field>
         <Field label="Task" hint="Each run starts a new thread that sees only this text."><TextArea required rows={4} value={values.task} onChange={(event) => change({ task: event.target.value })} /></Field>
-        <ScheduleField value={values.schedule} onChange={(schedule) => change({ schedule })} />
+        <TriggerField schedule={values.schedule} on={values.on} agent={agent} plugins={plugins} onChange={change} />
         <Field label="Model" hint="Leave empty to use the agent's model."><ModelInput value={values.model ?? ""} placeholder={agent?.model} onChange={(model) => change({ model: model || null })} /></Field>
         <ErrorNote>{error}</ErrorNote>
         <footer className="flex flex-wrap items-center gap-2">

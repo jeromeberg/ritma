@@ -85,6 +85,10 @@ const MIGRATIONS = [
   );
   `,
   `ALTER TABLE bookmarks ADD COLUMN message_at INTEGER`,
+  `
+  ALTER TABLE threads ADD COLUMN queue TEXT;
+  CREATE INDEX threads_by_queue ON threads (queue, status) WHERE queue IS NOT NULL;
+  `,
 ];
 
 function applyMigrations(database: DatabaseSync) {

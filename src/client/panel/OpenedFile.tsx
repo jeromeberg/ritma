@@ -21,7 +21,7 @@ export function OpenedFile({ agentId, path, plugin, onClose, ...enlarging }: Pro
         <h3 className="min-w-0 flex-1 truncate" title={visibleName(file.name)}>{visibleName(file.name)}<span className="block text-xs font-normal text-muted">In {plugin.name}</span></h3>
         <EnlargeButton {...enlarging} />
       </header>
-      <BoxedScreen name={plugin.name} base={pluginBase(plugin.id)} version={plugin.viewVersion} confirm={plugin.confirm} changes={plugin.changes} file={file} />
+      <BoxedScreen name={plugin.name} base={pluginBase(plugin.id)} version={plugin.viewVersion} confirm={plugin.confirm} changes={plugin.changes} agents={plugin.agents} file={file} />
     </div>
   );
 }

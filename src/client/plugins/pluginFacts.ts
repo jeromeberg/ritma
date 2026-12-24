@@ -27,7 +27,7 @@ function describeScreen({ page, opens }: PluginManifest): string {
 }
 
 export function factsOf(manifest: PluginManifest): Fact[] {
-  const { server, data, confirm } = manifest;
+  const { server, data, confirm, events } = manifest;
   return [
     { label: "Network", text: describeNetwork(server) },
     { label: "Keys", text: describeKeys(server) },
@@ -35,6 +35,7 @@ export function factsOf(manifest: PluginManifest): Fact[] {
     { label: "Program", text: describeProgram(server) },
     ...imageFacts(server),
     { label: "Screen", text: describeScreen(manifest) },
+    { label: "Wakes agents", text: events.length > 0 ? `When it reports ${listOf(events)}, for routines that wait for it` : "Never" },
     { label: "Asks you before", text: confirm.length > 0 ? listOf(confirm) : "Nothing its page does" },
   ];
 }

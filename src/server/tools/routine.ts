@@ -36,7 +36,7 @@ function scheduleFrom({ days, time }: ScheduleRequest, current?: string): string
 function toNewRoutine({ title, task, enabled = true, ...when }: Request): RoutineInput {
   const schedule = scheduleFrom(when);
   if (!title || !task || !schedule) throw new Error("A new routine needs a title, a task and a time");
-  return { title, task, schedule, model: null, enabled };
+  return { title, task, schedule, on: null, model: null, enabled };
 }
 
 function describeWhen({ days, time }: ScheduleRequest, isNew: boolean): string {
@@ -56,7 +56,8 @@ async function save(app: App, agentId: string, request: Request): Promise<string
   const author = agentAuthor(agentId);
   if (!request.id) return `Created the routine ${await createRoutine(app, agentId, toNewRoutine(request), author)}.`;
   const { id, days, time, ...changes } = request;
-  await changeRoutine(app, agentId, id, { ...changes, schedule: scheduleFrom({ days, time }, routineOf(app, agentId, id).schedule) }, author);
+  const schedule = scheduleFrom({ days, time }, routineOf(app, agentId, id).schedule);
+  await changeRoutine(app, agentId, id, { ...changes, ...(schedule ? { schedule, on: null } : {}) }, author);
   return `Changed the routine ${id}.`;
 }
 
@@ -65,7 +66,7 @@ export function routineTool(app: App, agentId: string): ToolDefinition {
     name: "save_routine",
     description:
       "Create one of your scheduled routines, or change or pause one by its id. A routine starts a thread at a time on chosen days. " +
-      "The user must approve it. Your existing routines are in routines.yaml.",
+      "The user must approve it. A routine can also start on an event of a plugin; use propose_settings_change for that. Your existing routines are in routines.yaml.",
     parameters,
     effect: "outside",
     repeatable: false,

@@ -86,11 +86,11 @@ function ConnectionNotice() {
   return <p role="status" className="fixed top-3 left-1/2 z-30 -translate-x-1/2 rounded-xl bg-danger-soft px-4 py-2 text-danger shadow-lg">Connection lost. Trying again.</p>;
 }
 
-function OpenForms({ form, agent, agents, onClose }: { form: OpenedForm | undefined; agent: AgentSummary | undefined; agents: AgentSummary[]; onClose: () => void }) {
+function OpenForms({ form, agent, state: { agents, plugins }, onClose }: { form: OpenedForm | undefined; agent: AgentSummary | undefined; state: AppState; onClose: () => void }) {
   const owner = agent ?? agents[0];
   if (!form || !owner) return null;
-  if (form.kind === "thread") return <NewThreadDialog agent={owner} onClose={onClose} />;
-  return <RoutineDialog agents={agents} agentId={owner.id} task={form.task} onClose={onClose} />;
+  if (form.kind === "thread") return <NewThreadDialog agents={[owner]} onClose={onClose} />;
+  return <RoutineDialog agents={agents} plugins={plugins} agentId={owner.id} task={form.task} onClose={onClose} />;
 }
 
 export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
@@ -166,7 +166,7 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
             <SidePanel agent={agent} plugins={state.plugins} tab={isAlwaysShown(tab.name) || tab.agentId === agent.id ? tab.name : "threads"} onTab={(name) => setTab({ name, agentId: agent.id })} selectedThread={threadId} openForm={setForm} threads={state.threads.filter((each) => each.kind === "work" && each.agentId === agent.id)} />
           </Drawer>
         )}
-        <OpenForms form={form} agent={agent} agents={state.agents} onClose={() => setForm(undefined)} />
+        <OpenForms form={form} agent={agent} state={state} onClose={() => setForm(undefined)} />
       </div>
       {helping && <Help onClose={() => setHelping(false)} />}
       {!connected && <ConnectionNotice />}

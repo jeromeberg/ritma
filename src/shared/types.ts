@@ -54,9 +54,9 @@ export type ServerStatus = {
   toolCount: number;
 };
 
-export type RoutineSummary = { id: string; title: string; task: string; schedule: string; model: string | null; enabled: boolean; nextRun: number | null };
+export type RoutineSummary = { id: string; title: string; task: string; schedule: string | null; on: string | null; model: string | null; enabled: boolean; nextRun: number | null };
 
-export type RoutineInput = { title: string; task: string; schedule: string; model: string | null; enabled: boolean };
+export type RoutineInput = { title: string; task: string; schedule: string | null; on: string | null; model: string | null; enabled: boolean };
 
 type SkillSummary = { id: string; description: string };
 

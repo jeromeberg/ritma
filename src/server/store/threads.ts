@@ -10,6 +10,7 @@ export type NewThread = {
   title: string;
   task: string;
   origin: string;
+  queue: string | null;
   createdByThread: string | null;
   model: string | null;
   notBefore: number | null;
@@ -22,6 +23,7 @@ export type NewThread = {
 type Row = Record<string, SQLOutputValue>;
 
 const VISIBLE_DONE_THREADS = 200;
+const IS_NEXT_IN_QUEUE = "(queue IS NULL OR NOT EXISTS (SELECT 1 FROM threads AS earlier WHERE earlier.queue = threads.queue AND earlier.status = 'doing'))";
 const HAS_PENDING_APPROVAL = "EXISTS (SELECT 1 FROM approvals WHERE thread_id = threads.id AND status = 'pending')";
 
 function parseJson<T>(value: SQLOutputValue | undefined): T | null {
@@ -63,11 +65,11 @@ export function createThreadStore(database: DatabaseSync) {
     insert(thread: NewThread) {
       database
         .prepare(
-          `INSERT INTO threads (id, agent_id, kind, title, task, origin, created_by_thread, model, not_before, night, status, cost_allowance, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO threads (id, agent_id, kind, title, task, origin, queue, created_by_thread, model, not_before, night, status, cost_allowance, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
-          thread.id, thread.agentId, thread.kind, thread.title, thread.task, thread.origin,
+          thread.id, thread.agentId, thread.kind, thread.title, thread.task, thread.origin, thread.queue,
           thread.createdByThread, thread.model, thread.notBefore, Number(thread.night), thread.status, thread.costAllowance, thread.createdAt,
         );
     },
@@ -76,9 +78,10 @@ export function createThreadStore(database: DatabaseSync) {
     byConversation: (conversationId: number) => findOne("conversation_id = ?", conversationId),
     nextWaiting: (now: number, isNight: boolean) =>
       findMany(
-        "WHERE status = 'todo' AND needs_you IS NULL AND (not_before IS NULL OR not_before <= ?) AND (night = 0 OR ?) ORDER BY created_at, rowid LIMIT 1",
+        `WHERE status = 'todo' AND needs_you IS NULL AND (not_before IS NULL OR not_before <= ?) AND (night = 0 OR ?) AND ${IS_NEXT_IN_QUEUE} ORDER BY created_at, rowid LIMIT 1`,
         now, Number(isNight),
       )[0],
+    hasWaitingIn: (queue: string) => findOne("status = 'todo' AND queue = ?", queue) !== undefined,
     unfinished: () => findMany("WHERE status = 'doing' ORDER BY created_at, rowid"),
     ofAgent: (agentId: string) => findMany("WHERE agent_id = ? AND kind = 'work' ORDER BY created_at DESC, rowid DESC LIMIT 50", agentId),
     visible: () => [

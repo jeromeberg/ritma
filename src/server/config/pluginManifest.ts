@@ -15,5 +15,7 @@ export const pluginManifestSchema = (pluginId: string): z.ZodType<PluginManifest
   page: z.boolean().default(false),
   opens: z.array(z.string().regex(/^[a-z0-9]{1,16}$/, "write an extension in lowercase, without the dot")).default([]),
   confirm: z.array(z.string().min(1)).default([]),
+  events: z.array(z.string().regex(/^[a-z0-9][a-z0-9-]{0,29}$/, "use lowercase letters, digits and dashes")).default([]),
 }).refine(({ data, server }) => !data || server !== undefined, { path: ["data"], message: "needs a server" })
+  .refine(({ events, data }) => events.length === 0 || data, { path: ["events"], message: "needs data: true, so that one server reports each event once" })
   .refine(({ page, opens }) => page || opens.length > 0, { path: ["page"], message: "write page: true, or list in opens the files it can open" });

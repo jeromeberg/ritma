@@ -5,6 +5,7 @@ import { test, type TestContext } from "node:test";
 import type { App } from "../src/server/app.ts";
 import { changeRoutine, createRoutine, removeRoutine } from "../src/server/routines.ts";
 import type { Script } from "../src/server/runtime/scripted.ts";
+import { collectProblems } from "../src/server/problems.ts";
 import { sendMessage } from "../src/server/threads/control.ts";
 import { approveNext } from "./support/approve.ts";
 import { chatOf, createDataDirectory, finishCall, isWorkThread, lastMessage, openTestApp, textsOf, until, writeFiles } from "./support/app.ts";
@@ -13,7 +14,7 @@ import { openSignedInServer } from "./support/server.ts";
 const HOUR = 3_600_000;
 const FILE = "agents/coder/routines.yaml";
 const EXISTING = "# mine\nnews:\n  title: News # keep\n  schedule: 0 8 * * *\n  task: read it\n";
-const NEW = { title: "News", task: "read more", schedule: "0 9 * * 1-5", model: null, enabled: true };
+const NEW = { title: "News", task: "read more", schedule: "0 9 * * 1-5", on: null, model: null, enabled: true };
 
 async function openRoutines(t: TestContext, script: Script = () => finishCall()) {
   const clock = { now: Date.UTC(2026, 0, 10, 6) };
@@ -110,13 +111,45 @@ test("an agent saves a routine only after approval, even when a rule allows ever
   assert.deepEqual([routines.news?.enabled, routines.news?.schedule, routines.news?.task], [false, "15 7 * * *", "read it"]);
 });
 
+test("a routine starts on a schedule or on an event, never both or neither", async (t) => {
+  const { app, clock, call, file } = await openRoutines(t);
+  const base = "/api/agents/coder/routines";
+  const onEvent = { schedule: null, on: "mail/received" };
+  assert.equal((await call("POST", base, { ...NEW, title: "Mail", ...onEvent })).status, 200);
+  assert.equal(file(), `${EXISTING}mail:\n  title: Mail\n  on: mail/received\n  task: read more\n`);
+  assert.equal((await call("PATCH", `${base}/news`, onEvent)).status, 200);
+  assert.doesNotMatch(file(), /schedule/);
+  assert.equal((await call("PATCH", `${base}/news`, { schedule: "0 8 * * *" })).status, 409);
+  assert.equal((await call("PATCH", `${base}/news`, { on: null })).status, 409);
+  assert.equal((await call("PATCH", `${base}/news`, { on: "mail" })).status, 409);
+  const stuck = () => collectProblems(app).filter(({ path }) => path === FILE).map(({ message }) => message);
+  assert.equal(stuck().length, 2);
+  assert.match(stuck()[0]!, /news waits for mail\/received/);
+  clock.now += 48 * HOUR;
+  await app.checkSchedule();
+  assert.equal(threadsOf(app).length, 0);
+  await call("PATCH", `${base}/news`, { schedule: "0 8 * * *", on: null });
+  await call("PATCH", `${base}/mail`, { enabled: false });
+  assert.deepEqual(stuck(), []);
+});
+
+test("an agent can give a routine that waits for an event a time instead", async (t) => {
+  const script: Script = (r) => (isWorkThread(r) || lastMessage(r).role === "toolResult" ? { text: "ok" } : { calls: [{ name: "save_routine", arguments: { id: "news", days: ["monday"], time: "07:15" } }] });
+  const { app } = await openRoutines(t, script);
+  await changeRoutine(app, "coder", "news", { schedule: null, on: "mail/received" });
+  await sendMessage(app, chatOf(app, "coder").id, "move it");
+  await approveNext(app);
+  const news = await until("it is saved", () => (app.config.agents.get("coder")!.routines.news?.schedule ? app.config.agents.get("coder")!.routines.news : undefined));
+  assert.deepEqual([news.schedule, news.on], ["15 7 * * 1", undefined]);
+});
+
 test("a routine with a number as its id can be changed, and its id is not used twice", async (t) => {
   const directory = createDataDirectory(t, { agents: { coder: {} } });
   writeFiles(directory, { "agents/coder/routines.yaml": '2024:\n  title: Year\n  schedule: "0 8 * * *"\n  task: Hello\n' });
   const { app } = await openTestApp(t, directory, () => ({ text: "ok" }));
   await changeRoutine(app, "coder", "2024", { title: "The year" });
   assert.equal(app.config.agents.get("coder")?.routines["2024"]?.title, "The year");
-  assert.notEqual(await createRoutine(app, "coder", { title: "2024", schedule: "0 9 * * *", task: "Bye", model: null, enabled: true }), "2024");
+  assert.notEqual(await createRoutine(app, "coder", { title: "2024", schedule: "0 9 * * *", on: null, task: "Bye", model: null, enabled: true }), "2024");
   await removeRoutine(app, "coder", "2024");
   assert.deepEqual(Object.values(app.config.agents.get("coder")!.routines).map(({ title }) => title), ["2024"]);
 });
