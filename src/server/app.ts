@@ -224,7 +224,7 @@ export async function openApp({
   app.close = async () => {
     closing = true;
     stopTimers();
-    config.close();
+    await config.close();
     app.desktops.close();
     app.terminals.close();
     await app.runtime.close();

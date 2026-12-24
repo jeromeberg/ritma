@@ -48,7 +48,7 @@ export type ConfigStore = {
   removeServer(kind: ServerKind, id: string): Promise<void>;
   setServerEnabled(kind: ServerKind, id: string, enabled: boolean): Promise<void>;
   setAgentServer(agentId: string, kind: ServerKind, id: string, enabled: boolean): Promise<void>;
-  close(): void;
+  close(): Promise<void>;
 };
 
 const CHECK_INTERVAL_MS = 1_000;
@@ -272,6 +272,9 @@ export async function openConfigStore(directory: string): Promise<ConfigStore> {
         "user",
         `Turn the ${kind} ${id} ${enabled ? "on" : "off"} for ${agentId}`,
       ),
-    close: () => clearInterval(timer),
+    close() {
+      clearInterval(timer);
+      return queue;
+    },
   };
 }

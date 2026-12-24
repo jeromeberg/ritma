@@ -23,6 +23,12 @@ export type TestSetup = {
   secrets?: Record<string, string>;
 };
 
+const closersByDirectory = new Map<string, (() => Promise<void>)[]>();
+
+async function closeAppsIn(directory: string) {
+  for (const close of closersByDirectory.get(directory) ?? []) await close();
+}
+
 export function writeFiles(directory: string, files: Record<string, string>) {
   for (const [path, content] of Object.entries(files)) {
     mkdirSync(dirname(join(directory, path)), { recursive: true });
@@ -71,7 +77,10 @@ export function createDataDirectory(
   }
   for (const [id, plugin] of Object.entries(plugins)) Object.assign(files, pluginFiles(id, plugin));
   writeFiles(directory, files);
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  t.after(async () => {
+    await closeAppsIn(directory);
+    rmSync(directory, { recursive: true, force: true });
+  });
   return directory;
 }
 
@@ -93,6 +102,7 @@ export async function openTestApp(
     open = false;
   };
   t.after(close);
+  closersByDirectory.set(dataDirectory, [...(closersByDirectory.get(dataDirectory) ?? []), close]);
   return { app, close };
 }
 

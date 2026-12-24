@@ -30,7 +30,7 @@ test("skill files load, fall back when invalid, and are versioned and undone", a
   assert.equal(skills().release?.description, "How to publish a version");
   const reopened = await openConfigStore(directory);
   assert.equal(reopened.agents.get("coder")?.skills.release?.description, "How to publish a version");
-  reopened.close();
+  await reopened.close();
 
   writeFiles(directory, { "agents/coder/skills/release.md": RELEASE });
   rmSync(join(directory, "agents/coder/skills/plain.md"));

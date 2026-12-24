@@ -22,7 +22,7 @@ test("valid edits apply and are committed; invalid ones keep the last valid vers
   assert.equal(problem.path, "agents/coder");
   assert.match(problem.message, /colour/);
   assert.equal(store.agents.get("coder")?.description, "two");
-  store.close();
+  await store.close();
 
   const reopened = await openConfigStore(directory);
   t.after(() => reopened.close());
@@ -35,6 +35,15 @@ test("valid edits apply and are committed; invalid ones keep the last valid vers
     "agents/coder/prompt.md",
     "config.yaml",
   ]);
+});
+
+test("closing waits until a running edit is committed", async (t) => {
+  const directory = createDataDirectory(t, { agents: { coder: {} } });
+  const store = await openConfigStore(directory);
+  const edit = store.editFile("coder", "prompt.md", () => "new", "user");
+  await store.close();
+  assert.match(git(directory, "log", "--format=%s"), /^Edit prompt\.md of coder$/m);
+  await edit;
 });
 
 test("a memory over its limit is refused", async (t) => {
