@@ -72,7 +72,7 @@ test("an agent uses only the mailboxes chosen for it", async (t) => {
   }
   assert.match(await plugin.failure("list_mailboxes", {}), /Only agents can use this tool/);
   const { tools } = await plugin.client.listTools();
-  for (const { name, _meta } of tools) assert.deepEqual((_meta?.ui as { visibility: string[] }).visibility, [name.startsWith("screen_") ? "app" : "model"], name);
+  for (const { name, _meta } of tools) assert.deepEqual((_meta!.ui as { visibility: string[] }).visibility, [name.startsWith("screen_") ? "app" : "model"], name);
 });
 
 test("messages are read whatever their format", async (t) => {

@@ -73,7 +73,7 @@ test("an agent sees and changes only the calendars it was given", async (t) => {
   assert.match(await plugin.failure("list_calendars", {}), /Only agents can use this tool/);
   assert.match(await plugin.failure("delete_event", { event: `${shared}/..%2F..%2Fcalendars.json` }, as("alice")), /no longer in the calendar/);
   const { tools } = await plugin.client.listTools();
-  for (const { name, _meta } of tools) assert.deepEqual((_meta?.ui as { visibility: string[] }).visibility, [name.startsWith("screen_") ? "app" : "model"], name);
+  for (const { name, _meta } of tools) assert.deepEqual((_meta!.ui as { visibility: string[] }).visibility, [name.startsWith("screen_") ? "app" : "model"], name);
 });
 
 test("calendars stay after a restart, and hidden ones show no events", async (t) => {

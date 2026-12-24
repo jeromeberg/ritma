@@ -71,5 +71,5 @@ test("the difference hides nothing", async () => {
   assert.match(await added("view/logo.png", "\x89PNG\0\0"), /Binary files/);
   const text = await added("server/i.js", "const {a,\u3164}=x; '\ufe01\u{e0101}'; //\u2028evil()\u2029\n");
   for (const code of ["3164", "fe01", "e0101", "2028", "2029"]) assert.ok(text.includes(`\\u{${code}}`), code);
-  assert.doesNotMatch(text, /[\u3164\ufe01\u2028\u2029]/);
+  assert.doesNotMatch(text, /\u3164|\ufe01|\u2028|\u2029/);
 });

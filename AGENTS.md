@@ -5,6 +5,8 @@
 | Command | Purpose |
 |---|---|
 | `npm run typecheck` | Check types |
+| `npm run lint` | Find mistakes with oxlint |
+| `npm run format` | Format every file with Prettier. `npm run format:check` only checks |
 | `npm test` | All tests. Needs Docker, `npm run build:image` and `npm run build:plugins`. No keys, no cost. The mail and calendar tests build small images, so the first run needs the network |
 | `node --test test/threads.test.ts` | One test file |
 | `npm run build` | Build the client into `dist/` and the bundled plugins into `plugins/*/dist/` |

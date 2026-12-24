@@ -27,7 +27,7 @@ function wasInterrupted(entry: EntryRecord | undefined): boolean {
 }
 
 function interruptedCalls(assistant: EntryRecord | undefined, results: (EntryRecord | undefined)[]): ToolRequest[] {
-  const interrupted = new Set(results.filter(wasInterrupted).map((entry) => (entry?.model?.[0] as ToolResultMessage).toolCallId));
+  const interrupted = new Set(results.filter(wasInterrupted).map((entry) => (entry!.model![0] as ToolResultMessage).toolCallId));
   const content = (assistant?.model?.[0] as AssistantMessage | undefined)?.content ?? [];
   return content.flatMap((part) =>
     part.type === "toolCall" && interrupted.has(part.id) ? [{ callId: part.id, name: part.name, arguments: part.arguments }] : [],

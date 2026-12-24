@@ -129,7 +129,7 @@ test("agents see only their tools, with honest hints", async (t) => {
   assert.deepEqual(tools.filter(({ annotations }) => annotations?.readOnlyHint).map(({ name }) => name).sort(), ["export_spreadsheet", "list_spreadsheets", "read_range", "screen_export", "screen_open", "screen_pull"]);
   const importing = tools.find(({ name }) => name === "import_spreadsheet");
   assert.deepEqual(importing?._meta?.["ritma/files"], ["file"]);
-  assert.equal((importing?.inputSchema.properties?.file as { type?: string }).type, "string");
+  assert.equal((importing!.inputSchema.properties!.file as { type?: string }).type, "string");
   assert.deepEqual(importing?.inputSchema.required, ["file"]);
 });
 
