@@ -70,6 +70,9 @@
   "overrides": {
     "htmlparser2": {
       "domutils": "4.1.2"
-    }
+    },
+    "@ironcalc/nodejs-linux-arm-musleabihf": "0.5.1",
+    "@ironcalc/nodejs-linux-arm64-musl": "0.5.1",
+    "@ironcalc/nodejs-linux-x64-musl": "0.5.1"
   }
 }
