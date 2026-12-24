@@ -12,7 +12,9 @@ function ChangeRequest({ approval }: { approval: Approval }) {
       <Difference text={approval.detail} />
       <details>
         <summary className="text-xs text-muted hover:text-ink">Show the exact arguments</summary>
-        <div className="mt-2"><Arguments values={approval.arguments} /></div>
+        <div className="mt-2">
+          <Arguments values={approval.arguments} />
+        </div>
       </details>
     </>
   );
@@ -27,21 +29,40 @@ function CallRequest({ approval }: { approval: Approval }) {
   );
 }
 
-export function ApprovalCard({ approval, agent, origin }: { approval: Approval; agent?: AgentSummary; origin?: string }) {
+export function ApprovalCard({
+  approval,
+  agent,
+  origin,
+}: {
+  approval: Approval;
+  agent?: AgentSummary;
+  origin?: string;
+}) {
   const { busy, error, run } = useAction();
   const answer = (allow: boolean) => run(() => api.answer(approval.id, allow));
   const isChange = approval.detail.startsWith("--- ");
   return (
-    <section data-color={agent?.color} aria-label={`Approve ${approval.tool}`} className="grid min-w-0 gap-3 rounded-xl bg-attention-soft p-4">
+    <section
+      data-color={agent?.color}
+      aria-label={`Approve ${approval.tool}`}
+      className="grid min-w-0 gap-3 rounded-xl bg-attention-soft p-4"
+    >
       <header>
-        <p className="font-medium wrap-anywhere">{agent?.name ?? "The agent"} wants to use <code>{approval.tool}</code>{approval.source && ` of the ${approval.source}`}</p>
+        <p className="font-medium wrap-anywhere">
+          {agent?.name ?? "The agent"} wants to use <code>{approval.tool}</code>
+          {approval.source && ` of the ${approval.source}`}
+        </p>
         {origin && <p className="text-xs text-muted">{origin}</p>}
       </header>
       {isChange ? <ChangeRequest approval={approval} /> : <CallRequest approval={approval} />}
       <ErrorNote>{error}</ErrorNote>
       <footer className="flex flex-wrap gap-2">
-        <Button variant="primary" disabled={busy} onClick={() => answer(true)}>Allow once</Button>
-        <Button disabled={busy} onClick={() => answer(false)}>Deny</Button>
+        <Button variant="primary" disabled={busy} onClick={() => answer(true)}>
+          Allow once
+        </Button>
+        <Button disabled={busy} onClick={() => answer(false)}>
+          Deny
+        </Button>
       </footer>
     </section>
   );

@@ -8,7 +8,9 @@ import { openSignedInServer } from "./support/server.ts";
 
 test("a missing key is named, can be set, and connects the server; no value comes back", async (t) => {
   const mail = await startMcpServer(t, async (text) => text);
-  const remote = (variable: string) => ({ server: { type: "http", url: mail.url, headers: { Authorization: variable } } });
+  const remote = (variable: string) => ({
+    server: { type: "http", url: mail.url, headers: { Authorization: variable } },
+  });
   const directory = createDataDirectory(t, {
     agents: { coder: { connectors: ["mail"] } },
     connectors: { mail: remote("CONNECTOR_MAIL__TOKEN"), unused: remote("CONNECTOR_UNUSED__TOKEN") },
@@ -20,10 +22,15 @@ test("a missing key is named, can be set, and connects the server; no value come
 
   await until("it fails", () => status()?.status === "failed");
   assert.match(status()!.detail, /CONNECTOR_MAIL__TOKEN is missing/);
-  assert.deepEqual(collectProblems(app).filter(({ secret }) => secret), [{ path: "secrets.env", message: "CONNECTOR_MAIL__TOKEN is not set.", secret: "CONNECTOR_MAIL__TOKEN" }]);
+  assert.deepEqual(
+    collectProblems(app).filter(({ secret }) => secret),
+    [{ path: "secrets.env", message: "CONNECTOR_MAIL__TOKEN is not set.", secret: "CONNECTOR_MAIL__TOKEN" }],
+  );
 
-  for (const value of ["", "a\nAPP_PASSWORD=x", "a'b", "a\\b"]) assert.equal((await call("PUT", "/api/secrets/CONNECTOR_MAIL__TOKEN", { value })).status, 400);
-  for (const name of ["APP_PASSWORD", "OTHER", "NEW"]) assert.equal((await call("PUT", `/api/secrets/${name}`, { value: "x" })).status, 409);
+  for (const value of ["", "a\nAPP_PASSWORD=x", "a'b", "a\\b"])
+    assert.equal((await call("PUT", "/api/secrets/CONNECTOR_MAIL__TOKEN", { value })).status, 400);
+  for (const name of ["APP_PASSWORD", "OTHER", "NEW"])
+    assert.equal((await call("PUT", `/api/secrets/${name}`, { value: "x" })).status, 409);
   assert.equal((await call("PUT", "/api/secrets/CONNECTOR_MAIL__TOKEN", { value: "Bearer private-mail" })).status, 200);
   await until("it connects", () => status()?.status === "connected");
   assert.deepEqual([...mail.authorizations], ["Bearer private-mail"]);

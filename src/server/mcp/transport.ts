@@ -13,10 +13,18 @@ import type { ServerSource } from "./sources.ts";
 import { stdioTransport } from "./stdioTransport.ts";
 import { createTrafficLimit } from "./trafficLimit.ts";
 
-export type ServerHost = { owner: string; isTrial: boolean; containers: Containers; limits: ContainerLimits; secrets: Pick<Secrets, "get">; signIns: SignInStore };
+export type ServerHost = {
+  owner: string;
+  isTrial: boolean;
+  containers: Containers;
+  limits: ContainerLimits;
+  secrets: Pick<Secrets, "get">;
+  signIns: SignInStore;
+};
 type OpenedTransport = { transport: Transport; errorOutput(): string; stop(): Promise<void> };
 
-export const secretNamesOf = (server: McpServer): string[] => Object.values(server.type === "local" ? server.env : server.headers);
+export const secretNamesOf = (server: McpServer): string[] =>
+  Object.values(server.type === "local" ? server.env : server.headers);
 
 export const hasAuthorization = (server: McpServer): boolean =>
   server.type !== "local" && Object.keys(server.headers).some((name) => name.toLowerCase() === "authorization");
@@ -31,14 +39,22 @@ function resolveSecrets(names: Record<string, string>, secrets: ServerHost["secr
   );
 }
 
-async function openLocal(source: ServerSource, server: LocalServer, { owner, isTrial, containers, limits, secrets }: ServerHost): Promise<OpenedTransport> {
+async function openLocal(
+  source: ServerSource,
+  server: LocalServer,
+  { owner, isTrial, containers, limits, secrets }: ServerHost,
+): Promise<OpenedTransport> {
   const environment = resolveSecrets(server.env, secrets);
   const { id, stop } = await containers.mcpServers.create({ source, server, owner, isTrial, limits, environment });
   const transport = stdioTransport(() => dockerStream(["start", "--attach", "--interactive", id]));
   return { transport, errorOutput: transport.errorOutput, stop };
 }
 
-function openRemote({ id }: ServerSource, server: RemoteServer, { owner, secrets, signIns }: ServerHost): OpenedTransport {
+function openRemote(
+  { id }: ServerSource,
+  server: RemoteServer,
+  { owner, secrets, signIns }: ServerHost,
+): OpenedTransport {
   const headers = resolveSecrets(server.headers, secrets);
   const traffic = createTrafficLimit();
   let problem = "";
@@ -49,7 +65,8 @@ function openRemote({ id }: ServerSource, server: RemoteServer, { owner, secrets
   const fetchAnswer = hasAuthorization(server) ? fetch : signedInFetch(signIns, { owner, id }, server.url);
   const options = { requestInit: { headers }, fetch: limitedFetch(fetchAnswer, traffic, abandon) };
   const url = new URL(server.url);
-  const transport = server.type === "sse" ? new SSEClientTransport(url, options) : new StreamableHTTPClientTransport(url, options);
+  const transport =
+    server.type === "sse" ? new SSEClientTransport(url, options) : new StreamableHTTPClientTransport(url, options);
   transport.onmessage = () => {
     try {
       traffic.count(1, 0);

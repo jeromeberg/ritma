@@ -4,7 +4,15 @@ import { Button } from "../ui/Button.tsx";
 import { ErrorNote } from "../ui/Notes.tsx";
 import { useAction } from "../useAction.ts";
 
-export function InstallButton({ plugin: { id, name, version, isInstalled }, installedVersion, onInstalled }: { plugin: BundledPlugin; installedVersion?: string; onInstalled: () => void }) {
+export function InstallButton({
+  plugin: { id, name, version, isInstalled },
+  installedVersion,
+  onInstalled,
+}: {
+  plugin: BundledPlugin;
+  installedVersion?: string;
+  onInstalled: () => void;
+}) {
   const { busy, error, run } = useAction();
   const verb = isInstalled ? "Update" : "Install";
   const install = async () => {
@@ -13,7 +21,8 @@ export function InstallButton({ plugin: { id, name, version, isInstalled }, inst
   return (
     <>
       <Button variant="primary" aria-label={`${verb} ${name}`} disabled={busy} onClick={install}>
-        {busy ? "Installing" : verb}{!busy && isInstalled && version !== installedVersion && ` to ${version}`}
+        {busy ? "Installing" : verb}
+        {!busy && isInstalled && version !== installedVersion && ` to ${version}`}
       </Button>
       <ErrorNote>{error}</ErrorNote>
     </>

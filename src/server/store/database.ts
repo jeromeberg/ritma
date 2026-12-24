@@ -93,7 +93,10 @@ const MIGRATIONS = [
 
 function applyMigrations(database: DatabaseSync) {
   const { user_version: version } = database.prepare("PRAGMA user_version").get() as { user_version: number };
-  if (version > MIGRATIONS.length) throw new Error("The database was written by a newer version of this application. Update the application to open it.");
+  if (version > MIGRATIONS.length)
+    throw new Error(
+      "The database was written by a newer version of this application. Update the application to open it.",
+    );
   MIGRATIONS.slice(version).forEach((sql) => database.exec(sql));
   database.exec(`PRAGMA user_version = ${MIGRATIONS.length}`);
 }

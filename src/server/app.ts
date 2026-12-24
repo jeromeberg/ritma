@@ -61,7 +61,10 @@ export type App = {
   close(): Promise<void>;
 };
 
-export type AppOptions = { dataDirectory: string; now?: () => number; bundledPluginsDirectory?: string } & Pick<RuntimeOptions, "extraProviders">;
+export type AppOptions = { dataDirectory: string; now?: () => number; bundledPluginsDirectory?: string } & Pick<
+  RuntimeOptions,
+  "extraProviders"
+>;
 
 const SERVER_START_LIMIT_MS = 15_000;
 const SCHEDULE_CHECK_MS = 10_000;
@@ -85,7 +88,9 @@ async function applyConfiguration(app: App) {
   app.runtime.configureProviders(app.config.global);
   app.servers.sync();
   const withComputer = [...app.config.agents.values()].filter(({ computer }) => computer);
-  app.containers.setComputers(new Map(withComputer.map(({ id }) => [id, app.config.global.limits.container]))).catch((error) => app.reportError(`A computer could not be changed: ${error}`));
+  app.containers
+    .setComputers(new Map(withComputer.map(({ id }) => [id, app.config.global.limits.container])))
+    .catch((error) => app.reportError(`A computer could not be changed: ${error}`));
   app.browsers.endUnwanted().catch((error) => app.reportError(`A browser could not be ended: ${error}`));
   app.terminals.endUnwanted().catch((error) => app.reportError(`A terminal could not be ended: ${error}`));
   for (const agent of app.config.agents.values()) {
@@ -120,7 +125,9 @@ function createErrorLog(changed: () => void) {
     },
     reportError(message: string) {
       console.error(message);
-      errors = [...errors.filter((error) => error.message !== message), { path: SERVER_PROBLEM, message }].slice(-KEPT_ERRORS);
+      errors = [...errors.filter((error) => error.message !== message), { path: SERVER_PROBLEM, message }].slice(
+        -KEPT_ERRORS,
+      );
       changed();
     },
   };
@@ -128,23 +135,40 @@ function createErrorLog(changed: () => void) {
 
 function checkImages(changed: () => void): App["containerProblem"] {
   const problems: Partial<Record<keyof ImageNeeds, string>> = {};
-  void Promise.all([imageProblem(AGENT_IMAGE), imageProblem(BROWSER_IMAGE), imageProblem(COMPUTER_IMAGE)]).then(([agent, browser, computer]) => {
-    Object.assign(problems, { agent, browser, computer });
-    changed();
-  });
-  return (needs) => (["agent", "browser", "computer"] as const).filter((image) => needs[image]).map((image) => problems[image]).find(Boolean);
+  void Promise.all([imageProblem(AGENT_IMAGE), imageProblem(BROWSER_IMAGE), imageProblem(COMPUTER_IMAGE)]).then(
+    ([agent, browser, computer]) => {
+      Object.assign(problems, { agent, browser, computer });
+      changed();
+    },
+  );
+  return (needs) =>
+    (["agent", "browser", "computer"] as const)
+      .filter((image) => needs[image])
+      .map((image) => problems[image])
+      .find(Boolean);
 }
 
 function startTimers(app: App): () => void {
-  const schedule = setInterval(() => app.checkSchedule().catch((error) => app.reportError(`The schedule check failed: ${error}`)), SCHEDULE_CHECK_MS);
-  const disk = setInterval(() => measureComputers(app).catch((error) => app.reportError(`The disk check failed: ${error}`)), DISK_CHECK_MS);
+  const schedule = setInterval(
+    () => app.checkSchedule().catch((error) => app.reportError(`The schedule check failed: ${error}`)),
+    SCHEDULE_CHECK_MS,
+  );
+  const disk = setInterval(
+    () => measureComputers(app).catch((error) => app.reportError(`The disk check failed: ${error}`)),
+    DISK_CHECK_MS,
+  );
   return () => {
     clearInterval(schedule);
     clearInterval(disk);
   };
 }
 
-export async function openApp({ dataDirectory, now = Date.now, extraProviders, bundledPluginsDirectory }: AppOptions): Promise<App> {
+export async function openApp({
+  dataDirectory,
+  now = Date.now,
+  extraProviders,
+  bundledPluginsDirectory,
+}: AppOptions): Promise<App> {
   const config = await openConfigStore(resolve(dataDirectory));
   const directory = realpathSync(resolve(dataDirectory));
   const stateDirectory = join(directory, "state");
@@ -154,8 +178,11 @@ export async function openApp({ dataDirectory, now = Date.now, extraProviders, b
   let closing = false;
 
   const parts = {
-    ...feed, ...errorLog,
-    config, secrets, now,
+    ...feed,
+    ...errorLog,
+    config,
+    secrets,
+    now,
     store: openStore(join(stateDirectory, `${APP_NAME}.sqlite`)),
     containers: openContainers(directory, errorLog.reportError),
     lock: createLocks(),
@@ -168,16 +195,27 @@ export async function openApp({ dataDirectory, now = Date.now, extraProviders, b
   app.browsers = createBrowserSessions(app);
   app.desktops = createDesktopSessions(app);
   app.terminals = createTerminalSessions(app);
-  app.servers = createMcpConnections(app, join(stateDirectory, "mcp-sign-ins.json"), (agentIds) => {
-    const agents = agentIds.flatMap((agentId) => config.agents.get(agentId) ?? []);
-    if (!closing) for (const agent of agents) installToolsets(app, agent);
-    app.changed();
-  }, (pluginId, event) => {
-    if (!closing) wakeAgents(app, pluginId, event);
-  });
+  app.servers = createMcpConnections(
+    app,
+    join(stateDirectory, "mcp-sign-ins.json"),
+    (agentIds) => {
+      const agents = agentIds.flatMap((agentId) => config.agents.get(agentId) ?? []);
+      if (!closing) for (const agent of agents) installToolsets(app, agent);
+      app.changed();
+    },
+    (pluginId, event) => {
+      if (!closing) wakeAgents(app, pluginId, event);
+    },
+  );
   app.drafts = await openPluginDrafts(app, stateDirectory);
   app.bundledPlugins = openBundledPlugins(app, bundledPluginsDirectory);
-  app.runtime = await openRuntime({ stateDirectory, secrets, host: createHost(app), onSignInChange: app.changed, extraProviders });
+  app.runtime = await openRuntime({
+    stateDirectory,
+    secrets,
+    host: createHost(app),
+    onSignInChange: app.changed,
+    extraProviders,
+  });
   app.checkSchedule = async () => {
     runDueRoutines(app);
     await startWaitingThreads(app);

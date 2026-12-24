@@ -44,12 +44,19 @@ export function useSpreadsheet(api: Api, id: string, changes: number, onLostChan
   useEffect(() => {
     let stop = () => {};
     let isClosed = false;
-    const draw = (model: Model) => withFocusKept(() => flushSync(() => setDrawn(({ redraws }) => ({ model, redraws: redraws + 1 }))));
+    const draw = (model: Model) =>
+      withFocusKept(() => flushSync(() => setDrawn(({ redraws }) => ({ model, redraws: redraws + 1 }))));
     const open = async () => {
       const opened = await api.open(id);
       if (isClosed) return;
       const model = loadModel(fromBase64(opened.copy));
-      sync.current = new Sync({ model, revision: opened.revision, remote: api.remote(id), load: reloadModel, events: { onState: setState, onModel: draw, onName: setName, onLostChange } });
+      sync.current = new Sync({
+        model,
+        revision: opened.revision,
+        remote: api.remote(id),
+        load: reloadModel,
+        events: { onState: setState, onModel: draw, onName: setName, onLostChange },
+      });
       setName(opened.name);
       setDrawn({ model, redraws: 0 });
       stop = keepSending(sync.current);

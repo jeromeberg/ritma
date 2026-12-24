@@ -1,18 +1,33 @@
 import { useEffect, useRef, useState } from "react";
-import { type Attachment, ATTACHMENT_LIMIT_TEXT, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS } from "../../shared/attachments.ts";
+import {
+  type Attachment,
+  ATTACHMENT_LIMIT_TEXT,
+  MAX_ATTACHMENT_BYTES,
+  MAX_ATTACHMENTS,
+} from "../../shared/attachments.ts";
 
 export type PendingFile = { id: string; name: string; type: string; url: string };
 
 function readFile(file: File): Promise<PendingFile> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve({ id: crypto.getRandomValues(new Uint32Array(2)).join("-"), name: file.name, type: file.type, url: String(reader.result) });
+    reader.onload = () =>
+      resolve({
+        id: crypto.getRandomValues(new Uint32Array(2)).join("-"),
+        name: file.name,
+        type: file.type,
+        url: String(reader.result),
+      });
     reader.onerror = () => reject(new Error(`${file.name} could not be read`));
     reader.readAsDataURL(file);
   });
 }
 
-export const toAttachment = ({ name, type, url }: PendingFile): Attachment => ({ name, type, data: url.slice(url.indexOf(",") + 1) });
+export const toAttachment = ({ name, type, url }: PendingFile): Attachment => ({
+  name,
+  type,
+  data: url.slice(url.indexOf(",") + 1),
+});
 
 export function useAttachments(run: (work: () => Promise<unknown>) => Promise<boolean>) {
   const [files, setFiles] = useState<PendingFile[]>([]);

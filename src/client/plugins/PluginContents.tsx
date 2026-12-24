@@ -8,7 +8,10 @@ export function ToolList({ tools, isNew = nothingIsNew }: { tools: McpTool[]; is
     <ul className="divide-y divide-line">
       {tools.map(({ name, title, description, readOnly }) => (
         <li key={name} className="py-2 first:pt-0">
-          <p className="font-medium wrap-anywhere">{title || name}{isNew(name) && NEW_MARK}</p>
+          <p className="font-medium wrap-anywhere">
+            {title || name}
+            {isNew(name) && NEW_MARK}
+          </p>
           <p className="text-muted wrap-anywhere">{description}</p>
           {readOnly && <p className="text-xs text-muted">The plugin says it only reads.</p>}
         </li>
@@ -18,5 +21,14 @@ export function ToolList({ tools, isNew = nothingIsNew }: { tools: McpTool[]; is
 }
 
 export function FileList({ files, isNew = nothingIsNew }: { files: string[]; isNew?: (file: string) => boolean }) {
-  return <ul className="font-mono text-[0.8125rem]">{files.map((file) => <li key={file} className="py-0.5 wrap-anywhere">{file}{isNew(file) && NEW_MARK}</li>)}</ul>;
+  return (
+    <ul className="font-mono text-[0.8125rem]">
+      {files.map((file) => (
+        <li key={file} className="py-0.5 wrap-anywhere">
+          {file}
+          {isNew(file) && NEW_MARK}
+        </li>
+      ))}
+    </ul>
+  );
 }

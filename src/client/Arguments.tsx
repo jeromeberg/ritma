@@ -6,7 +6,11 @@ export function Arguments({ values }: { values: Record<string, unknown> }) {
       {entries.map(([name, value]) => (
         <div key={name}>
           <dt className="text-xs text-muted">{name}</dt>
-          <dd><pre className="rounded-lg bg-sheet px-3 py-2">{typeof value === "string" ? value || "(empty)" : JSON.stringify(value, null, 2)}</pre></dd>
+          <dd>
+            <pre className="rounded-lg bg-sheet px-3 py-2">
+              {typeof value === "string" ? value || "(empty)" : JSON.stringify(value, null, 2)}
+            </pre>
+          </dd>
         </div>
       ))}
     </dl>

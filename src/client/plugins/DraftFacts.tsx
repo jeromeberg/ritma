@@ -15,7 +15,16 @@ const profileOf = ({ name, description, icon }: PluginManifest): Fact[] => [
 ];
 
 export function DraftFacts({ draft: { manifest, installed } }: { draft: PluginDraft }) {
-  const previous = installed ? new Map([...profileOf(installed), ...originOf(installed), ...factsOf(installed)].map(({ label, text }) => [label, text])) : undefined;
-  const changedProfile = profileOf(manifest).filter(({ label, text }) => previous !== undefined && previous.get(label) !== text);
+  const previous = installed
+    ? new Map(
+        [...profileOf(installed), ...originOf(installed), ...factsOf(installed)].map(({ label, text }) => [
+          label,
+          text,
+        ]),
+      )
+    : undefined;
+  const changedProfile = profileOf(manifest).filter(
+    ({ label, text }) => previous !== undefined && previous.get(label) !== text,
+  );
   return <FactList facts={[...changedProfile, ...originOf(manifest), ...factsOf(manifest)]} previous={previous} />;
 }

@@ -11,8 +11,13 @@ const PLACEHOLDER_KEY = "placeholder";
 const TRIAL_OWNER = "~trial";
 
 const noSignIns: SignInStore = {
-  get: () => undefined, save: () => undefined, updateTokens: () => undefined, refreshOnce: async () => undefined,
-  remove: () => undefined, ownersOf: () => [], secretsOf: () => [],
+  get: () => undefined,
+  save: () => undefined,
+  updateTokens: () => undefined,
+  refreshOnce: async () => undefined,
+  remove: () => undefined,
+  ownersOf: () => [],
+  secretsOf: () => [],
 };
 
 type Trial = { connection: ServerConnection; hash: string; idle: NodeJS.Timeout | undefined; calls: number };
@@ -24,9 +29,11 @@ export type Trials = {
   close(): Promise<void>;
 };
 
-const localServerOf = ({ manifest: { server } }: PluginConfig): LocalServer | undefined => (server && { ...server, hosts: [] });
+const localServerOf = ({ manifest: { server } }: PluginConfig): LocalServer | undefined =>
+  server && { ...server, hosts: [] };
 
-export const canStartUnasked = ({ manifest: { server } }: PluginConfig): boolean => server !== undefined && (server.image === undefined || server.image === AGENT_IMAGE);
+export const canStartUnasked = ({ manifest: { server } }: PluginConfig): boolean =>
+  server !== undefined && (server.image === undefined || server.image === AGENT_IMAGE);
 
 export function createTrials(app: App, idleMs = IDLE_MS): Trials {
   const trials = new Map<string, Trial>();
@@ -42,8 +49,24 @@ export function createTrials(app: App, idleMs = IDLE_MS): Trials {
     const server = localServerOf(plugin);
     const existing = trials.get(plugin.id);
     if (!server || existing?.hash === plugin.hash) return existing;
-    const host = { owner: TRIAL_OWNER, isTrial: true, containers: app.containers, limits: app.config.global.limits.container, secrets: { get: () => PLACEHOLDER_KEY }, signIns: noSignIns };
-    const trial: Trial = { connection: connectServer(pluginSource(plugin, server), host, { onChange: () => undefined, onChanged: () => undefined, onEvent: () => undefined }), hash: plugin.hash, idle: undefined, calls: 0 };
+    const host = {
+      owner: TRIAL_OWNER,
+      isTrial: true,
+      containers: app.containers,
+      limits: app.config.global.limits.container,
+      secrets: { get: () => PLACEHOLDER_KEY },
+      signIns: noSignIns,
+    };
+    const trial: Trial = {
+      connection: connectServer(pluginSource(plugin, server), host, {
+        onChange: () => undefined,
+        onChanged: () => undefined,
+        onEvent: () => undefined,
+      }),
+      hash: plugin.hash,
+      idle: undefined,
+      calls: 0,
+    };
     void existing?.connection.close();
     clearTimeout(existing?.idle);
     trials.set(plugin.id, trial);

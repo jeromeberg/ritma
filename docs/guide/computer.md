@@ -4,7 +4,7 @@ Without it, the `shell` and `files` tools run in a locked container that is made
 
 ```yaml
 computer: true
-desktop: true     # optional, needs computer
+desktop: true # optional, needs computer
 ```
 
 Switch both on or off in the agent's details under **Tools**. An agent that asks for it always needs your approval.
@@ -22,13 +22,13 @@ Switch both on or off in the agent's details under **Tools**. An agent that asks
 
 Under **Tools**, in **This agent's computer**:
 
-| Action | Installed programs and system | `/workspace` | Snapshots |
-|---|---|---|---|
-| Restart | kept, running programs stop | kept | kept |
-| Snapshot | copied | not included | one more |
-| Restore | replaced by the snapshot | kept as it is now | kept |
-| Reset | lost | kept | kept |
-| Delete | lost | kept | lost |
+| Action   | Installed programs and system | `/workspace`      | Snapshots |
+| -------- | ----------------------------- | ----------------- | --------- |
+| Restart  | kept, running programs stop   | kept              | kept      |
+| Snapshot | copied                        | not included      | one more  |
+| Restore  | replaced by the snapshot      | kept as it is now | kept      |
+| Reset    | lost                          | kept              | kept      |
+| Delete   | lost                          | kept              | lost      |
 
 It survives restarts of the app and of the server. Switching it off stops it and keeps it until you delete it. If you remove an agent, delete its computer first.
 

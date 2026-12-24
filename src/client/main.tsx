@@ -11,10 +11,17 @@ function Root() {
   const onSignedOut = useCallback(() => setSignedIn(false), []);
   useEffect(() => {
     document.title = APP_NAME;
-    api.session().then((session) => setSignedIn(session.signedIn)).catch(onSignedOut);
+    api
+      .session()
+      .then((session) => setSignedIn(session.signedIn))
+      .catch(onSignedOut);
   }, [onSignedOut]);
   if (signedIn === undefined) return null;
   return signedIn ? <Workspace onSignedOut={onSignedOut} /> : <Login onSignedIn={() => setSignedIn(true)} />;
 }
 
-createRoot(document.getElementById("root")!).render(<StrictMode><Root /></StrictMode>);
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <Root />
+  </StrictMode>,
+);

@@ -12,7 +12,11 @@ const SECRETS = "# mine\nAPP_PASSWORD=demo\nNOTES='Bearer a b'\nCONNECTOR_NOTES_
 test("providers are set up in the interface, and keys never come back", async (t) => {
   const endpoint = await startEndpoint(t, () => ({ text: "Bonjour" }));
   const directory = createDataDirectory(t, { agents: { coder: { model: "local/small" } } });
-  writeFiles(directory, { "config.yaml": "timezone: Europe/Paris # home\nconnectors: { notes: { name: Notes, server: { type: http, url: \"http://127.0.0.1:1\", headers: { A: CONNECTOR_NOTES__A } } } }\n", "secrets.env": SECRETS });
+  writeFiles(directory, {
+    "config.yaml":
+      'timezone: Europe/Paris # home\nconnectors: { notes: { name: Notes, server: { type: http, url: "http://127.0.0.1:1", headers: { A: CONNECTOR_NOTES__A } } } }\n',
+    "secrets.env": SECRETS,
+  });
   const { app } = await openTestApp(t, directory, () => ({}));
   const server = await createServer(app);
   t.after(() => server.close());
@@ -39,14 +43,25 @@ test("providers are set up in the interface, and keys never come back", async (t
   assert.match(file("config.yaml"), /# home/);
 
   assert.equal(anthropic.body.anthropic.usesSubscription, false);
-  assert.equal((await call("PUT", "/api/connections/anthropic/key", { key: "sk-ant-oat01-secret" })).body.anthropic.usesSubscription, true);
+  assert.equal(
+    (await call("PUT", "/api/connections/anthropic/key", { key: "sk-ant-oat01-secret" })).body.anthropic
+      .usesSubscription,
+    true,
+  );
 
-  for (const key of ["", "two words", "a'b", "a\nAPP_PASSWORD=x"]) assert.equal((await call("PUT", "/api/connections/anthropic/key", { key })).status, 400);
+  for (const key of ["", "two words", "a'b", "a\nAPP_PASSWORD=x"])
+    assert.equal((await call("PUT", "/api/connections/anthropic/key", { key })).status, 400);
   assert.equal((await call("PUT", "/api/connections/unknown/key", { key: "sk" })).status, 409);
 
   const { base_url: url } = endpoint.provider;
-  assert.equal((await call("POST", "/api/connections/endpoints", { id: "openai", url, models: ["small"] })).status, 409);
-  assert.equal((await call("POST", "/api/connections/endpoints", { id: "local", url, models: ["small"], key: "sk-local" })).status, 200);
+  assert.equal(
+    (await call("POST", "/api/connections/endpoints", { id: "openai", url, models: ["small"] })).status,
+    409,
+  );
+  assert.equal(
+    (await call("POST", "/api/connections/endpoints", { id: "local", url, models: ["small"], key: "sk-local" })).status,
+    200,
+  );
   const chat = chatOf(app, "coder");
   await sendMessage(app, chat.id, "hello");
   await until("it answers", async () => (await textsOf(app, chat.id)).includes("Bonjour"));
@@ -60,7 +75,15 @@ test("providers are set up in the interface, and keys never come back", async (t
   const search = "web_search: { backend: tavily, api_key_env: CONNECTOR_NOTES__A }\n";
   const base = (await call("GET", "/api/config")).body.text;
   assert.equal((await call("PUT", "/api/config", { base, text: `${base}limits: 3\n` })).status, 409);
-  assert.equal((await call("PUT", "/api/config", { base, text: `${base}web_search: { backend: tavily, api_key_env: APP_PASSWORD }\n` })).status, 409);
+  assert.equal(
+    (
+      await call("PUT", "/api/config", {
+        base,
+        text: `${base}web_search: { backend: tavily, api_key_env: APP_PASSWORD }\n`,
+      })
+    ).status,
+    409,
+  );
   assert.equal((await call("PUT", "/api/config", { base: "old", text: base })).status, 409);
   assert.equal((await call("PUT", "/api/config", { base, text: base + search })).status, 200);
   await call("DELETE", "/api/connections/tavily");

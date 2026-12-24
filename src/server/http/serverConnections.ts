@@ -11,7 +11,11 @@ import { knownAgent } from "./knownAgent.ts";
 import { pluginIdOf } from "./plugins.ts";
 
 const agentParams = z.object({ server: serverIdentifier });
-const callbackQuery = z.object({ state: z.string().min(1), code: z.string().min(1).optional(), iss: z.string().optional() });
+const callbackQuery = z.object({
+  state: z.string().min(1),
+  code: z.string().min(1).optional(),
+  iss: z.string().optional(),
+});
 
 function describeSignInError(error: unknown): string {
   return error instanceof Error ? error.message.slice(0, 300) : "unknown reason";
@@ -58,7 +62,10 @@ function registerCallback(server: FastifyInstance, app: App) {
 }
 
 export function registerServerConnections(server: FastifyInstance, app: App) {
-  const agentsServer: OwnerOf = (request) => ({ owner: knownAgent(app, request.params).id, id: agentParams.parse(request.params).server });
+  const agentsServer: OwnerOf = (request) => ({
+    owner: knownAgent(app, request.params).id,
+    id: agentParams.parse(request.params).server,
+  });
   registerReconnect(server, app, "/api/plugins/:id", (request) => ({ owner: YOU, id: pluginIdOf(request) }));
   registerReconnect(server, app, "/api/agents/:id/plugins/:server", agentsServer);
   registerReconnect(server, app, "/api/agents/:id/connectors/:server", agentsServer);

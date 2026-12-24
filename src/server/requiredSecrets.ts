@@ -10,7 +10,10 @@ function providerSecrets(app: App): RequiredSecret[] {
   const entries: [string | undefined, string][] = [
     [providerKeyVariable(providers, "anthropic"), "Anthropic"],
     [providerKeyVariable(providers, "openai"), "OpenAI"],
-    ...Object.keys(providers.compatible).map((id): [string | undefined, string] => [providerKeyVariable(providers, id), id]),
+    ...Object.keys(providers.compatible).map((id): [string | undefined, string] => [
+      providerKeyVariable(providers, id),
+      id,
+    ]),
     [search?.api_key_env, "Web search"],
   ];
   return entries.flatMap(([name, usedBy]) => (name === undefined ? [] : [{ name, usedBy, inUse: true }]));

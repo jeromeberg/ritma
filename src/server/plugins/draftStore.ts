@@ -30,10 +30,15 @@ export function openDraftStore(stateDirectory: string): DraftStore {
   const directory = join(stateDirectory, "plugin-drafts");
   const detailsPath = (id: string) => join(directory, id, DETAILS_FILE);
   const readDetails = (id: string) => details.parse(JSON.parse(readFileSync(detailsPath(id), "utf8")));
-  const read = async (id: string): Promise<StoredDraft> => ({ ...readDetails(id), plugin: await readPlugin(id, diskFolder(join(directory, id, FILES_FOLDER))) });
+  const read = async (id: string): Promise<StoredDraft> => ({
+    ...readDetails(id),
+    plugin: await readPlugin(id, diskFolder(join(directory, id, FILES_FOLDER))),
+  });
   return {
     async load() {
-      const ids = existsSync(directory) ? readdirSync(directory).filter((id) => serverIdentifier.safeParse(id).success) : [];
+      const ids = existsSync(directory)
+        ? readdirSync(directory).filter((id) => serverIdentifier.safeParse(id).success)
+        : [];
       const drafts = await Promise.all(ids.map((id) => read(id).catch(() => undefined)));
       return drafts.filter((draft) => draft !== undefined);
     },

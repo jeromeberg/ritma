@@ -14,7 +14,11 @@ type Props = { api: Api; changes: number; onOpen: (id: string) => void };
 type Asking = { kind: "rename" | "delete"; spreadsheet: SpreadsheetEntry };
 
 const MINUTE = 60_000;
-const STEPS = [["day", 1_440], ["hour", 60], ["minute", 1]] as const;
+const STEPS = [
+  ["day", 1_440],
+  ["hour", 60],
+  ["minute", 1],
+] as const;
 const relativeTime = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 
 function describeTime(at: number): string {
@@ -34,10 +38,18 @@ export function SpreadsheetList({ api, changes, onOpen }: Props) {
   useEffect(() => void run(load), [load, changes]);
 
   const create = () => run(async () => onOpen((await api.create("Untitled spreadsheet")).id));
-  const importFile = (file: File | undefined) => file && run(async () => onOpen((await api.importFile(file.name, await file.arrayBuffer())).id));
+  const importFile = (file: File | undefined) =>
+    file && run(async () => onOpen((await api.importFile(file.name, await file.arrayBuffer())).id));
   const actionsOf = (spreadsheet: SpreadsheetEntry) => [
     { label: "Rename", run: () => setAsking({ kind: "rename", spreadsheet }) },
-    { label: "Duplicate", run: () => run(async () => { await api.duplicate(spreadsheet.id); await load(); }) },
+    {
+      label: "Duplicate",
+      run: () =>
+        run(async () => {
+          await api.duplicate(spreadsheet.id);
+          await load();
+        }),
+    },
     { label: "Download as XLSX", run: () => run(() => api.download(spreadsheet.id, "xlsx")) },
     { label: "Download as CSV", run: () => run(() => api.download(spreadsheet.id, "csv")) },
     { label: "Delete", isDangerous: true, run: () => setAsking({ kind: "delete", spreadsheet }) },
@@ -49,11 +61,24 @@ export function SpreadsheetList({ api, changes, onOpen }: Props) {
         <h1>Spreadsheets</h1>
         <div className="actions">
           <input
-            ref={picker} type="file" accept=".xlsx,.csv" hidden aria-label="File to import"
-            onChange={(event) => { void importFile(event.target.files?.[0]); event.target.value = ""; }}
+            ref={picker}
+            type="file"
+            accept=".xlsx,.csv"
+            hidden
+            aria-label="File to import"
+            onChange={(event) => {
+              void importFile(event.target.files?.[0]);
+              event.target.value = "";
+            }}
           />
-          <button type="button" disabled={isBusy} onClick={() => picker.current?.click()}><Icon drawing={UPLOAD} />Import</button>
-          <button type="button" className="primary" disabled={isBusy} onClick={create}><Icon drawing={PLUS} />New</button>
+          <button type="button" disabled={isBusy} onClick={() => picker.current?.click()}>
+            <Icon drawing={UPLOAD} />
+            Import
+          </button>
+          <button type="button" className="primary" disabled={isBusy} onClick={create}>
+            <Icon drawing={PLUS} />
+            New
+          </button>
         </div>
       </header>
       {error && <Message text={error} onClose={clearError} />}
@@ -78,8 +103,22 @@ export function SpreadsheetList({ api, changes, onOpen }: Props) {
           ))}
         </ul>
       )}
-      {asking?.kind === "rename" && <RenameDialog api={api} spreadsheet={asking.spreadsheet} onRenamed={() => void run(load)} onClose={() => setAsking(undefined)} />}
-      {asking?.kind === "delete" && <DeleteDialog api={api} spreadsheet={asking.spreadsheet} onDeleted={() => void run(load)} onClose={() => setAsking(undefined)} />}
+      {asking?.kind === "rename" && (
+        <RenameDialog
+          api={api}
+          spreadsheet={asking.spreadsheet}
+          onRenamed={() => void run(load)}
+          onClose={() => setAsking(undefined)}
+        />
+      )}
+      {asking?.kind === "delete" && (
+        <DeleteDialog
+          api={api}
+          spreadsheet={asking.spreadsheet}
+          onDeleted={() => void run(load)}
+          onClose={() => setAsking(undefined)}
+        />
+      )}
     </main>
   );
 }

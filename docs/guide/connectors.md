@@ -29,18 +29,18 @@ connectors:
     description: Read and write notes
     icon: globe
     server:
-      type: http                       # or sse, for older servers
+      type: http # or sse, for older servers
       url: https://notes.example.com/mcp
       headers: { Authorization: CONNECTOR_NOTES__AUTHORIZATION }
   github:
     name: GitHub
-    enabled: false                     # off for everyone
+    enabled: false # off for everyone
     server:
       type: local
       command: npx
       args: [-y, some-mcp-server]
       env: { TOKEN: CONNECTOR_GITHUB__TOKEN }
-      hosts: any                       # leave out for no network
+      hosts: any # leave out for no network
 ```
 
 - **id:** `notes` above. Lowercase letters, digits and single dashes, up to 30 characters. A connector and a plugin cannot have the same id.

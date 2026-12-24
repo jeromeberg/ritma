@@ -10,8 +10,19 @@ export function DraftDifference({ text, isUpdate }: { text: string; isUpdate: bo
   return (
     <section className="grid grid-cols-[minmax(0,1fr)] gap-2">
       <h2 className="text-base">{isUpdate ? "What changes" : "All of its code"}</h2>
-      {text ? <Difference text={isCut ? text.slice(0, SHOWN_AT_FIRST) : text} /> : <p className="text-muted">Nothing changes.</p>}
-      {isCut && <div className="flex flex-wrap items-center gap-3"><p className="text-attention">Only the beginning is shown, {SHOWN_AT_FIRST.toLocaleString()} of {text.length.toLocaleString()} characters.</p><Button onClick={() => setShowsAll(true)}>Show all</Button></div>}
+      {text ? (
+        <Difference text={isCut ? text.slice(0, SHOWN_AT_FIRST) : text} />
+      ) : (
+        <p className="text-muted">Nothing changes.</p>
+      )}
+      {isCut && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-attention">
+            Only the beginning is shown, {SHOWN_AT_FIRST.toLocaleString()} of {text.length.toLocaleString()} characters.
+          </p>
+          <Button onClick={() => setShowsAll(true)}>Show all</Button>
+        </div>
+      )}
     </section>
   );
 }

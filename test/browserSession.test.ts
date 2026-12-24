@@ -17,7 +17,10 @@ test("two viewers at the same time start one browser", async () => {
   });
   const handlers = { onFrame: () => undefined, onUrl: () => undefined, onClose: () => undefined };
   const results = await Promise.allSettled([session.watch(handlers), session.watch(handlers)]);
-  assert.deepEqual(results.map(({ status }) => status), ["rejected", "rejected"]);
+  assert.deepEqual(
+    results.map(({ status }) => status),
+    ["rejected", "rejected"],
+  );
   assert.equal(starts, 1);
   await assert.rejects(session.watch(handlers), /no container/);
   assert.equal(starts, 2);

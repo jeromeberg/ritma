@@ -24,15 +24,26 @@ import { hasWorkspace, sandboxOf, threadOfConversation, toolsetOf, workingDirect
 import { countWorkspaceChange } from "./workspaceChange.ts";
 
 function configuredTools(app: App, agent: AgentConfig): ToolDefinition[] {
-  const workspace = createWorkspace(app.containers, sandboxOf(app, agent), (id) => workingDirectory(threadOfConversation(app, id)), () => countWorkspaceChange(app, agent.id));
+  const workspace = createWorkspace(
+    app.containers,
+    sandboxOf(app, agent),
+    (id) => workingDirectory(threadOfConversation(app, id)),
+    () => countWorkspaceChange(app, agent.id),
+  );
   const search = app.config.global.web_search;
   return [
     ...(agent.tools.includes("shell") ? [shellTool(workspace)] : []),
     ...(agent.tools.includes("files") ? fileTools(workspace) : []),
-    ...(agent.tools.includes("web_search") && search ? [webSearchTool(tavilyBackend(() => app.secrets.get(search.api_key_env)))] : []),
+    ...(agent.tools.includes("web_search") && search
+      ? [webSearchTool(tavilyBackend(() => app.secrets.get(search.api_key_env)))]
+      : []),
     ...(agent.tools.includes("web_fetch") ? [webFetchTool()] : []),
     ...(agent.tools.includes("browser") ? browserTools(app.browsers.of(agent.id)) : []),
-    ...(agent.desktop ? desktopTools(app.desktops.of(agent.id), (id) => app.runtime.readsImages(app.store.threads.byConversation(id)?.model ?? agent.model)) : []),
+    ...(agent.desktop
+      ? desktopTools(app.desktops.of(agent.id), (id) =>
+          app.runtime.readsImages(app.store.threads.byConversation(id)?.model ?? agent.model),
+        )
+      : []),
     ...(agent.tools.includes("build_plugins") && hasWorkspace(agent) ? [submitPluginTool(app, agent.id)] : []),
     ...selfEditTools(app.config, agent.id),
     ...skillTools(app.config, agent.id),
@@ -44,7 +55,11 @@ function configuredTools(app: App, agent: AgentConfig): ToolDefinition[] {
 function orchestratorTools(app: App, agentId: string, actions: ThreadActions): ToolDefinition[] {
   return [
     ...delegationTools(actions),
-    ...configurationTools({ config: app.config, agentId, createAgent: (settings, author) => createAgent(app, settings, author) }),
+    ...configurationTools({
+      config: app.config,
+      agentId,
+      createAgent: (settings, author) => createAgent(app, settings, author),
+    }),
   ];
 }
 
@@ -56,8 +71,13 @@ export function installToolsets(app: App, agent: AgentConfig) {
   const common = [...configuredTools(app, agent), ...app.servers.tools(agent.id, fileExchange(app))];
   const actions = threadActions(app);
   const byKind: Record<ThreadKind, ToolDefinition[]> = {
-    chat: [...chatThreadTools(actions), ...(agent.id === ORCHESTRATOR_ID ? orchestratorTools(app, agent.id, actions) : []), ...common],
+    chat: [
+      ...chatThreadTools(actions),
+      ...(agent.id === ORCHESTRATOR_ID ? orchestratorTools(app, agent.id, actions) : []),
+      ...common,
+    ],
     work: [finishThreadTool(actions), ...common],
   };
-  for (const kind of ["chat", "work"] as const) app.runtime.setToolset(toolsetOf({ agentId: agent.id, kind }), withoutDuplicates(byKind[kind]));
+  for (const kind of ["chat", "work"] as const)
+    app.runtime.setToolset(toolsetOf({ agentId: agent.id, kind }), withoutDuplicates(byKind[kind]));
 }

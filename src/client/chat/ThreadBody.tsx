@@ -23,11 +23,16 @@ export type ThreadBodyProps = {
 };
 
 function WaitingThread({ thread }: { thread: ThreadSummary }) {
-  const start = thread.notBefore === null ? "Starts when a place is free." : `Starts ${thread.night ? "in the night window, from " : ""}${formatTime(thread.notBefore)}.`;
+  const start =
+    thread.notBefore === null
+      ? "Starts when a place is free."
+      : `Starts ${thread.night ? "in the night window, from " : ""}${formatTime(thread.notBefore)}.`;
   return (
     <div className="mx-auto w-full max-w-184 min-h-0 flex-1 overflow-y-auto px-4 py-6">
       <p className="mb-3 text-muted">{start}</p>
-      <p className="rounded-2xl bg-tone-soft px-4 py-3 leading-relaxed whitespace-pre-wrap wrap-anywhere">{thread.task}</p>
+      <p className="rounded-2xl bg-tone-soft px-4 py-3 leading-relaxed whitespace-pre-wrap wrap-anywhere">
+        {thread.task}
+      </p>
     </div>
   );
 }
@@ -36,7 +41,9 @@ function EmptyChat({ agent }: { agent: AgentSummary | undefined }) {
   return (
     <div className="grid min-h-0 flex-1 place-content-center gap-1 px-6 text-center">
       <p className="text-base font-medium">Write to {agent?.name ?? "the agent"} to begin</p>
-      <p className="max-w-sm text-muted">{agent?.description || "Type / to see what you can create or open from here."}</p>
+      <p className="max-w-sm text-muted">
+        {agent?.description || "Type / to see what you can create or open from here."}
+      </p>
     </div>
   );
 }
@@ -45,7 +52,15 @@ function Content({ agent, thread, transcript, approvals, bookmarks, targetMessag
   const isEmpty = !transcript || (transcript.messages.length === 0 && !transcript.live.busy);
   if (thread.status === "todo") return <WaitingThread thread={thread} />;
   if (isEmpty) return <EmptyChat agent={agent} />;
-  return <Conversation transcript={transcript} approvals={approvals} bookmarks={bookmarks} targetMessage={targetMessage} onLoadEarlier={onLoadEarlier} />;
+  return (
+    <Conversation
+      transcript={transcript}
+      approvals={approvals}
+      bookmarks={bookmarks}
+      targetMessage={targetMessage}
+      onLoadEarlier={onLoadEarlier}
+    />
+  );
 }
 
 export function ThreadBody(props: ThreadBodyProps) {
@@ -65,8 +80,19 @@ export function ThreadFooter({ thread, transcript, contacts, openForm, page }: T
       <NeedsYouNotice key={thread.id} thread={thread} />
       {thread.status !== "todo" && (
         <Composer
-          key={`composer-${thread.id}`} threadId={thread.id} agentId={thread.agentId} busy={transcript?.live.busy ?? false} isChat={thread.kind === "chat"} openForm={openForm} contacts={contacts} page={page}
-          placeholder={thread.status === "done" ? "Write to reopen this thread" : "Write a message, / for commands or @ for another agent"}
+          key={`composer-${thread.id}`}
+          threadId={thread.id}
+          agentId={thread.agentId}
+          busy={transcript?.live.busy ?? false}
+          isChat={thread.kind === "chat"}
+          openForm={openForm}
+          contacts={contacts}
+          page={page}
+          placeholder={
+            thread.status === "done"
+              ? "Write to reopen this thread"
+              : "Write a message, / for commands or @ for another agent"
+          }
         />
       )}
     </>

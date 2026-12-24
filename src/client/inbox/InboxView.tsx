@@ -15,22 +15,45 @@ import { ProblemNote } from "./ProblemNote.tsx";
 import { ThreadRequest } from "./ThreadRequest.tsx";
 
 const SYSTEM_ICONS: Record<InboxItem["kind"], IconName> = {
-  approval: "question", question: "question", stopped: "alert", secret: "key", "sign-in": "plug", draft: "plug", chatgpt: "key", problem: "alert",
+  approval: "question",
+  question: "question",
+  stopped: "alert",
+  secret: "key",
+  "sign-in": "plug",
+  draft: "plug",
+  chatgpt: "key",
+  problem: "alert",
 };
 
-const placeOf = (thread: ThreadSummary | undefined) => (thread?.kind === "work" ? `In the thread ${thread.title}` : "In the main chat");
+const placeOf = (thread: ThreadSummary | undefined) =>
+  thread?.kind === "work" ? `In the thread ${thread.title}` : "In the main chat";
 
 function ConversationLink({ threadId }: { threadId: string }) {
-  return <a className="justify-self-start text-tone hover:underline" href={threadLink(threadId)}>Open the conversation</a>;
+  return (
+    <a className="justify-self-start text-tone hover:underline" href={threadLink(threadId)}>
+      Open the conversation
+    </a>
+  );
 }
 
 function ItemContent({ item, chatgpt }: { item: InboxItem; chatgpt: SignInState }): ReactNode {
   switch (item.kind) {
     case "approval":
-      return <><ApprovalCard approval={item.approval} agent={item.agent} origin={placeOf(item.thread)} /><ConversationLink threadId={item.approval.threadId} /></>;
+      return (
+        <>
+          <ApprovalCard approval={item.approval} agent={item.agent} origin={placeOf(item.thread)} />
+          <ConversationLink threadId={item.approval.threadId} />
+        </>
+      );
     case "question":
     case "stopped":
-      return <><ThreadRequest thread={item.thread} agent={item.agent} needsYou={item.needsYou} /><p className="text-xs text-muted">{placeOf(item.thread)}</p><ConversationLink threadId={item.thread.id} /></>;
+      return (
+        <>
+          <ThreadRequest thread={item.thread} agent={item.agent} needsYou={item.needsYou} />
+          <p className="text-xs text-muted">{placeOf(item.thread)}</p>
+          <ConversationLink threadId={item.thread.id} />
+        </>
+      );
     case "secret":
       return <MissingKey name={item.name} message={item.message} />;
     case "sign-in":
@@ -38,7 +61,12 @@ function ItemContent({ item, chatgpt }: { item: InboxItem; chatgpt: SignInState 
     case "draft":
       return <DraftNotice draft={item.draft} agent={item.agent} />;
     case "chatgpt":
-      return <><p className="font-medium">Sign in to ChatGPT to use its models</p><ChatGPTSignIn state={chatgpt} /></>;
+      return (
+        <>
+          <p className="font-medium">Sign in to ChatGPT to use its models</p>
+          <ChatGPTSignIn state={chatgpt} />
+        </>
+      );
     case "problem":
       return <ProblemNote problem={item.problem} />;
   }
@@ -46,7 +74,11 @@ function ItemContent({ item, chatgpt }: { item: InboxItem; chatgpt: SignInState 
 
 function ItemMark({ agent, kind }: { agent: AgentSummary | undefined; kind: InboxItem["kind"] }) {
   if (agent) return <Avatar {...agent} />;
-  return <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sunken text-muted"><Icon name={SYSTEM_ICONS[kind]} /></span>;
+  return (
+    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sunken text-muted">
+      <Icon name={SYSTEM_ICONS[kind]} />
+    </span>
+  );
 }
 
 function ItemRow({ item, chatgpt }: { item: InboxItem; chatgpt: SignInState }) {
@@ -54,7 +86,9 @@ function ItemRow({ item, chatgpt }: { item: InboxItem; chatgpt: SignInState }) {
   return (
     <li data-color={agent?.color} className="flex gap-3 py-5 first:pt-0">
       <ItemMark agent={agent} kind={item.kind} />
-      <div className="grid min-w-0 flex-1 gap-2"><ItemContent item={item} chatgpt={chatgpt} /></div>
+      <div className="grid min-w-0 flex-1 gap-2">
+        <ItemContent item={item} chatgpt={chatgpt} />
+      </div>
     </li>
   );
 }
@@ -63,9 +97,15 @@ export function InboxView({ state }: { state: AppState }) {
   const items = inboxItems(state);
   return (
     <Page title="Inbox" lead={items.length > 0 ? "Everything that waits for you, most urgent first." : undefined}>
-      {items.length === 0
-        ? <EmptyNote>Nothing needs you. Approvals, questions from your agents and problems will appear here.</EmptyNote>
-        : <ul className="divide-y divide-line">{items.map((item) => <ItemRow key={item.key} item={item} chatgpt={state.chatgpt} />)}</ul>}
+      {items.length === 0 ? (
+        <EmptyNote>Nothing needs you. Approvals, questions from your agents and problems will appear here.</EmptyNote>
+      ) : (
+        <ul className="divide-y divide-line">
+          {items.map((item) => (
+            <ItemRow key={item.key} item={item} chatgpt={state.chatgpt} />
+          ))}
+        </ul>
+      )}
     </Page>
   );
 }

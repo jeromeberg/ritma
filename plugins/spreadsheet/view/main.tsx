@@ -13,6 +13,9 @@ const engine = startEngine();
 startScreen<Listener>("Spreadsheets", async ({ host, listen, tell }) => {
   await engine;
   const say = (text: string) => tell((listener) => listener.say(text));
-  replaceBlockedFeatures({ say, download: (name, data) => void host.download(name, data).catch((error) => say(messageOf(error))) });
+  replaceBlockedFeatures({
+    say,
+    download: (name, data) => void host.download(name, data).catch((error) => say(messageOf(error))),
+  });
   return <App api={createApi(host)} context={host.context} listen={listen} />;
 });

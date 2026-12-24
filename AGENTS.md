@@ -3,7 +3,7 @@
 ## Commands
 
 | Command | Purpose |
-|---|---|
+| --- | --- |
 | `npm run typecheck` | Check types |
 | `npm run lint` | Find mistakes with oxlint |
 | `npm run format` | Format every file with Prettier. `npm run format:check` only checks |

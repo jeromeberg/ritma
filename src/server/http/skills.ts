@@ -10,7 +10,10 @@ import { replacementFrom } from "./saveFile.ts";
 const params = z.object({ skill: agentIdentifier });
 
 export function registerSkills(server: FastifyInstance, app: App) {
-  const target = (routeParams: unknown) => ({ id: knownAgent(app, routeParams).id, file: skillFile(params.parse(routeParams).skill) });
+  const target = (routeParams: unknown) => ({
+    id: knownAgent(app, routeParams).id,
+    file: skillFile(params.parse(routeParams).skill),
+  });
 
   server.get("/api/agents/:id/skills/:skill", async (request) => {
     const { id, file } = target(request.params);

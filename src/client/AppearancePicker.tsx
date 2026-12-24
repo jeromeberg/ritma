@@ -4,7 +4,12 @@ import { Avatar } from "./Avatar.tsx";
 
 type Props = { value: Appearance; onChange: (value: Appearance) => void };
 
-export function AppearanceChoices({ field, options, value, onChange }: Props & { field: keyof Appearance; options: readonly string[] }) {
+export function AppearanceChoices({
+  field,
+  options,
+  value,
+  onChange,
+}: Props & { field: keyof Appearance; options: readonly string[] }) {
   const group = useId();
   return (
     <fieldset>
@@ -13,8 +18,19 @@ export function AppearanceChoices({ field, options, value, onChange }: Props & {
         {options.map((option) => {
           const appearance = { ...value, [field]: option } as Appearance;
           return (
-            <label key={option} title={option} className="relative cursor-pointer rounded-2xl p-1 has-checked:outline-2 has-checked:outline-tone has-focus-visible:bg-ink/15">
-              <input type="radio" name={group} aria-label={option} checked={value[field] === option} onChange={() => onChange(appearance)} className="absolute inset-0 cursor-pointer opacity-0" />
+            <label
+              key={option}
+              title={option}
+              className="relative cursor-pointer rounded-2xl p-1 has-checked:outline-2 has-checked:outline-tone has-focus-visible:bg-ink/15"
+            >
+              <input
+                type="radio"
+                name={group}
+                aria-label={option}
+                checked={value[field] === option}
+                onChange={() => onChange(appearance)}
+                className="absolute inset-0 cursor-pointer opacity-0"
+              />
               <Avatar {...appearance} />
             </label>
           );

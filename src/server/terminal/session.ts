@@ -3,7 +3,11 @@ import { stopSupervised, supervised, supervisorUser } from "../containers/superv
 import { openTerminalExec, type TerminalExec, type TerminalSize } from "../containers/terminalExec.ts";
 import { UserError } from "../errors.ts";
 
-type TerminalHost = { startContainer(): Promise<{ name: string; isComputer: boolean }>; changed(): void; idleMs: number };
+type TerminalHost = {
+  startContainer(): Promise<{ name: string; isComputer: boolean }>;
+  changed(): void;
+  idleMs: number;
+};
 type TerminalViewer = { onOutput(output: Buffer, isReplay: boolean, delivered: () => void): void; onEnd(): void };
 
 type Viewer = TerminalViewer & { undelivered: number };
@@ -11,7 +15,8 @@ type Running = TerminalExec & { stop(): Promise<void> };
 
 const KEPT_BYTES = 256 * 1024;
 const MAX_UNDELIVERED_BYTES = 1024 * 1024;
-const START_SHELL = 'mkdir -p "$HOME" "$1" && cd "$1" || exit 1; [ -e "$HOME/.bashrc" ] || cp /etc/skel/.bashrc "$HOME/.bashrc"; exec bash';
+const START_SHELL =
+  'mkdir -p "$HOME" "$1" && cd "$1" || exit 1; [ -e "$HOME/.bashrc" ] || cp /etc/skel/.bashrc "$HOME/.bashrc"; exec bash';
 
 export function createTerminalSession(host: TerminalHost) {
   const viewers = new Set<Viewer>();

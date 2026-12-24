@@ -10,6 +10,10 @@ export function useToast() {
     const hiding = setTimeout(() => setMessage(undefined), SHOWN_FOR_MS);
     return () => clearTimeout(hiding);
   }, [message]);
-  const toast = message && <div className="toast"><Message text={message.text} isProblem={false} onClose={() => setMessage(undefined)} /></div>;
+  const toast = message && (
+    <div className="toast">
+      <Message text={message.text} isProblem={false} onClose={() => setMessage(undefined)} />
+    </div>
+  );
   return { toast, say: (text: string) => setMessage({ text }) };
 }

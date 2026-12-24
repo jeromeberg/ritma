@@ -15,7 +15,8 @@ export function registerComputers(server: FastifyInstance, app: App) {
 
   const action = (method: "POST" | "DELETE", path: string, work: (params: unknown) => Promise<void>) =>
     server.route({
-      method, url: `/api/agents/:id/computer${path}`,
+      method,
+      url: `/api/agents/:id/computer${path}`,
       handler: async ({ params }) => {
         await work(params);
         return measureComputer(app, agentOf(params));

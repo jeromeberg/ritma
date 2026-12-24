@@ -8,13 +8,25 @@ import { useAction } from "../useAction.ts";
 import { FileList, ToolList } from "./PluginContents.tsx";
 import { imageOf } from "./pluginFacts.ts";
 
-function UnknownTools({ draftId, image, onStarted }: { draftId: string; image: string; onStarted: (tools: McpTool[]) => void }) {
+function UnknownTools({
+  draftId,
+  image,
+  onStarted,
+}: {
+  draftId: string;
+  image: string;
+  onStarted: (tools: McpTool[]) => void;
+}) {
   const { busy, error, run } = useAction();
   const start = () => run(async () => onStarted((await api.startDraft(draftId)).tools));
   return (
     <div className="grid justify-items-start gap-2">
-      <p className="text-attention wrap-anywhere">Not known yet. It runs in its own Docker image, {image}, which starts only when you try it.</p>
-      <Button icon="play" disabled={busy} onClick={start}>{busy ? "Starting" : "Start it and list its tools"}</Button>
+      <p className="text-attention wrap-anywhere">
+        Not known yet. It runs in its own Docker image, {image}, which starts only when you try it.
+      </p>
+      <Button icon="play" disabled={busy} onClick={start}>
+        {busy ? "Starting" : "Start it and list its tools"}
+      </Button>
       <ErrorNote>{error}</ErrorNote>
     </div>
   );
@@ -22,10 +34,20 @@ function UnknownTools({ draftId, image, onStarted }: { draftId: string; image: s
 
 function Removed({ kind, names }: { kind: string; names: string[] }) {
   if (names.length === 0) return null;
-  return <p className="mt-2 text-attention wrap-anywhere">{kind} removed: {names.join(", ")}</p>;
+  return (
+    <p className="mt-2 text-attention wrap-anywhere">
+      {kind} removed: {names.join(", ")}
+    </p>
+  );
 }
 
-export function DraftContents({ draft: { id, manifest, tools: knownTools, files }, installed }: { draft: PluginDraft; installed: PluginDetails | null }) {
+export function DraftContents({
+  draft: { id, manifest, tools: knownTools, files },
+  installed,
+}: {
+  draft: PluginDraft;
+  installed: PluginDetails | null;
+}) {
   const [startedTools, setStartedTools] = useState<McpTool[]>();
   const tools = startedTools ?? knownTools;
   const image = !startedTools && tools.length === 0 ? imageOf(manifest.server) : undefined;

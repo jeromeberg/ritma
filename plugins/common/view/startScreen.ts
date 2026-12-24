@@ -17,7 +17,10 @@ async function connect<Events extends HostEvents>(appName: string): Promise<Scre
   return { host, listen, tell };
 }
 
-export function startScreen<Events extends HostEvents>(appName: string, show: (screen: Screen<Events>) => ReactNode | Promise<ReactNode>): void {
+export function startScreen<Events extends HostEvents>(
+  appName: string,
+  show: (screen: Screen<Events>) => ReactNode | Promise<ReactNode>,
+): void {
   const element = document.getElementById("app")!;
   const start = async () => {
     const screen = await connect<Events>(appName);

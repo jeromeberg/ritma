@@ -9,7 +9,11 @@ export function MailText({ text, openLink }: Props) {
     <div className="mail-text">
       {text.split("\n").map((line, index) => (
         <Fragment key={index}>
-          {line.startsWith(">") ? <span className="quoted">{line}</span> : <LineWithLinks line={line} openLink={openLink} />}
+          {line.startsWith(">") ? (
+            <span className="quoted">{line}</span>
+          ) : (
+            <LineWithLinks line={line} openLink={openLink} />
+          )}
           {"\n"}
         </Fragment>
       ))}
@@ -18,5 +22,20 @@ export function MailText({ text, openLink }: Props) {
 }
 
 function LineWithLinks({ line, openLink }: { line: string; openLink: (url: string) => void }) {
-  return line.split(LINK).map((part, index) => (index % 2 === 1 ? <a key={index} href={part} onClick={(event) => { event.preventDefault(); openLink(part); }}>{part}</a> : part));
+  return line.split(LINK).map((part, index) =>
+    index % 2 === 1 ? (
+      <a
+        key={index}
+        href={part}
+        onClick={(event) => {
+          event.preventDefault();
+          openLink(part);
+        }}
+      >
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
 }

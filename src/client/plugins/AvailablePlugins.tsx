@@ -9,7 +9,11 @@ function AvailablePlugin({ plugin, onInstalled }: { plugin: BundledPlugin; onIns
     <li className="flex flex-wrap items-center gap-3 py-4 first:pt-0">
       <Avatar icon={plugin.icon} color="slate" />
       <div className="min-w-0 flex-1">
-        <h3 className="wrap-anywhere"><a href={pluginDetailsLink(plugin.id)} className="hover:underline">{plugin.name}</a></h3>
+        <h3 className="wrap-anywhere">
+          <a href={pluginDetailsLink(plugin.id)} className="hover:underline">
+            {plugin.name}
+          </a>
+        </h3>
         <p className="text-muted wrap-anywhere">{plugin.description}</p>
         <PluginByline plugin={plugin} isIncluded />
       </div>
@@ -23,7 +27,11 @@ export function AvailablePlugins({ plugins, onInstalled }: { plugins: BundledPlu
   return (
     <section>
       <h2 className="mb-3 text-muted">Available</h2>
-      <ul className="divide-y divide-line">{plugins.map((plugin) => <AvailablePlugin key={plugin.id} plugin={plugin} onInstalled={onInstalled} />)}</ul>
+      <ul className="divide-y divide-line">
+        {plugins.map((plugin) => (
+          <AvailablePlugin key={plugin.id} plugin={plugin} onInstalled={onInstalled} />
+        ))}
+      </ul>
     </section>
   );
 }

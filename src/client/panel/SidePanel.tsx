@@ -14,7 +14,15 @@ import { ThreadsTab } from "./ThreadsTab.tsx";
 type OwnTab = "threads" | "routines" | "files" | "browser" | "desktop" | "terminal";
 type PluginTabName = `plugin:${string}`;
 export type PanelTab = OwnTab | PluginTabName;
-type Props = { agent: AgentSummary; plugins: PluginSummary[]; threads: ThreadSummary[]; selectedThread: string | undefined; tab: PanelTab; onTab: (tab: PanelTab) => void; openForm: OpenForm };
+type Props = {
+  agent: AgentSummary;
+  plugins: PluginSummary[];
+  threads: ThreadSummary[];
+  selectedThread: string | undefined;
+  tab: PanelTab;
+  onTab: (tab: PanelTab) => void;
+  openForm: OpenForm;
+};
 
 export const isAlwaysShown = (tab: PanelTab) => tab === "threads" || tab === "routines";
 
@@ -23,7 +31,8 @@ const MAX_PLUGIN_TABS = 2;
 const tabName = (pluginId: string): PluginTabName => `plugin:${pluginId}`;
 
 function pluginTabs(pages: PluginSummary[], tab: PanelTab): Partial<Record<PluginTabName, Tab>> {
-  if (pages.length <= MAX_PLUGIN_TABS) return Object.fromEntries(pages.map(({ id, name, icon }) => [tabName(id), { label: name, picture: icon }]));
+  if (pages.length <= MAX_PLUGIN_TABS)
+    return Object.fromEntries(pages.map(({ id, name, icon }) => [tabName(id), { label: name, picture: icon }]));
   const shown = pages.find(({ id }) => tabName(id) === tab) ?? pages[0]!;
   return { [tabName(shown.id)]: { label: "Plugins", icon: "puzzle" } };
 }
@@ -47,20 +56,41 @@ export function SidePanel({ agent, plugins, threads, selectedThread, tab, onTab,
   const startFolder = workThread ? `threads/${workThread.id}` : "chat";
   const shownPlugin = pages.find(({ id }) => tabName(id) === shown);
   const content: Record<OwnTab, () => ReactNode> = {
-    threads: () => <ThreadsTab key={agent.id} threads={threads} selectedThread={selectedThread} onNewThread={() => openForm({ kind: "thread" })} />,
-    routines: () => <RoutinesTab agent={agent} plugins={plugins} onNewRoutine={() => openForm({ kind: "routine", task: "" })} />,
-    files: () => <FilesTab key={`${agent.id}/${startFolder}`} agent={agent} plugins={plugins} startFolder={startFolder} />,
+    threads: () => (
+      <ThreadsTab
+        key={agent.id}
+        threads={threads}
+        selectedThread={selectedThread}
+        onNewThread={() => openForm({ kind: "thread" })}
+      />
+    ),
+    routines: () => (
+      <RoutinesTab agent={agent} plugins={plugins} onNewRoutine={() => openForm({ kind: "routine", task: "" })} />
+    ),
+    files: () => (
+      <FilesTab key={`${agent.id}/${startFolder}`} agent={agent} plugins={plugins} startFolder={startFolder} />
+    ),
     browser: () => <BrowserTab key={agent.id} agent={agent} />,
     desktop: () => <DesktopTab key={agent.id} agent={agent} />,
     terminal: () => <TerminalTab key={agent.id} agent={agent} startFolder={startFolder} />,
   };
   return (
-    <aside aria-label={`Side panel of ${agent.name}`} className="flex h-full w-[min(24rem,calc(100vw-2.5rem))] flex-col gap-3 p-3 lg:w-full">
+    <aside
+      aria-label={`Side panel of ${agent.name}`}
+      className="flex h-full w-[min(24rem,calc(100vw-2.5rem))] flex-col gap-3 p-3 lg:w-full"
+    >
       <Tabs label={`${agent.name} panel`} tabs={tabs} selected={shown} onSelect={onTab} />
       <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto">
-        {shownPlugin
-          ? <PluginTab key={`${agent.id}/${shownPlugin.id}`} plugin={shownPlugin} choices={pages.length > MAX_PLUGIN_TABS ? pages : []} onChoose={(id) => onTab(tabName(id))} />
-          : content[shown as OwnTab]()}
+        {shownPlugin ? (
+          <PluginTab
+            key={`${agent.id}/${shownPlugin.id}`}
+            plugin={shownPlugin}
+            choices={pages.length > MAX_PLUGIN_TABS ? pages : []}
+            onChoose={(id) => onTab(tabName(id))}
+          />
+        ) : (
+          content[shown as OwnTab]()
+        )}
       </div>
     </aside>
   );

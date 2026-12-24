@@ -100,14 +100,17 @@ export function stdioTransport(launch: () => ChildProcessWithoutNullStreams): St
         throw new Error(problem);
       }
       waiting += 1;
-      await new Promise<void>((resolve, reject) => target.stdin.write(serializeMessage(message), (error) => (error ? reject(error) : resolve()))).finally(() => (waiting -= 1));
+      await new Promise<void>((resolve, reject) =>
+        target.stdin.write(serializeMessage(message), (error) => (error ? reject(error) : resolve())),
+      ).finally(() => (waiting -= 1));
     },
     async close() {
       const ended = child;
       child = undefined;
       if (ended) await endProcess(ended);
     },
-    errorOutput: () => [errors.trim().split("\n").slice(-SHOWN_ERROR_LINES).join("\n"), problem].filter(Boolean).join("\n"),
+    errorOutput: () =>
+      [errors.trim().split("\n").slice(-SHOWN_ERROR_LINES).join("\n"), problem].filter(Boolean).join("\n"),
   };
   return transport;
 }

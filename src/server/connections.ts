@@ -31,7 +31,8 @@ function usesClaudeSubscription(app: App): boolean {
 function describeConnection(app: App, id: string, connected: boolean): Connection {
   const variable = keyVariable(app, id);
   return {
-    id, connected,
+    id,
+    connected,
     needsKey: variable !== undefined,
     hasKey: variable !== undefined && app.secrets.get(variable) !== undefined,
     models: app.runtime.modelNames(id),
@@ -41,14 +42,25 @@ function describeConnection(app: App, id: string, connected: boolean): Connectio
 export function describeConnections(app: App): Connections {
   const { providers, web_search: search } = app.config.global;
   return {
-    anthropic: { ...describeConnection(app, "anthropic", providers.anthropic !== undefined), usesSubscription: usesClaudeSubscription(app) },
-    openai: { ...describeConnection(app, "openai", providers.openai !== undefined), usesChatGPT: providers.openai?.auth === "chatgpt" },
+    anthropic: {
+      ...describeConnection(app, "anthropic", providers.anthropic !== undefined),
+      usesSubscription: usesClaudeSubscription(app),
+    },
+    openai: {
+      ...describeConnection(app, "openai", providers.openai !== undefined),
+      usesChatGPT: providers.openai?.auth === "chatgpt",
+    },
     tavily: describeConnection(app, "tavily", search !== undefined),
-    endpoints: Object.entries(providers.compatible).map(([id, { base_url: url, models: settings }]) => ({ ...describeConnection(app, id, true), url, settings })),
+    endpoints: Object.entries(providers.compatible).map(([id, { base_url: url, models: settings }]) => ({
+      ...describeConnection(app, id, true),
+      url,
+      settings,
+    })),
   };
 }
 
-const editDocument = (app: App, change: (document: Document) => void): Promise<void> => app.config.editGlobalFile(editYaml(GLOBAL_FILE, change));
+const editDocument = (app: App, change: (document: Document) => void): Promise<void> =>
+  app.config.editGlobalFile(editYaml(GLOBAL_FILE, change));
 
 async function leaveChatGPT(app: App, id: string) {
   if (id === "openai" && app.config.global.providers.openai?.auth === "chatgpt") await app.runtime.signIn.signOut();
@@ -79,7 +91,8 @@ export async function setKey(app: App, id: string, key: string) {
 }
 
 export async function addEndpoint(app: App, { id, url, models, key }: NewEndpoint) {
-  if (BUILT_IN.includes(id) || app.config.global.providers.compatible[id]) throw new UserError(`The name ${id} is already used`);
+  if (BUILT_IN.includes(id) || app.config.global.providers.compatible[id])
+    throw new UserError(`The name ${id} is already used`);
   const variable = key === undefined ? {} : { api_key_env: defaultVariable(id) };
   const settings = { base_url: url, ...variable, models: models.map((model) => ({ id: model })) };
   await editDocument(app, (document) => document.setIn(pathOf(id), document.createNode(settings)));
@@ -99,7 +112,11 @@ export async function useChatGPT(app: App) {
 
 async function forgetUnusedKey(app: App, variable: string | undefined) {
   if (!variable || !app.secrets.get(variable)) return;
-  const stillUsed = JSON.stringify([app.config.global, ...app.config.agents.values(), ...[...app.config.plugins.values()].map(({ manifest }) => manifest)]).includes(`"${variable}"`);
+  const stillUsed = JSON.stringify([
+    app.config.global,
+    ...app.config.agents.values(),
+    ...[...app.config.plugins.values()].map(({ manifest }) => manifest),
+  ]).includes(`"${variable}"`);
   if (!stillUsed) await storeKey(app, variable, "");
 }
 

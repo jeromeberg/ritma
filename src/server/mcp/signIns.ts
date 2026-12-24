@@ -34,7 +34,8 @@ async function readChallenge(url: string) {
 }
 
 function webAddress(url: URL | undefined): string {
-  if (url?.protocol !== "https:" && url?.protocol !== "http:") throw new Error("The server gave no valid sign-in address");
+  if (url?.protocol !== "https:" && url?.protocol !== "http:")
+    throw new Error("The server gave no valid sign-in address");
   return url.href;
 }
 
@@ -42,7 +43,8 @@ export function createSignIns(store: SignInStore): SignIns {
   const pending = new Map<string, PendingSignIn>();
 
   const forget = ({ owner, id }: ServerOwner) => {
-    for (const [state, signIn] of pending) if (signIn.owner.owner === owner && signIn.owner.id === id) pending.delete(state);
+    for (const [state, signIn] of pending)
+      if (signIn.owner.owner === owner && signIn.owner.id === id) pending.delete(state);
   };
 
   const take = (state: string): PendingSignIn => {
@@ -66,7 +68,8 @@ export function createSignIns(store: SignInStore): SignIns {
     async finish({ state, code, iss }) {
       const { owner, url, provider } = take(state);
       if (!code) throw new UserError("The sign-in was refused");
-      if (iss !== undefined && provider.issuer() !== undefined && iss !== provider.issuer()) throw new UserError("The answer came from another sign-in service");
+      if (iss !== undefined && provider.issuer() !== undefined && iss !== provider.issuer())
+        throw new UserError("The answer came from another sign-in service");
       await auth(provider, { serverUrl: url, authorizationCode: code, fetchFn: limitedSignInFetch() });
       const result = provider.result();
       if (!result) throw new UserError("The sign-in service returned no token");

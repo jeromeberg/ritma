@@ -20,13 +20,21 @@ const escapePattern = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$
 function hideText(output: string, secret: string): string {
   if (secret.length >= FREE_REPLACEMENT_LENGTH) return output.replaceAll(secret, HIDDEN);
   const exact = escapePattern(secret);
-  return output.replace(new RegExp(`(: )${exact}$`, "gm"), `$1${HIDDEN}`).replace(new RegExp(`"${exact}"`, "g"), `"${HIDDEN}"`);
+  return output
+    .replace(new RegExp(`(: )${exact}$`, "gm"), `$1${HIDDEN}`)
+    .replace(new RegExp(`"${exact}"`, "g"), `"${HIDDEN}"`);
 }
 
 function spellings(text: string): string[] {
   const encoded = encodeURIComponent(text.toWellFormed());
   const quoted = JSON.stringify(text).slice(1, -1);
-  return [text, quoted, encoded, encoded.replaceAll("%20", "+"), new URLSearchParams({ text }).toString().slice("text=".length)];
+  return [
+    text,
+    quoted,
+    encoded,
+    encoded.replaceAll("%20", "+"),
+    new URLSearchParams({ text }).toString().slice("text=".length),
+  ];
 }
 
 const linesOf = (text: string) => [text, ...text.split(/\r?\n/)].map((line) => line.trim()).filter(Boolean);
@@ -64,7 +72,11 @@ export function createPrivacy(): Privacy {
       hide(text);
     },
     userMoved: finishTyping,
-    hideUnknownValues: (values) => values.flatMap(linesOf).filter((line) => !visible.has(line)).forEach((line) => hidden.add(line)),
+    hideUnknownValues: (values) =>
+      values
+        .flatMap(linesOf)
+        .filter((line) => !visible.has(line))
+        .forEach((line) => hidden.add(line)),
     redact(text) {
       hide(typing);
       const variants = new Set([...hidden].flatMap(spellings));

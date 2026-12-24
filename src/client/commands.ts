@@ -1,6 +1,18 @@
 import { slugFrom } from "../shared/slug.ts";
 import { api } from "./api.ts";
-import { BOOKMARKS_LINK, CONNECTORS_LINK, detailsLink, generalLink, go, INBOX_LINK, NEW_AGENT_LINK, NEW_SKILL_ITEM, PLUGINS_LINK, ROUTINES_LINK, threadLink } from "./useLocation.ts";
+import {
+  BOOKMARKS_LINK,
+  CONNECTORS_LINK,
+  detailsLink,
+  generalLink,
+  go,
+  INBOX_LINK,
+  NEW_AGENT_LINK,
+  NEW_SKILL_ITEM,
+  PLUGINS_LINK,
+  ROUTINES_LINK,
+  threadLink,
+} from "./useLocation.ts";
 import { setPrefill } from "./usePrefill.ts";
 
 export type OpenForm = (form: { kind: "thread" } | { kind: "routine"; task: string }) => void;
@@ -36,7 +48,10 @@ function createAgent(name: string) {
 async function openSkill(name: string, { agentId }: CommandContext): Promise<Outcome> {
   const id = slugFrom(name);
   if (!id) return go(detailsLink(agentId, "skills"));
-  const exists = await api.skill(agentId, id).then(() => true, () => false);
+  const exists = await api.skill(agentId, id).then(
+    () => true,
+    () => false,
+  );
   if (!exists) setPrefill("skill", id);
   go(detailsLink(agentId, "skills", exists ? id : NEW_SKILL_ITEM));
 }
@@ -54,18 +69,32 @@ async function stop(_argument: string, { threadId, isChat, busy }: CommandContex
 
 const COMMANDS: Command[] = [
   { name: "thread", argument: "task", description: "Start a thread", run: startThread },
-  { name: "routine", argument: "task", description: "Create a routine that runs on a schedule", run: (task, { openForm }) => openForm({ kind: "routine", task }) },
+  {
+    name: "routine",
+    argument: "task",
+    description: "Create a routine that runs on a schedule",
+    run: (task, { openForm }) => openForm({ kind: "routine", task }),
+  },
   { name: "agent", argument: "name", description: "Create an agent", run: createAgent },
   { name: "remember", argument: "text", description: "Add something to the agent's memory", run: remember },
   { name: "skill", argument: "name", description: "Create or edit a skill", run: openSkill },
-  { name: "clear", description: "Forget this conversation. Memory, files and threads stay.", chatOnly: true, run: clear },
+  {
+    name: "clear",
+    description: "Forget this conversation. Memory, files and threads stay.",
+    chatOnly: true,
+    run: clear,
+  },
   { name: "stop", description: "Stop the agent, or cancel this thread", run: stop },
   { name: "inbox", description: "Open the inbox", run: () => go(INBOX_LINK) },
   { name: "routines", description: "Open all routines", run: () => go(ROUTINES_LINK) },
   { name: "plugins", description: "Open plugins", run: () => go(PLUGINS_LINK) },
   { name: "connectors", description: "Open connectors", run: () => go(CONNECTORS_LINK) },
   { name: "bookmarks", description: "Open bookmarks", run: () => go(BOOKMARKS_LINK) },
-  { name: "details", description: "Open this agent's details", run: (_argument, { agentId }) => go(detailsLink(agentId)) },
+  {
+    name: "details",
+    description: "Open this agent's details",
+    run: (_argument, { agentId }) => go(detailsLink(agentId)),
+  },
   { name: "settings", description: "Open general settings", run: () => go(generalLink()) },
 ];
 
@@ -82,5 +111,9 @@ export function parseCommand(text: string, isChat: boolean): ParsedCommand | und
   const match = /^\/([a-z-]+)(?:\s+([\s\S]*))?$/i.exec(text);
   if (!match) return undefined;
   const name = match[1]!.toLowerCase();
-  return { name, argument: (match[2] ?? "").trim(), command: availableCommands(isChat).find((command) => command.name === name) };
+  return {
+    name,
+    argument: (match[2] ?? "").trim(),
+    command: availableCommands(isChat).find((command) => command.name === name),
+  };
 }

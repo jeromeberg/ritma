@@ -5,22 +5,50 @@ import type { ConnectorSummary } from "../src/shared/connectors.ts";
 import type { PluginDraftSummary } from "../src/shared/plugins.ts";
 import type { AgentSummary, AppState, Approval, NeedsYou, ServerStatus, ThreadSummary } from "../src/shared/types.ts";
 
-const server = (name: string, status: ServerStatus["status"]): ServerStatus => ({ name, isShared: false, status, detail: "", toolCount: 0 });
-const agent = { id: "coder", name: "Coder", servers: [server("notes", "connected"), server("tracker", "needs_sign_in")] } as unknown as AgentSummary;
-const thread = (id: string, needsYou: NeedsYou | null) => ({ id, agentId: "coder", kind: "work", title: id, needsYou }) as ThreadSummary;
+const server = (name: string, status: ServerStatus["status"]): ServerStatus => ({
+  name,
+  isShared: false,
+  status,
+  detail: "",
+  toolCount: 0,
+});
+const agent = {
+  id: "coder",
+  name: "Coder",
+  servers: [server("notes", "connected"), server("tracker", "needs_sign_in")],
+} as unknown as AgentSummary;
+const thread = (id: string, needsYou: NeedsYou | null) =>
+  ({ id, agentId: "coder", kind: "work", title: id, needsYou }) as ThreadSummary;
 const approval = { id: 7, threadId: "calm", agentId: "coder", tool: "shell" } as Approval;
 
 const connector = (id: string) => ({ id, name: id }) as ConnectorSummary;
 const draft = { id: "poll", name: "Poll", agentId: "coder" } as PluginDraftSummary;
 
 const EMPTY: AppState = {
-  agents: [], plugins: [], connectors: [], pluginDrafts: [], threads: [], approvals: [], bookmarks: [], problems: [], memoryLimit: 8_000, timezone: "UTC",
+  agents: [],
+  plugins: [],
+  connectors: [],
+  pluginDrafts: [],
+  threads: [],
+  approvals: [],
+  bookmarks: [],
+  problems: [],
+  memoryLimit: 8_000,
+  timezone: "UTC",
   chatgpt: { status: "not_used", url: null, error: null },
 };
 
 const BUSY: AppState = {
-  ...EMPTY, agents: [agent], connectors: [connector("notes"), connector("tracker")], pluginDrafts: [draft], approvals: [approval],
-  threads: [thread("calm", null), thread("broken", { kind: "error", detail: "no model" }), thread("asking", { kind: "question", detail: "Which one?" })],
+  ...EMPTY,
+  agents: [agent],
+  connectors: [connector("notes"), connector("tracker")],
+  pluginDrafts: [draft],
+  approvals: [approval],
+  threads: [
+    thread("calm", null),
+    thread("broken", { kind: "error", detail: "no model" }),
+    thread("asking", { kind: "question", detail: "Which one?" }),
+  ],
   problems: [
     { path: "server", message: "failed" },
     { path: "secrets.env", message: "KEY is not set.", secret: "KEY" },
@@ -35,7 +63,10 @@ test("the inbox is empty when nothing needs you", () => {
 });
 
 test("the inbox lists everything that needs you once, most urgent first", () => {
-  assert.deepEqual(inboxItems(BUSY).map(({ kind }) => kind), ["approval", "question", "stopped", "secret", "sign-in", "draft", "chatgpt", "problem"]);
+  assert.deepEqual(
+    inboxItems(BUSY).map(({ kind }) => kind),
+    ["approval", "question", "stopped", "secret", "sign-in", "draft", "chatgpt", "problem"],
+  );
   assert.equal(countInbox(BUSY), 8);
   assert.equal(new Set(inboxItems(BUSY).map(({ key }) => key)).size, 8);
 });

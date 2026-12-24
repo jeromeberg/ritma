@@ -26,7 +26,10 @@ const SECTIONS: Record<string, { label: string; render: (props: Props) => ReactN
   skills: { label: "Skills", render: ({ agent, item }) => <SkillsSection agent={agent} item={item} /> },
   tools: { label: "Tools", render: ({ agent }) => <ToolsSection agent={agent} /> },
   plugins: { label: "Plugins", render: ({ agent, state }) => <PluginsSection agent={agent} plugins={state.plugins} /> },
-  connectors: { label: "Connectors", render: ({ agent, state }) => <ConnectorsSection agent={agent} connectors={state.connectors} /> },
+  connectors: {
+    label: "Connectors",
+    render: ({ agent, state }) => <ConnectorsSection agent={agent} connectors={state.connectors} />,
+  },
   limits: { label: "Limits", render: ({ agent }) => <LimitsSection agent={agent} /> },
   history: { label: "History", render: ({ agent }) => <HistorySection agentId={agent.id} /> },
 };
@@ -42,8 +45,16 @@ function DetailsHeader({ agent, state, children }: Pick<Props, "agent" | "state"
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {children}
-        <a href={ROUTINES_LINK} className={buttonClass("quiet")}><Icon name="routine" className="size-4" />Routines</a>
-        {chat && <a href={threadLink(chat.id)} className={buttonClass()}><Icon name="chevronLeft" className="size-4" />Back to chat</a>}
+        <a href={ROUTINES_LINK} className={buttonClass("quiet")}>
+          <Icon name="routine" className="size-4" />
+          Routines
+        </a>
+        {chat && (
+          <a href={threadLink(chat.id)} className={buttonClass()}>
+            <Icon name="chevronLeft" className="size-4" />
+            Back to chat
+          </a>
+        )}
       </div>
     </header>
   );
@@ -51,7 +62,9 @@ function DetailsHeader({ agent, state, children }: Pick<Props, "agent" | "state"
 
 export function AgentDetails(props: Props) {
   const { agent, state, section, item } = props;
-  const { isText, setIsText } = useTextConfig(section, (name) => detailsLink(agent.id, name, name === TEXT_SECTION && section === "memory" ? "memory.md" : ""));
+  const { isText, setIsText } = useTextConfig(section, (name) =>
+    detailsLink(agent.id, name, name === TEXT_SECTION && section === "memory" ? "memory.md" : ""),
+  );
   const shownSection = section in SECTIONS ? section : "overview";
   const shownFile = FILES.find((name) => name === item) ?? "agent.yaml";
   const selected = isText ? shownFile : shownSection;
@@ -61,11 +74,19 @@ export function AgentDetails(props: Props) {
   return (
     <main data-color={agent.color} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
       <div className="mx-auto w-full max-w-3xl px-6 py-7 max-md:px-4 max-md:py-5">
-        <DetailsHeader agent={agent} state={state}><TextConfigSwitch isText={isText} setIsText={setIsText} /></DetailsHeader>
+        <DetailsHeader agent={agent} state={state}>
+          <TextConfigSwitch isText={isText} setIsText={setIsText} />
+        </DetailsHeader>
         <div className="sticky top-0 z-10 -mx-1 my-5 border-b border-line bg-sheet py-2">
-          <SectionLinks label={isText ? `Files of ${agent.name}` : `Details of ${agent.name}`} selected={selected} links={links} />
+          <SectionLinks
+            label={isText ? `Files of ${agent.name}` : `Details of ${agent.name}`}
+            selected={selected}
+            links={links}
+          />
         </div>
-        <div key={`${agent.id}/${selected}`}>{isText ? <FileSection agentId={agent.id} file={shownFile} /> : SECTIONS[shownSection]!.render(props)}</div>
+        <div key={`${agent.id}/${selected}`}>
+          {isText ? <FileSection agentId={agent.id} file={shownFile} /> : SECTIONS[shownSection]!.render(props)}
+        </div>
       </div>
     </main>
   );

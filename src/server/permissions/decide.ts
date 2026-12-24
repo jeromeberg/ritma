@@ -15,7 +15,10 @@ function mostSpecificRule(rules: Record<string, Decision>, tool: string): Decisi
   return chosen === undefined ? undefined : rules[chosen];
 }
 
-export function decide(agent: Pick<AgentConfig, "permissions">, tool: Pick<ToolDefinition, "name" | "effect" | "alwaysAsks">): Decision {
+export function decide(
+  agent: Pick<AgentConfig, "permissions">,
+  tool: Pick<ToolDefinition, "name" | "effect" | "alwaysAsks">,
+): Decision {
   const decision = mostSpecificRule(agent.permissions, tool.name) ?? (tool.effect === "outside" ? "ask" : "allow");
   return tool.alwaysAsks && decision === "allow" ? "ask" : decision;
 }

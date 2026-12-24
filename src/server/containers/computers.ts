@@ -29,16 +29,35 @@ const CAPABILITIES = ["AUDIT_WRITE", "CHOWN", "DAC_OVERRIDE", "FOWNER", "FSETID"
 const STOP_SECONDS = "3";
 const NETWORK_CHECK_MS = 60_000;
 
-const limitFlags = ({ memory, cpus, processes }: ContainerLimits) => ["--memory", memory, "--memory-swap", memory, "--cpus", String(cpus), "--pids-limit", String(processes)];
+const limitFlags = ({ memory, cpus, processes }: ContainerLimits) => [
+  "--memory",
+  memory,
+  "--memory-swap",
+  memory,
+  "--cpus",
+  String(cpus),
+  "--pids-limit",
+  String(processes),
+];
 
 async function inspect(name: string): Promise<Inspected | undefined> {
-  const { code, stdout } = await docker(["container", "inspect", "--format", "{{.Id}} {{.State.Running}} {{.HostConfig.NetworkMode}}", name]);
+  const { code, stdout } = await docker([
+    "container",
+    "inspect",
+    "--format",
+    "{{.Id}} {{.State.Running}} {{.HostConfig.NetworkMode}}",
+    name,
+  ]);
   if (code !== 0) return undefined;
   const [id = "", running, network = ""] = stdout.trim().split(" ");
   return { id, running: running === "true", network };
 }
 
-export function openComputers(instance: string, nameOf: (agentId: string) => string, reportError: (message: string) => void): Computers {
+export function openComputers(
+  instance: string,
+  nameOf: (agentId: string) => string,
+  reportError: (message: string) => void,
+): Computers {
   const label = `app.computer=${instance}`;
   const lock = createLocks();
   const imageLock = createLocks();
@@ -59,7 +78,10 @@ export function openComputers(instance: string, nameOf: (agentId: string) => str
   };
   const keepBlockCurrent = setInterval(() => {
     const outdated = [...prepared].filter(([, { networks }]) => !isDeepStrictEqual(networks, hostNetworks()));
-    for (const [agentId] of outdated) inTurn(agentId, () => ensure(agentId)).catch((error) => reportError(`The network block of ${agentId} could not be renewed: ${error}`));
+    for (const [agentId] of outdated)
+      inTurn(agentId, () => ensure(agentId)).catch((error) =>
+        reportError(`The network block of ${agentId} could not be renewed: ${error}`),
+      );
   }, NETWORK_CHECK_MS).unref();
   const cleaned = stopLeftovers().catch(() => undefined);
 
@@ -69,10 +91,11 @@ export function openComputers(instance: string, nameOf: (agentId: string) => str
     return limits;
   };
 
-  const inTurn = <T>(agentId: string, work: () => Promise<T>) => lock(agentId, async () => {
-    await cleaned;
-    return work();
-  });
+  const inTurn = <T>(agentId: string, work: () => Promise<T>) =>
+    lock(agentId, async () => {
+      await cleaned;
+      return work();
+    });
 
   const forget = (agentId: string) => {
     prepared.delete(agentId);
@@ -86,18 +109,46 @@ export function openComputers(instance: string, nameOf: (agentId: string) => str
 
   const create = (agentId: string, name: string, image: string) =>
     dockerOrThrow([
-      "create", "--name", name, "--label", label, "--label", ownerLabel(agentId), "--init",
-      "--user", "1000:1000", "--cap-drop", "ALL", ...CAPABILITIES.flatMap((capability) => ["--cap-add", capability]),
-      "--security-opt", "no-new-privileges=false",
-      ...limitFlags(limitsOf(agentId)), "--shm-size", "512m", "--tmpfs", "/tmp:exec,size=1g",
-      "--network", `container:${guardOf(agentId).name}`, "--volume", `${nameOf(agentId)}:/workspace`,
-      "--env", "HOME=/workspace/.home", "--env", "LANG=C.UTF-8", "--env", "DISPLAY=:1",
-      image, "sleep", "infinity",
+      "create",
+      "--name",
+      name,
+      "--label",
+      label,
+      "--label",
+      ownerLabel(agentId),
+      "--init",
+      "--user",
+      "1000:1000",
+      "--cap-drop",
+      "ALL",
+      ...CAPABILITIES.flatMap((capability) => ["--cap-add", capability]),
+      "--security-opt",
+      "no-new-privileges=false",
+      ...limitFlags(limitsOf(agentId)),
+      "--shm-size",
+      "512m",
+      "--tmpfs",
+      "/tmp:exec,size=1g",
+      "--network",
+      `container:${guardOf(agentId).name}`,
+      "--volume",
+      `${nameOf(agentId)}:/workspace`,
+      "--env",
+      "HOME=/workspace/.home",
+      "--env",
+      "LANG=C.UTF-8",
+      "--env",
+      "DISPLAY=:1",
+      image,
+      "sleep",
+      "infinity",
     ]);
 
   const changeImages = (args: string[]) => imageLock("images", () => docker(args));
-  const commit = (agentId: string, name: string[] = []) => imageLock("images", () => dockerOrThrow(["commit", computerOf(agentId), ...name]));
-  const removeUnusedCopies = (agentId: string) => changeImages(["image", "prune", "--force", "--filter", `label=${ownerLabel(agentId)}`]);
+  const commit = (agentId: string, name: string[] = []) =>
+    imageLock("images", () => dockerOrThrow(["commit", computerOf(agentId), ...name]));
+  const removeUnusedCopies = (agentId: string) =>
+    changeImages(["image", "prune", "--force", "--filter", `label=${ownerLabel(agentId)}`]);
 
   const findComputer = async (agentId: string): Promise<Inspected | undefined> => {
     const name = computerOf(agentId);
@@ -141,7 +192,8 @@ export function openComputers(instance: string, nameOf: (agentId: string) => str
     if (computer?.running && !(guard?.running && isJoined)) await docker(["stop", "--time", STOP_SECONDS, name]);
     await guardNetwork(agentId, guard !== undefined, networks);
     if (image || !computer) await replace(agentId, image ?? COMPUTER_IMAGE);
-    else if (computer.network !== `container:${(await inspect(guardOf(agentId).name))?.id}`) await keepOnNewGuard(agentId);
+    else if (computer.network !== `container:${(await inspect(guardOf(agentId).name))?.id}`)
+      await keepOnNewGuard(agentId);
     await dockerOrThrow(["update", ...limitFlags(limits), name]);
     await dockerOrThrow(["start", name]);
     prepared.set(agentId, { limits, networks });
@@ -149,14 +201,19 @@ export function openComputers(instance: string, nameOf: (agentId: string) => str
   };
 
   const requireSnapshot = async (agentId: string, id: string) => {
-    if (!(await listSnapshots(ownerOf(agentId))).some((snapshot) => snapshot.id === id)) throw new UserError("This snapshot does not exist");
+    if (!(await listSnapshots(ownerOf(agentId))).some((snapshot) => snapshot.id === id))
+      throw new UserError("This snapshot does not exist");
     return snapshotName(ownerOf(agentId), id);
   };
 
   const deleteImage = async (image: string) => {
     const { code, stderr } = await changeImages(["image", "rm", image]);
     if (code === 0) return;
-    throw new UserError(/being used|in use|is using/i.test(stderr) ? "The computer runs from this snapshot. Reset it or restore another one first." : "The snapshot could not be deleted");
+    throw new UserError(
+      /being used|in use|is using/i.test(stderr)
+        ? "The computer runs from this snapshot. Reset it or restore another one first."
+        : "The snapshot could not be deleted",
+    );
   };
 
   return {
@@ -172,33 +229,48 @@ export function openComputers(instance: string, nameOf: (agentId: string) => str
       ]);
     },
     start: (agentId) => inTurn(agentId, () => ensure(agentId)),
-    restart: (agentId) => inTurn(agentId, async () => {
-      limitsOf(agentId);
-      await stop(agentId);
-      await ensure(agentId);
-    }),
-    snapshot: (agentId) => inTurn(agentId, async () => {
-      if (!(await inspect(computerOf(agentId)))) throw new UserError("There is no computer yet");
-      await commit(agentId, [snapshotName(ownerOf(agentId), String(Date.now()))]);
-    }),
-    restore: (agentId, snapshot) => inTurn(agentId, async () => void (await ensure(agentId, await requireSnapshot(agentId, snapshot)))),
-    removeSnapshot: (agentId, snapshot) => inTurn(agentId, async () => deleteImage(await requireSnapshot(agentId, snapshot))),
+    restart: (agentId) =>
+      inTurn(agentId, async () => {
+        limitsOf(agentId);
+        await stop(agentId);
+        await ensure(agentId);
+      }),
+    snapshot: (agentId) =>
+      inTurn(agentId, async () => {
+        if (!(await inspect(computerOf(agentId)))) throw new UserError("There is no computer yet");
+        await commit(agentId, [snapshotName(ownerOf(agentId), String(Date.now()))]);
+      }),
+    restore: (agentId, snapshot) =>
+      inTurn(agentId, async () => void (await ensure(agentId, await requireSnapshot(agentId, snapshot)))),
+    removeSnapshot: (agentId, snapshot) =>
+      inTurn(agentId, async () => deleteImage(await requireSnapshot(agentId, snapshot))),
     reset: (agentId) => inTurn(agentId, async () => void (await ensure(agentId, COMPUTER_IMAGE))),
-    remove: (agentId) => inTurn(agentId, async () => {
-      forget(agentId);
-      await docker(["rm", "--force", computerOf(agentId), nextOf(agentId), guardOf(agentId).name]);
-      await docker(["network", "rm", guardOf(agentId).name]);
-      for (const { id } of await listSnapshots(ownerOf(agentId))) await deleteImage(snapshotName(ownerOf(agentId), id));
-      await removeUnusedCopies(agentId);
-    }),
+    remove: (agentId) =>
+      inTurn(agentId, async () => {
+        forget(agentId);
+        await docker(["rm", "--force", computerOf(agentId), nextOf(agentId), guardOf(agentId).name]);
+        await docker(["network", "rm", guardOf(agentId).name]);
+        for (const { id } of await listSnapshots(ownerOf(agentId)))
+          await deleteImage(snapshotName(ownerOf(agentId), id));
+        await removeUnusedCopies(agentId);
+      }),
     async info(agentId) {
       await cleaned;
       const name = computerOf(agentId);
       const [computer, snapshots] = await Promise.all([inspect(name), listSnapshots(ownerOf(agentId))]);
       if (!computer) return { status: "none", systemBytes: 0, workspaceBytes: null, snapshots, usesMuchDisk: false };
-      const [system, workspace] = await Promise.all([systemBytes(name), computer.running ? workspaceBytes(name) : null]);
+      const [system, workspace] = await Promise.all([
+        systemBytes(name),
+        computer.running ? workspaceBytes(name) : null,
+      ]);
       const total = system + (workspace ?? 0) + snapshots.reduce((bytes, snapshot) => bytes + snapshot.bytes, 0);
-      return { status: computer.running ? "running" : "stopped", systemBytes: system, workspaceBytes: workspace, snapshots, usesMuchDisk: total > MUCH_DISK_GIGABYTES * 1024 ** 3 };
+      return {
+        status: computer.running ? "running" : "stopped",
+        systemBytes: system,
+        workspaceBytes: workspace,
+        snapshots,
+        usesMuchDisk: total > MUCH_DISK_GIGABYTES * 1024 ** 3,
+      };
     },
     onStop: (listener) => void stopListeners.push(listener),
     async close() {

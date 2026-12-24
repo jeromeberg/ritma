@@ -12,8 +12,26 @@ export function ServerFields({ settings, onChange }: Props) {
     const change = (part: Partial<ServerAddress>) => onChange({ [kind]: { ...server, ...part } });
     return (
       <div className="server" key={kind}>
-        <label>{LABELS[kind]}<input required placeholder={`${kind}.example.com`} value={server.host} onChange={(event) => change({ host: event.target.value })} /></label>
-        <label>Port<input type="number" required min={1} max={65_535} value={server.port} onChange={(event) => change({ port: Number(event.target.value) })} /></label>
+        <label>
+          {LABELS[kind]}
+          <input
+            required
+            placeholder={`${kind}.example.com`}
+            value={server.host}
+            onChange={(event) => change({ host: event.target.value })}
+          />
+        </label>
+        <label>
+          Port
+          <input
+            type="number"
+            required
+            min={1}
+            max={65_535}
+            value={server.port}
+            onChange={(event) => change({ port: Number(event.target.value) })}
+          />
+        </label>
       </div>
     );
   };
@@ -21,8 +39,19 @@ export function ServerFields({ settings, onChange }: Props) {
     <>
       {fields("imap")}
       {fields("smtp")}
-      <label>User name<input autoComplete="off" placeholder="Same as the e-mail address" value={settings.user} onChange={(event) => onChange({ user: event.target.value })} /></label>
-      <p className="hint">Both servers must be listed under <code>hosts</code> in the plugin's <code>plugin.yaml</code>, for example <code>imap.example.com:993</code>. Otherwise the plugin cannot reach them.</p>
+      <label>
+        User name
+        <input
+          autoComplete="off"
+          placeholder="Same as the e-mail address"
+          value={settings.user}
+          onChange={(event) => onChange({ user: event.target.value })}
+        />
+      </label>
+      <p className="hint">
+        Both servers must be listed under <code>hosts</code> in the plugin's <code>plugin.yaml</code>, for example{" "}
+        <code>imap.example.com:993</code>. Otherwise the plugin cannot reach them.
+      </p>
     </>
   );
 }

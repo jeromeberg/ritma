@@ -10,7 +10,20 @@ import { listen } from "./support/listen.ts";
 const context = { conversationId: 1, callTaskId: 1, signal: new AbortController().signal, stream: () => undefined };
 
 test("private and local addresses are refused, by number, by name and by redirect", async (t) => {
-  for (const address of ["127.0.0.1", "10.1.2.3", "172.20.0.1", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "::1", "fd00::1", "fe80::1", "::ffff:127.0.0.1", "64:ff9b::7f00:1"]) {
+  for (const address of [
+    "127.0.0.1",
+    "10.1.2.3",
+    "172.20.0.1",
+    "192.168.1.1",
+    "169.254.169.254",
+    "100.64.0.1",
+    "0.0.0.0",
+    "::1",
+    "fd00::1",
+    "fe80::1",
+    "::ffff:127.0.0.1",
+    "64:ff9b::7f00:1",
+  ]) {
     assert.equal(isPublicAddress(address), false, address);
   }
   assert.equal(isPublicAddress("1.1.1.1"), true);
@@ -18,8 +31,13 @@ test("private and local addresses are refused, by number, by name and by redirec
   await assert.rejects(fetchPublicPage("http://127.0.0.1:1/", context.signal), /private address/);
   await assert.rejects(fetchPublicPage("http://localhost:1/", context.signal), /private address/);
   await assert.rejects(fetchPublicPage("file:///etc/passwd", context.signal), /Only http/);
-  const redirecting = await listen(t, (_request, response) => response.writeHead(302, { location: "http://169.254.169.254/latest" }).end());
-  await assert.rejects(fetchPublicPage(redirecting, context.signal, (address) => address === "127.0.0.1"), /private address/);
+  const redirecting = await listen(t, (_request, response) =>
+    response.writeHead(302, { location: "http://169.254.169.254/latest" }).end(),
+  );
+  await assert.rejects(
+    fetchPublicPage(redirecting, context.signal, (address) => address === "127.0.0.1"),
+    /private address/,
+  );
 });
 
 test("a page is returned as readable text, marked as untrusted", async (t) => {
@@ -32,7 +50,9 @@ test("a page is returned as readable text, marked as untrusted", async (t) => {
 });
 
 test("a page built to exhaust the parser cannot freeze the server", async (t) => {
-  const url = await listen(t, (_request, response) => response.setHeader("content-type", "text/html").end("<div>".repeat(300_000)));
+  const url = await listen(t, (_request, response) =>
+    response.setHeader("content-type", "text/html").end("<div>".repeat(300_000)),
+  );
   let longestPause = 0;
   let previous = performance.now();
   const timer = setInterval(() => {
@@ -54,7 +74,9 @@ test("web search sends the key and returns marked results", async (t) => {
   let authorization: string | undefined;
   const url = await listen(t, (request, response) => {
     authorization = request.headers.authorization;
-    response.end(JSON.stringify({ results: [{ title: "Result", url: "https://example.com", content: "An excerpt", score: 1 }] }));
+    response.end(
+      JSON.stringify({ results: [{ title: "Result", url: "https://example.com", content: "An excerpt", score: 1 }] }),
+    );
   });
   const { text } = await webSearchTool(tavilyBackend(() => "key", url)).execute({ query: "harbour" }, context);
   assert.equal(authorization, "Bearer key");

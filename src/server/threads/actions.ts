@@ -15,17 +15,24 @@ function describe(thread: StoredThread, showsDetails: boolean): string {
 }
 
 function describeList(threads: StoredThread[], showsDetails: (thread: StoredThread) => boolean): string {
-  return threads.length === 0 ? "No threads yet." : threads.map((thread) => describe(thread, showsDetails(thread))).join("\n");
+  return threads.length === 0
+    ? "No threads yet."
+    : threads.map((thread) => describe(thread, showsDetails(thread))).join("\n");
 }
 
 function threadToChange(app: App, chat: StoredThread, id: string): StoredThread {
   const thread = app.store.threads.get(id);
   const isAllowed = thread?.kind === "work" && (thread.agentId === chat.agentId || thread.createdByThread === chat.id);
-  if (!isAllowed) throw new Error("There is no thread with this id that you may change. Use an id from list_threads or list_agents.");
+  if (!isAllowed)
+    throw new Error("There is no thread with this id that you may change. Use an id from list_threads or list_agents.");
   return thread;
 }
 
-async function changeThread(app: App, chat: StoredThread, { thread: id, action, when, text }: ThreadChange): Promise<string> {
+async function changeThread(
+  app: App,
+  chat: StoredThread,
+  { thread: id, action, when, text }: ThreadChange,
+): Promise<string> {
   const { title } = threadToChange(app, chat, id);
   const { name } = agentOf(app, chat);
   if (action === "cancel") {
@@ -48,7 +55,15 @@ export function threadActions(app: App): ThreadActions {
     start(conversationId, callTaskId, { title, task, when, agent }) {
       const chat = threadOf(conversationId);
       const agentId = agent ?? chat.agentId;
-      const { id } = createThread(app, { agentId, title, task, model: null, createdByThread: chat.id, origin: `call:${callTaskId}`, when: parseWhen(app, when) });
+      const { id } = createThread(app, {
+        agentId,
+        title,
+        task,
+        model: null,
+        createdByThread: chat.id,
+        origin: `call:${callTaskId}`,
+        when: parseWhen(app, when),
+      });
       return `Created the thread "${title}" [${id}] for ${agentId}, to run ${when}. Its report will arrive as a message.`;
     },
     list: (conversationId) => describeList(app.store.threads.ofAgent(threadOf(conversationId).agentId), () => true),
@@ -56,9 +71,14 @@ export function threadActions(app: App): ThreadActions {
       const chat = threadOf(conversationId);
       const others = [...app.config.agents.values()].filter(({ id }) => id !== chat.agentId);
       const isMine = (thread: StoredThread) => thread.createdByThread === chat.id;
-      return others
-        .map(({ id, name, description }) => `${id}: ${name}. ${description}\n${describeList(app.store.threads.ofAgent(id), isMine)}`)
-        .join("\n\n") || "There are no other agents yet.";
+      return (
+        others
+          .map(
+            ({ id, name, description }) =>
+              `${id}: ${name}. ${description}\n${describeList(app.store.threads.ofAgent(id), isMine)}`,
+          )
+          .join("\n\n") || "There are no other agents yet."
+      );
     },
     change: (conversationId, request) => changeThread(app, threadOf(conversationId), request),
     finish(conversationId, outcome, report) {

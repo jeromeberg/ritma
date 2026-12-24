@@ -8,7 +8,11 @@ import { createTrafficLimit } from "./trafficLimit.ts";
 
 const REFRESH_REQUEST_LIMIT_MS = 15_000;
 
-const fetchInTime = (): FetchLike => limitedFetch((url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(REFRESH_REQUEST_LIMIT_MS) }), createTrafficLimit());
+const fetchInTime = (): FetchLike =>
+  limitedFetch(
+    (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(REFRESH_REQUEST_LIMIT_MS) }),
+    createTrafficLimit(),
+  );
 
 function withToken(init: RequestInit | undefined, token: string | undefined): RequestInit {
   const headers = new Headers(init?.headers);
@@ -21,7 +25,12 @@ export function signedInFetch(store: SignInStore, owner: ServerOwner, serverUrl:
 
   const refresh = async (refused: Response) => {
     const { resourceMetadataUrl, scope } = extractWWWAuthenticateParams(refused);
-    await auth(savedSignInProvider(store, owner, serverUrl), { serverUrl, resourceMetadataUrl, scope, fetchFn: fetchInTime() });
+    await auth(savedSignInProvider(store, owner, serverUrl), {
+      serverUrl,
+      resourceMetadataUrl,
+      scope,
+      fetchFn: fetchInTime(),
+    });
   };
 
   const hasNewToken = async (refused: Response, usedToken: string | undefined): Promise<boolean> => {

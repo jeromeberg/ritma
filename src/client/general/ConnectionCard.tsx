@@ -8,7 +8,14 @@ import { isUsable } from "../usableConnection.ts";
 import { useAction } from "../useAction.ts";
 import type { OnConnections } from "./useConnections.ts";
 
-type Props = { connection: Connection; title: string; hint: ReactNode; status?: string; onChange: OnConnections; children?: ReactNode };
+type Props = {
+  connection: Connection;
+  title: string;
+  hint: ReactNode;
+  status?: string;
+  onChange: OnConnections;
+  children?: ReactNode;
+};
 
 function describe({ connected, needsKey, hasKey }: Connection): string {
   if (!connected) return "Not set up";
@@ -30,9 +37,23 @@ function KeyForm({ connection, title, onChange }: Pick<Props, "connection" | "ti
   return (
     <form className="grid gap-2" onSubmit={save}>
       <div className="flex flex-wrap gap-2">
-        <Input type="password" autoComplete="off" className="min-w-0 flex-1 basis-56" aria-label={`${title} API key`} placeholder={connection.hasKey ? "Paste a new key to replace the saved one" : "Paste the API key"} value={key} onChange={(event) => setKey(event.target.value)} />
-        <Button type="submit" disabled={busy || !key}>Save key</Button>
-        {connection.connected && <Button variant="danger" aria-label={`Remove ${title}`} disabled={busy} onClick={remove}>Remove</Button>}
+        <Input
+          type="password"
+          autoComplete="off"
+          className="min-w-0 flex-1 basis-56"
+          aria-label={`${title} API key`}
+          placeholder={connection.hasKey ? "Paste a new key to replace the saved one" : "Paste the API key"}
+          value={key}
+          onChange={(event) => setKey(event.target.value)}
+        />
+        <Button type="submit" disabled={busy || !key}>
+          Save key
+        </Button>
+        {connection.connected && (
+          <Button variant="danger" aria-label={`Remove ${title}`} disabled={busy} onClick={remove}>
+            Remove
+          </Button>
+        )}
       </div>
       <ErrorNote>{error}</ErrorNote>
     </form>
@@ -43,7 +64,9 @@ function ModelNames({ models }: { models: string[] }) {
   if (models.length === 0) return null;
   return (
     <details>
-      <summary className="text-muted hover:text-ink">Show {models.length} {models.length === 1 ? "model" : "models"}</summary>
+      <summary className="text-muted hover:text-ink">
+        Show {models.length} {models.length === 1 ? "model" : "models"}
+      </summary>
       <pre className="mt-2 max-h-52 overflow-auto rounded-lg bg-sunken p-3">{models.join("\n")}</pre>
     </details>
   );

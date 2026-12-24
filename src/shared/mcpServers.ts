@@ -2,7 +2,14 @@ import type { McpTool } from "./types.ts";
 
 export const YOU = "~you";
 
-export type LocalServer = { type: "local"; command: string; args: string[]; env: Record<string, string>; image?: string; hosts: string[] | "any" };
+export type LocalServer = {
+  type: "local";
+  command: string;
+  args: string[];
+  env: Record<string, string>;
+  image?: string;
+  hosts: string[] | "any";
+};
 export type RemoteServer = { type: "http" | "sse"; url: string; headers: Record<string, string> };
 export type McpServer = LocalServer | RemoteServer;
 export type ServerKind = "plugin" | "connector";

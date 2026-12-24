@@ -1,5 +1,12 @@
 import { buffer } from "node:stream/consumers";
-import type { FetchMessageObject, FetchQueryObject, ImapFlow, MessageAddressObject, MessageStructureObject, SearchObject } from "imapflow";
+import type {
+  FetchMessageObject,
+  FetchQueryObject,
+  ImapFlow,
+  MessageAddressObject,
+  MessageStructureObject,
+  SearchObject,
+} from "imapflow";
 import { MAX_FILE_BYTES, MAX_TEXT_BYTES, MAX_TEXT_CHARACTERS } from "../shared/limits.ts";
 import type { Message, MessageEntry, MessagePage, Person } from "../shared/protocol.ts";
 import { folderFor } from "./folders.ts";
@@ -14,7 +21,10 @@ type Page = { folder: string; before?: number; count: number } & Filter;
 type Place = Omit<MessageRef, "uid">;
 
 const FOR_LIST: FetchQueryObject = { uid: true, flags: true, envelope: true, bodyStructure: true, internalDate: true };
-const FOR_READING: FetchQueryObject = { ...FOR_LIST, headers: ["references", "auto-submitted", "list-id", "precedence"] };
+const FOR_READING: FetchQueryObject = {
+  ...FOR_LIST,
+  headers: ["references", "auto-submitted", "list-id", "precedence"],
+};
 const AUTOMATIC = /^(auto-submitted:\s*(?!no\b)\S|list-id:|precedence:\s*(bulk|list|junk|auto_reply))/im;
 const REFERENCES = /^references:((?:.|\r?\n[ \t])*)/im;
 const MESSAGE_ID = /<[^<>\s]+>/g;
@@ -25,7 +35,9 @@ const people = (list: MessageAddressObject[] | undefined) => (list ?? []).map(to
 function toEntry({ uid, flags, envelope, bodyStructure, internalDate }: FetchMessageObject, place: Place): Listed {
   return {
     id: writeMessageId({ ...place, uid }),
-    from: people(envelope?.from), to: people(envelope?.to), subject: envelope?.subject ?? "",
+    from: people(envelope?.from),
+    to: people(envelope?.to),
+    subject: envelope?.subject ?? "",
     date: new Date(internalDate ?? envelope?.date ?? 0).toISOString(),
     isUnread: !flags?.has("\\Seen"),
     hasAttachments: bodyStructure ? attachmentsOf(bodyStructure).length > 0 : false,
@@ -33,7 +45,12 @@ function toEntry({ uid, flags, envelope, bodyStructure, internalDate }: FetchMes
 }
 
 function toSearch({ search, from, since, unreadOnly }: Filter): SearchObject {
-  const query: SearchObject = { ...(search ? { text: search } : {}), ...(from ? { from } : {}), ...(since ? { since: new Date(since) } : {}), ...(unreadOnly ? { seen: false } : {}) };
+  const query: SearchObject = {
+    ...(search ? { text: search } : {}),
+    ...(from ? { from } : {}),
+    ...(since ? { since: new Date(since) } : {}),
+    ...(unreadOnly ? { seen: false } : {}),
+  };
   return Object.keys(query).length > 0 ? query : { all: true };
 }
 
@@ -43,7 +60,10 @@ export async function entriesOf(client: ImapFlow, place: Place, uids: number[]):
   return found.sort((one, other) => other.uid - one.uid).map((message) => toEntry(message, place));
 }
 
-export function listMessages(mailbox: Mailbox, { folder, before = Infinity, count, ...filter }: Page): Promise<Omit<MessagePage, "messages"> & { messages: Listed[] }> {
+export function listMessages(
+  mailbox: Mailbox,
+  { folder, before = Infinity, count, ...filter }: Page,
+): Promise<Omit<MessagePage, "messages"> & { messages: Listed[] }> {
   return mailbox.inFolder(folder, async (client, uidValidity) => {
     const all = (await client.search(toSearch(filter), { uid: true })) || [];
     const older = all.filter((uid) => uid < before).sort((one, other) => other - one);
@@ -53,7 +73,11 @@ export function listMessages(mailbox: Mailbox, { folder, before = Infinity, coun
   });
 }
 
-function inMessage<Result>(mailbox: Mailbox, { folder, uidValidity, uid }: MessageRef, work: (client: ImapFlow, uid: string) => Promise<Result>): Promise<Result> {
+function inMessage<Result>(
+  mailbox: Mailbox,
+  { folder, uidValidity, uid }: MessageRef,
+  work: (client: ImapFlow, uid: string) => Promise<Result>,
+): Promise<Result> {
   return mailbox.inFolder(folder, async (client, current) => {
     if (current !== uidValidity) throw new Error("The mail server renumbered this folder. List its messages again.");
     return work(client, String(uid));
@@ -92,23 +116,39 @@ export function readMessage(mailbox: Mailbox, ref: MessageRef): Promise<Omit<Mes
     const text = bodyStructure ? await textOf(client, uid, bodyStructure) : "";
     return {
       ...toEntry(message, ref),
-      cc: people(envelope?.cc), replyTo: people(envelope?.replyTo ?? envelope?.from),
-      text: text.slice(0, MAX_TEXT_CHARACTERS), isCut: text.length > MAX_TEXT_CHARACTERS,
+      cc: people(envelope?.cc),
+      replyTo: people(envelope?.replyTo ?? envelope?.from),
+      text: text.slice(0, MAX_TEXT_CHARACTERS),
+      isCut: text.length > MAX_TEXT_CHARACTERS,
       attachments: bodyStructure ? attachmentsOf(bodyStructure) : [],
-      messageId: envelope?.messageId ?? "", references: REFERENCES.exec(headers)?.[1]?.match(MESSAGE_ID) ?? [], isAutomatic: AUTOMATIC.test(headers),
+      messageId: envelope?.messageId ?? "",
+      references: REFERENCES.exec(headers)?.[1]?.match(MESSAGE_ID) ?? [],
+      isAutomatic: AUTOMATIC.test(headers),
     };
   });
 }
 
-export function downloadAttachment(mailbox: Mailbox, ref: MessageRef, part: string): Promise<{ name: string; type: string; data: Buffer }> {
+export function downloadAttachment(
+  mailbox: Mailbox,
+  ref: MessageRef,
+  part: string,
+): Promise<{ name: string; type: string; data: Buffer }> {
   return inMessage(mailbox, ref, async (client, uid) => {
     const { bodyStructure } = await fetchMessage(client, uid, { bodyStructure: true });
-    const attachment = bodyStructure && attachmentsOf(bodyStructure).find((each) => each.part === part || each.name === part);
+    const attachment =
+      bodyStructure && attachmentsOf(bodyStructure).find((each) => each.part === part || each.name === part);
     if (!attachment) throw new Error("This message has no such attachment.");
-    const { content } = await client.download(uid, attachment.part, { uid: true, maxBytes: MAX_FILE_BYTES + 1, decodeText: false });
+    const { content } = await client.download(uid, attachment.part, {
+      uid: true,
+      maxBytes: MAX_FILE_BYTES + 1,
+      decodeText: false,
+    });
     if (!content) throw new Error("The mail server did not send this attachment.");
     const data = await buffer(content);
-    if (data.length > MAX_FILE_BYTES) throw new Error(`${attachment.name} is larger than ${MAX_FILE_BYTES / 1024 / 1024} MB, so it cannot be saved here.`);
+    if (data.length > MAX_FILE_BYTES)
+      throw new Error(
+        `${attachment.name} is larger than ${MAX_FILE_BYTES / 1024 / 1024} MB, so it cannot be saved here.`,
+      );
     return { name: attachment.name, type: attachment.type, data };
   });
 }
@@ -124,18 +164,34 @@ export function archiveMessage(mailbox: Mailbox, ref: MessageRef): Promise<void>
   return inMessage(mailbox, ref, async (client, uid) => {
     const target = await folderFor(client, "archive");
     if (!target) throw new Error("This mailbox has no archive folder.");
-    if (!(await client.messageMove(uid, target, { uid: true }))) throw new Error("The mail server did not move this message.");
+    if (!(await client.messageMove(uid, target, { uid: true })))
+      throw new Error("The mail server did not move this message.");
   });
 }
 
 const missingIn = (ids: string[], found: Listed[]) => ids.filter((id) => !found.some((entry) => entry.id === id));
 
-export async function entriesByIds(mailboxOf: (account: string) => Mailbox, ids: string[]): Promise<{ found: Listed[]; missing: string[] }> {
+export async function entriesByIds(
+  mailboxOf: (account: string) => Mailbox,
+  ids: string[],
+): Promise<{ found: Listed[]; missing: string[] }> {
   const refs = ids.map(parseMessageId);
-  const places = Map.groupBy(refs, ({ account, folder, uidValidity }) => JSON.stringify([account, folder, uidValidity]));
-  const lists = await Promise.all([...places.values()].map(([first, ...others]) =>
-    mailboxOf(first!.account).inFolder(first!.folder, async (client, uidValidity) =>
-      uidValidity === first!.uidValidity ? entriesOf(client, first!, [first!, ...others].map(({ uid }) => uid)) : [])));
+  const places = Map.groupBy(refs, ({ account, folder, uidValidity }) =>
+    JSON.stringify([account, folder, uidValidity]),
+  );
+  const lists = await Promise.all(
+    [...places.values()].map(([first, ...others]) =>
+      mailboxOf(first!.account).inFolder(first!.folder, async (client, uidValidity) =>
+        uidValidity === first!.uidValidity
+          ? entriesOf(
+              client,
+              first!,
+              [first!, ...others].map(({ uid }) => uid),
+            )
+          : [],
+      ),
+    ),
+  );
   const found = lists.flat();
   return { found, missing: missingIn(ids, found) };
 }

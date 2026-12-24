@@ -18,7 +18,8 @@ export function createApi(host: Host) {
     showCalendar: (id: string, isHidden: boolean) => callTool("screen_show_calendar", { id, isHidden }),
     removeCalendar: (id: string) => callTool("screen_remove_calendar", { id }),
     createEvent: (calendar: string, content: EventContent) => callTool("screen_create_event", { calendar, content }),
-    changeEvent: (id: string, scope: Scope, change: Partial<EventContent>) => callTool("screen_change_event", { id, scope, change }),
+    changeEvent: (id: string, scope: Scope, change: Partial<EventContent>) =>
+      callTool("screen_change_event", { id, scope, change }),
     deleteEvent: (id: string, scope: Scope) => callTool("screen_delete_event", { id, scope }),
   };
 }

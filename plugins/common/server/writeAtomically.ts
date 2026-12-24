@@ -5,7 +5,7 @@ export function writeAtomically(path: string, bytes: Uint8Array | string): void 
   const file = openSync(temporary, "w", 0o600);
   try {
     const buffer = Buffer.from(bytes);
-    for (let written = 0; written < buffer.length; ) written += writeSync(file, buffer, written);
+    for (let written = 0; written < buffer.length;) written += writeSync(file, buffer, written);
     fsyncSync(file);
   } finally {
     closeSync(file);

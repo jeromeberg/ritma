@@ -7,7 +7,12 @@ export function MemorySection({ agent, limit }: { agent: AgentSummary; limit: nu
   const { id, memoryCharacters: used } = agent;
   return (
     <Section title="Memory" lead={`What ${agent.name} knows in every conversation. There is no other, hidden memory.`}>
-      <Gauge label="Memory used" used={used} limit={limit} text={`${used.toLocaleString()} of ${limit.toLocaleString()} characters used`} />
+      <Gauge
+        label="Memory used"
+        used={used}
+        limit={limit}
+        text={`${used.toLocaleString()} of ${limit.toLocaleString()} characters used`}
+      />
       <MemoryList agentId={id} revision={used} />
     </Section>
   );

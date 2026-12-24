@@ -21,7 +21,10 @@ export function formatSize(bytes: number): string {
 
 export function formatTime(at: number): string {
   const sameDay = new Date(at).toDateString() === new Date().toDateString();
-  return new Date(at).toLocaleString(undefined, sameDay ? { timeStyle: "short" } : { dateStyle: "short", timeStyle: "short" });
+  return new Date(at).toLocaleString(
+    undefined,
+    sameDay ? { timeStyle: "short" } : { dateStyle: "short", timeStyle: "short" },
+  );
 }
 
 export function isWaitingForYou(thread: ThreadSummary): boolean {
@@ -35,7 +38,10 @@ function describeStart({ notBefore, night }: Thread): string {
 
 export function describeStatus(thread: Thread & { pendingApprovals: number }): string {
   if (thread.pendingApprovals > 0) return "needs approval";
-  if (thread.needsYou) return { question: "asks you", budget: "limit reached", uncertain: "uncertain", error: "error" }[thread.needsYou.kind];
+  if (thread.needsYou)
+    return { question: "asks you", budget: "limit reached", uncertain: "uncertain", error: "error" }[
+      thread.needsYou.kind
+    ];
   if (thread.status === "todo") return describeStart(thread);
   return thread.outcome ?? thread.status;
 }

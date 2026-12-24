@@ -7,7 +7,20 @@ import { setValues } from "../config/editYaml.ts";
 import { appendText } from "../config/textEdit.ts";
 import { knownAgent } from "./knownAgent.ts";
 
-const FIELDS = ["name", "description", "icon", "color", "model", "thinking", "tools", "network", "computer", "desktop", "permissions", "budget"] as const satisfies (keyof AgentSettings)[];
+const FIELDS = [
+  "name",
+  "description",
+  "icon",
+  "color",
+  "model",
+  "thinking",
+  "tools",
+  "network",
+  "computer",
+  "desktop",
+  "permissions",
+  "budget",
+] as const satisfies (keyof AgentSettings)[];
 const changes = z.partialRecord(z.enum(FIELDS), z.json());
 const memory = z.object({ text: z.string().trim().min(1, "Write what to remember") });
 

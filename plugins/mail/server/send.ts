@@ -19,7 +19,16 @@ type Checked = { name: string; address: string };
 
 function openTransport({ smtp, user, password }: Account) {
   const secure = smtp.port === SECURE_PORT;
-  return createTransport({ ...smtp, secure, requireTLS: !secure, auth: { user, pass: password }, connectionTimeout: TIMEOUT_MS, greetingTimeout: TIMEOUT_MS, disableFileAccess: true, disableUrlAccess: true });
+  return createTransport({
+    ...smtp,
+    secure,
+    requireTLS: !secure,
+    auth: { user, pass: password },
+    connectionTimeout: TIMEOUT_MS,
+    greetingTimeout: TIMEOUT_MS,
+    disableFileAccess: true,
+    disableUrlAccess: true,
+  });
 }
 
 export async function checkSending(account: Account): Promise<void> {
@@ -35,7 +44,8 @@ export async function checkSending(account: Account): Promise<void> {
 
 function readAddress(text: string): Checked {
   const [first, ...others] = addressparser(text, { flatten: true });
-  if (!first || others.length > 0 || !ADDRESS.test(first.address)) throw new Error(`"${text}" is not one e-mail address.`);
+  if (!first || others.length > 0 || !ADDRESS.test(first.address))
+    throw new Error(`"${text}" is not one e-mail address.`);
   return { name: first.name, address: first.address };
 }
 
@@ -64,19 +74,37 @@ async function keepCopy(mailbox: Mailbox, raw: Buffer): Promise<boolean> {
   }
 }
 
-export async function sendMessage(mailbox: Mailbox, message: OutgoingMessage): Promise<{ recipients: string[]; hasCopy: boolean }> {
+export async function sendMessage(
+  mailbox: Mailbox,
+  message: OutgoingMessage,
+): Promise<{ recipients: string[]; hasCopy: boolean }> {
   const { account } = mailbox;
-  const [to, cc, bcc] = [message.to, message.cc, message.bcc].map((list) => list.map(readAddress)) as [Checked[], Checked[], Checked[]];
+  const [to, cc, bcc] = [message.to, message.cc, message.bcc].map((list) => list.map(readAddress)) as [
+    Checked[],
+    Checked[],
+    Checked[],
+  ];
   const recipients = [...to, ...cc, ...bcc].map(({ address }) => address);
   if (recipients.length === 0) throw new Error("Give at least one recipient.");
   if (recipients.length > MAX_RECIPIENTS) throw new Error(`A message can have at most ${MAX_RECIPIENTS} recipients.`);
   const attachments = message.files.map(toAttachment);
-  if (attachments.reduce((sum, { content }) => sum + content.length, 0) > MAX_FILE_BYTES) throw new Error(`The attachments can have at most ${MAX_FILE_BYTES / 1024 / 1024} MB together.`);
+  if (attachments.reduce((sum, { content }) => sum + content.length, 0) > MAX_FILE_BYTES)
+    throw new Error(`The attachments can have at most ${MAX_FILE_BYTES / 1024 / 1024} MB together.`);
   const headers = await answeredHeaders(mailbox, message.replyTo);
   const raw = await new MailComposer({
-    from: { name: account.sender, address: account.address }, to, cc, bcc, subject: message.subject, text: message.text, attachments, ...headers,
-    disableFileAccess: true, disableUrlAccess: true,
-  }).compile().build();
+    from: { name: account.sender, address: account.address },
+    to,
+    cc,
+    bcc,
+    subject: message.subject,
+    text: message.text,
+    attachments,
+    ...headers,
+    disableFileAccess: true,
+    disableUrlAccess: true,
+  })
+    .compile()
+    .build();
   const transport = openTransport(account);
   try {
     await transport.sendMail({ envelope: { from: account.address, to: recipients }, raw });

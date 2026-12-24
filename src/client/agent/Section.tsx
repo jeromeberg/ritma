@@ -1,6 +1,16 @@
 import type { ReactNode } from "react";
 
-export function Section({ title, lead, action, children }: { title: string; lead?: ReactNode; action?: ReactNode; children: ReactNode }) {
+export function Section({
+  title,
+  lead,
+  action,
+  children,
+}: {
+  title: string;
+  lead?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section className="grid gap-4 not-first:mt-9">
       <header className="flex flex-wrap items-start justify-between gap-3">

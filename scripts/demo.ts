@@ -7,13 +7,29 @@ import { run } from "../src/server/run.ts";
 import { createScriptedProvider, SCRIPTED_MODEL, type Script } from "../src/server/runtime/scripted.ts";
 
 const TOKENS_PER_SECOND = 60;
-const ANSWER = "This is a **scripted** model, so nothing here costs money.\n\n| Try | Result |\n|---|---|\n| `start a thread` | work in the background |\n| `run something` | a shell call |\n| `make some files` | files to open in the Files tab |\n| `ask me` | an approval card |\n| `improve yourself` | the agent edits its own memory |\n| `write a routine` | a routine you approve |\n| `use a skill` | Coder reads its skill |\n| `ask a question` | a thread waits for your answer |\n| `answer it` | the agent answers that thread itself |\n| `give yourself network` | a settings change you approve |\n| `delegate` | Ritma hands work to Coder |\n| `install a program` | Builder installs `cowsay` on its computer |\n| `try the network` | Builder cannot reach your network |\n| `look at the desktop` | Builder starts its desktop and looks |\n| `open the menu` | Builder clicks on its desktop, after you approve |\n| `browse` | Surfer opens a page you can take over |\n| `fill a spreadsheet` | a new spreadsheet, once Spreadsheets is installed and on for the agent |\n| `add a total` | the agent changes the spreadsheet `Sales`, for the chat on the Spreadsheets page |\n";
+const ANSWER =
+  "This is a **scripted** model, so nothing here costs money.\n\n| Try | Result |\n|---|---|\n| `start a thread` | work in the background |\n| `run something` | a shell call |\n| `make some files` | files to open in the Files tab |\n| `ask me` | an approval card |\n| `improve yourself` | the agent edits its own memory |\n| `write a routine` | a routine you approve |\n| `use a skill` | Coder reads its skill |\n| `ask a question` | a thread waits for your answer |\n| `answer it` | the agent answers that thread itself |\n| `give yourself network` | a settings change you approve |\n| `delegate` | Ritma hands work to Coder |\n| `install a program` | Builder installs `cowsay` on its computer |\n| `try the network` | Builder cannot reach your network |\n| `look at the desktop` | Builder starts its desktop and looks |\n| `open the menu` | Builder clicks on its desktop, after you approve |\n| `browse` | Surfer opens a page you can take over |\n| `fill a spreadsheet` | a new spreadsheet, once Spreadsheets is installed and on for the agent |\n| `add a total` | the agent changes the spreadsheet `Sales`, for the chat on the Spreadsheets page |\n";
 
 const agents = {
   ritma: { name: "Ritma", description: "Your main contact", icon: "compass", color: "teal", tools: [] },
   surfer: { name: "Surfer", description: "Uses a web browser", icon: "globe", color: "blue", tools: ["browser"] },
-  coder: { name: "Coder", description: "Writes code in its own container", icon: "code", color: "violet", tools: ["shell", "files"], permissions: { write_file: "ask" } },
-  builder: { name: "Builder", description: "Has its own computer", icon: "wrench", color: "orange", tools: ["shell", "files"], computer: true, desktop: true },
+  coder: {
+    name: "Coder",
+    description: "Writes code in its own container",
+    icon: "code",
+    color: "violet",
+    tools: ["shell", "files"],
+    permissions: { write_file: "ask" },
+  },
+  builder: {
+    name: "Builder",
+    description: "Has its own computer",
+    icon: "wrench",
+    color: "orange",
+    tools: ["shell", "files"],
+    computer: true,
+    desktop: true,
+  },
 };
 
 type DemoFiles = Record<string, string>;
@@ -28,9 +44,15 @@ const files: Record<string, DemoFiles> = {
   coder: {
     "memory.md": "- Tests run with npm test.\n- The main branch is called main.\n",
     "routines.yaml": stringify({
-      "tidy-workspace": { title: "Tidy the workspace", schedule: "30 18 * * 5", task: "Remove temporary files.", enabled: false },
+      "tidy-workspace": {
+        title: "Tidy the workspace",
+        schedule: "30 18 * * 5",
+        task: "Remove temporary files.",
+        enabled: false,
+      },
     }),
-    "skills/release-notes.md": "---\ndescription: Write release notes from a list of commits\n---\n\n1. Group the changes into added, changed and fixed.\n2. Write one line for each, for people who use the project.\n3. Leave out internal changes.\n",
+    "skills/release-notes.md":
+      "---\ndescription: Write release notes from a list of commits\n---\n\n1. Group the changes into added, changed and fixed.\n2. Write one line for each, for people who use the project.\n3. Leave out internal changes.\n",
   },
 };
 
@@ -45,49 +67,186 @@ const MAKE_FILES = [
   "seq 1200 | sed 's|^|many/|' | xargs touch",
 ].join("; ");
 
-const TRY_NETWORK = "for url in https://example.com http://192.168.1.1 http://172.17.0.1 http://host.docker.internal; do curl -s -m 5 -o /dev/null $url && echo \"$url works\" || echo \"$url is blocked\"; done; sudo nft flush ruleset";
+const TRY_NETWORK =
+  'for url in https://example.com http://192.168.1.1 http://172.17.0.1 http://host.docker.internal; do curl -s -m 5 -o /dev/null $url && echo "$url works" || echo "$url is blocked"; done; sudo nft flush ruleset';
 
 const THREAD_ID = /\[([0-9a-f-]{36})\]/;
 
 const REPLIES: [string, Awaited<ReturnType<Script>>][] = [
-  ["start a thread", { calls: [{ name: "start_thread", arguments: { title: "Five steps", task: "Do five small steps." } }] }],
-  ["ask a question", { calls: [{ name: "start_thread", arguments: { title: "Choose a colour", task: "Ask a question before you begin." } }] }],
+  [
+    "start a thread",
+    { calls: [{ name: "start_thread", arguments: { title: "Five steps", task: "Do five small steps." } }] },
+  ],
+  [
+    "ask a question",
+    {
+      calls: [
+        { name: "start_thread", arguments: { title: "Choose a colour", task: "Ask a question before you begin." } },
+      ],
+    },
+  ],
   ["answer it", { calls: [{ name: "list_threads", arguments: {} }] }],
-  ["write a routine", { calls: [{ name: "save_routine", arguments: { title: "Weekend reading", task: "Suggest one article to read.", days: ["saturday", "sunday"], time: "10:00" } }] }],
+  [
+    "write a routine",
+    {
+      calls: [
+        {
+          name: "save_routine",
+          arguments: {
+            title: "Weekend reading",
+            task: "Suggest one article to read.",
+            days: ["saturday", "sunday"],
+            time: "10:00",
+          },
+        },
+      ],
+    },
+  ],
   ["use a skill", { calls: [{ name: "read_skill", arguments: { id: "release-notes" } }] }],
   ["run something", { text: "Running it.", calls: [{ name: "shell", arguments: { command: "uname -a; id" } }] }],
   ["make some files", { calls: [{ name: "shell", arguments: { command: MAKE_FILES } }] }],
-  ["install a program", { calls: [{ name: "shell", arguments: { command: "sudo apt-get update -qq && sudo apt-get install -y -qq cowsay > /dev/null && /usr/games/cowsay installed" } }] }],
+  [
+    "install a program",
+    {
+      calls: [
+        {
+          name: "shell",
+          arguments: {
+            command:
+              "sudo apt-get update -qq && sudo apt-get install -y -qq cowsay > /dev/null && /usr/games/cowsay installed",
+          },
+        },
+      ],
+    },
+  ],
   ["try the network", { calls: [{ name: "shell", arguments: { command: TRY_NETWORK } }] }],
   ["look at the desktop", { calls: [{ name: "desktop_screenshot", arguments: {} }] }],
   ["open the menu", { calls: [{ name: "desktop_act", arguments: { action: "click", x: 14, y: 786 } }] }],
-  ["improve yourself", { calls: [{ name: "edit_own_prompt_or_memory", arguments: { file: "memory.md", old_text: "", new_text: "The user likes short answers.\n" } }] }],
-  ["give yourself network", { calls: [{ name: "propose_settings_change", arguments: { file: "agent.yaml", old_text: "model: scripted/test", new_text: "model: scripted/test\nnetwork: true" } }] }],
-  ["delegate", { calls: [{ name: "delegate", arguments: { agent: "coder", title: "Delegated steps", task: "Do five small steps." } }] }],
+  [
+    "improve yourself",
+    {
+      calls: [
+        {
+          name: "edit_own_prompt_or_memory",
+          arguments: { file: "memory.md", old_text: "", new_text: "The user likes short answers.\n" },
+        },
+      ],
+    },
+  ],
+  [
+    "give yourself network",
+    {
+      calls: [
+        {
+          name: "propose_settings_change",
+          arguments: {
+            file: "agent.yaml",
+            old_text: "model: scripted/test",
+            new_text: "model: scripted/test\nnetwork: true",
+          },
+        },
+      ],
+    },
+  ],
+  [
+    "delegate",
+    {
+      calls: [
+        { name: "delegate", arguments: { agent: "coder", title: "Delegated steps", task: "Do five small steps." } },
+      ],
+    },
+  ],
   ["browse", { calls: [{ name: "browser_open", arguments: { url: "https://example.com/" } }] }],
-  ["fill a spreadsheet", { calls: [{ name: "mcp__spreadsheet__create_spreadsheet", arguments: { name: "Sales", rows: [["Month", "Sales"], ["May", 12], ["June", 19], ["Total", "=SUM(B2:B3)"]] } }] }],
-  ["add a total", { calls: [{ name: "mcp__spreadsheet__set_cells", arguments: { spreadsheet: "Sales", cells: { C1: "Share", C2: "=B2/B4", C3: "=B3/B4", D1: "Checked" } } }] }],
-  ["ask me", { text: "I need your approval.", calls: [{ name: "write_file", arguments: { path: "hello.txt", content: "Hello from the demo\n" } }] }],
+  [
+    "fill a spreadsheet",
+    {
+      calls: [
+        {
+          name: "mcp__spreadsheet__create_spreadsheet",
+          arguments: {
+            name: "Sales",
+            rows: [
+              ["Month", "Sales"],
+              ["May", 12],
+              ["June", 19],
+              ["Total", "=SUM(B2:B3)"],
+            ],
+          },
+        },
+      ],
+    },
+  ],
+  [
+    "add a total",
+    {
+      calls: [
+        {
+          name: "mcp__spreadsheet__set_cells",
+          arguments: { spreadsheet: "Sales", cells: { C1: "Share", C2: "=B2/B4", C3: "=B3/B4", D1: "Checked" } },
+        },
+      ],
+    },
+  ],
+  [
+    "ask me",
+    {
+      text: "I need your approval.",
+      calls: [{ name: "write_file", arguments: { path: "hello.txt", content: "Hello from the demo\n" } }],
+    },
+  ],
 ];
 
 const answerTo = (text: string | undefined) => REPLIES.find(([request]) => text?.includes(request))?.[1];
-const usesSpreadsheets = (answer: ReturnType<typeof answerTo>) => answer?.calls?.some(({ name }) => name.startsWith("mcp__spreadsheet__")) ?? false;
+const usesSpreadsheets = (answer: ReturnType<typeof answerTo>) =>
+  answer?.calls?.some(({ name }) => name.startsWith("mcp__spreadsheet__")) ?? false;
 
 const reply: Script = async ({ messages, tools }, signal) => {
   const last = messages.at(-1);
   const isThread = tools.includes("finish_thread");
   const steps = messages.filter((message) => message.role === "toolResult").length;
-  if (isThread && messages.some((message) => message.text.startsWith("Ask a question")) && last?.role === "user" && steps === 0 && messages.length === 1) return { text: "Which colour should it be?" };
+  if (
+    isThread &&
+    messages.some((message) => message.text.startsWith("Ask a question")) &&
+    last?.role === "user" &&
+    steps === 0 &&
+    messages.length === 1
+  )
+    return { text: "Which colour should it be?" };
   const answer = answerTo(last?.text);
   if (isThread && last?.role === "user" && usesSpreadsheets(answer)) return answer!;
-  if (isThread && last?.toolName?.startsWith("mcp__spreadsheet__")) return { calls: [{ name: "finish_thread", arguments: { outcome: last.isError ? "failed" : "succeeded", done: "Worked on the spreadsheet.", result: last.text, unresolved: "" } }] };
+  if (isThread && last?.toolName?.startsWith("mcp__spreadsheet__"))
+    return {
+      calls: [
+        {
+          name: "finish_thread",
+          arguments: {
+            outcome: last.isError ? "failed" : "succeeded",
+            done: "Worked on the spreadsheet.",
+            result: last.text,
+            unresolved: "",
+          },
+        },
+      ],
+    };
   if (isThread && steps < 5) {
     await sleep(1_500, undefined, { signal });
-    return { text: `Step ${steps + 1}.`, calls: [{ name: "shell", arguments: { command: `echo step ${steps + 1}; ls -la` } }] };
+    return {
+      text: `Step ${steps + 1}.`,
+      calls: [{ name: "shell", arguments: { command: `echo step ${steps + 1}; ls -la` } }],
+    };
   }
-  if (isThread) return { calls: [{ name: "finish_thread", arguments: { outcome: "succeeded", done: "Five small steps.", result: "Everything works.", unresolved: "" } }] };
+  if (isThread)
+    return {
+      calls: [
+        {
+          name: "finish_thread",
+          arguments: { outcome: "succeeded", done: "Five small steps.", result: "Everything works.", unresolved: "" },
+        },
+      ],
+    };
   const listedThread = last?.toolName === "list_threads" ? THREAD_ID.exec(last.text)?.[1] : undefined;
-  if (listedThread) return { calls: [{ name: "change_thread", arguments: { thread: listedThread, action: "answer", text: "Blue." } }] };
+  if (listedThread)
+    return { calls: [{ name: "change_thread", arguments: { thread: listedThread, action: "answer", text: "Blue." } }] };
   if (last?.role === "toolResult") return { text: `The tool ${last.isError ? "failed or was denied" : "answered"}.` };
   if (last?.text.startsWith("Report from")) return { text: "The thread finished. Its report is above." };
   return answer ?? { text: ANSWER };

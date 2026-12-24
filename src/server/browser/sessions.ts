@@ -3,7 +3,11 @@ import type { App } from "../app.ts";
 import { UserError } from "../errors.ts";
 import { type BrowserSession, createBrowserSession } from "./session.ts";
 
-export type BrowserSessions = { of(agentId: string): BrowserSession; state(agentId: string): ControlState | null; endUnwanted(): Promise<void> };
+export type BrowserSessions = {
+  of(agentId: string): BrowserSession;
+  state(agentId: string): ControlState | null;
+  endUnwanted(): Promise<void>;
+};
 
 export function createBrowserSessions(app: App): BrowserSessions {
   const sessions = new Map<string, BrowserSession>();
@@ -26,7 +30,8 @@ export function createBrowserSessions(app: App): BrowserSessions {
   };
   return {
     of,
-    state: (agentId) => (hasBrowser(agentId) ? (sessions.get(agentId)?.state() ?? { running: false, control: "agent" }) : null),
+    state: (agentId) =>
+      hasBrowser(agentId) ? (sessions.get(agentId)?.state() ?? { running: false, control: "agent" }) : null,
     async endUnwanted() {
       await Promise.all([...sessions].filter(([agentId]) => !hasBrowser(agentId)).map(([, session]) => session.end()));
     },

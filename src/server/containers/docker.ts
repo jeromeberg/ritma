@@ -19,7 +19,8 @@ export type DockerResult = { code: number; stdout: string; stderr: string };
 const MAX_COLLECTED_CHARACTERS = 50_000_000;
 const GRACE_SECONDS = 15;
 
-const timeoutOption = (seconds: number | undefined) => (seconds === undefined ? {} : { timeout: (seconds + GRACE_SECONDS) * 1_000 });
+const timeoutOption = (seconds: number | undefined) =>
+  seconds === undefined ? {} : { timeout: (seconds + GRACE_SECONDS) * 1_000 };
 
 export function dockerEnvironment(extra: Record<string, string> = {}): Record<string, string> {
   const inherited = ["PATH", "HOME", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_CONFIG", "XDG_RUNTIME_DIR"];
@@ -27,8 +28,16 @@ export function dockerEnvironment(extra: Record<string, string> = {}): Record<st
   return { ...Object.fromEntries(base), ...extra };
 }
 
-export function dockerStream(args: string[], { environment, signal, timeoutSeconds }: Pick<DockerRun, "environment" | "signal" | "timeoutSeconds"> = {}): ChildProcessWithoutNullStreams {
-  return spawn("docker", args, { env: dockerEnvironment(environment), signal, ...timeoutOption(timeoutSeconds), stdio: ["pipe", "pipe", "pipe"] });
+export function dockerStream(
+  args: string[],
+  { environment, signal, timeoutSeconds }: Pick<DockerRun, "environment" | "signal" | "timeoutSeconds"> = {},
+): ChildProcessWithoutNullStreams {
+  return spawn("docker", args, {
+    env: dockerEnvironment(environment),
+    signal,
+    ...timeoutOption(timeoutSeconds),
+    stdio: ["pipe", "pipe", "pipe"],
+  });
 }
 
 function sendInput({ stdin }: ChildProcessWithoutNullStreams, input: DockerRun["input"] = "") {
@@ -66,7 +75,10 @@ export async function isRunning(container: string): Promise<boolean> {
 }
 
 export async function imageProblem(image: string): Promise<string | undefined> {
-  const { code, stderr } = await docker(["image", "inspect", image]).catch((error) => ({ code: 1, stderr: String(error) }));
+  const { code, stderr } = await docker(["image", "inspect", image]).catch((error) => ({
+    code: 1,
+    stderr: String(error),
+  }));
   if (code === 0) return undefined;
   if (/no such image/i.test(stderr)) return `The image ${image} is missing. Run: npm run build:image`;
   return `Docker is not available: ${stderr.trim()}`;

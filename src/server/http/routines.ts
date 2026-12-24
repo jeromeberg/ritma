@@ -17,7 +17,10 @@ const fields = z.strictObject({
 });
 
 export function registerRoutines(server: FastifyInstance, app: App) {
-  const target = (routeParams: unknown) => ({ agentId: knownAgent(app, routeParams).id, routine: params.parse(routeParams).routine });
+  const target = (routeParams: unknown) => ({
+    agentId: knownAgent(app, routeParams).id,
+    routine: params.parse(routeParams).routine,
+  });
 
   server.post("/api/agents/:id/routines", async (request) => {
     const { id } = knownAgent(app, request.params);

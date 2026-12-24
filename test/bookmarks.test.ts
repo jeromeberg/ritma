@@ -14,12 +14,21 @@ test("a bookmark saved without the time of its message gets it at the next start
     const { messages } = await first.app.runtime.messagesBefore(conversationId, undefined);
     return messages.find((each) => each.type === "user" && each.text === "remember this");
   });
-  first.app.store.bookmarks.add({ threadId, messageId: message.id, messageAt: null, excerpt: "remember this", createdAt: 1 });
+  first.app.store.bookmarks.add({
+    threadId,
+    messageId: message.id,
+    messageAt: null,
+    excerpt: "remember this",
+    createdAt: 1,
+  });
   first.app.store.bookmarks.add({ threadId, messageId: 999_999, messageAt: null, excerpt: "gone", createdAt: 0 });
   await first.close();
 
   const second = await openTestApp(t, directory, () => ({ text: "ok" }));
   assert.ok(message.at);
-  assert.deepEqual(second.app.store.bookmarks.all().map(({ messageAt }) => messageAt), [message.at, null]);
+  assert.deepEqual(
+    second.app.store.bookmarks.all().map(({ messageAt }) => messageAt),
+    [message.at, null],
+  );
   assert.deepEqual(second.app.errors(), []);
 });

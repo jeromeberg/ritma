@@ -43,7 +43,13 @@ export type IconName = keyof typeof DRAWINGS;
 
 export function Icon({ name, className = "size-4.5" }: { name: IconName; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={`shrink-0 fill-none stroke-current stroke-[1.7] ${className}`} strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={`shrink-0 fill-none stroke-current stroke-[1.7] ${className}`}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d={DRAWINGS[name]} />
     </svg>
   );

@@ -10,10 +10,21 @@ const markOf = (name: string) => `supervised=${name}`;
 
 export const supervisorUser = (isComputer: boolean) => (isComputer ? "0:0" : "1000:1000");
 
-export const supervised = (name: string, command: string[]) => ["python3", "-I", "-X", markOf(name), "-c", SUPERVISOR, ...command];
+export const supervised = (name: string, command: string[]) => [
+  "python3",
+  "-I",
+  "-X",
+  markOf(name),
+  "-c",
+  SUPERVISOR,
+  ...command,
+];
 
 export async function stopSupervised(container: string, name: string, isComputer: boolean) {
-  const find = (program: string[]) => docker(["exec", "--user", supervisorUser(isComputer), container, ...program, "--full", "--", markOf(name)], { timeoutSeconds: 5 });
+  const find = (program: string[]) =>
+    docker(["exec", "--user", supervisorUser(isComputer), container, ...program, "--full", "--", markOf(name)], {
+      timeoutSeconds: 5,
+    });
   const deadline = Date.now() + STOP_LIMIT_MS;
   await find(["pkill", "-TERM"]);
   while (Date.now() < deadline) {

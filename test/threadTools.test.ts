@@ -4,7 +4,16 @@ import type { App } from "../src/server/app.ts";
 import type { Script } from "../src/server/runtime/scripted.ts";
 import { sendMessage } from "../src/server/threads/control.ts";
 import { createThread } from "../src/server/threads/create.ts";
-import { chatOf, createDataDirectory, finishCall, isWorkThread, lastMessage, openTestApp, textsOf, until } from "./support/app.ts";
+import {
+  chatOf,
+  createDataDirectory,
+  finishCall,
+  isWorkThread,
+  lastMessage,
+  openTestApp,
+  textsOf,
+  until,
+} from "./support/app.ts";
 
 const script: Script = (r) => {
   const { role, text } = lastMessage(r);
@@ -27,14 +36,24 @@ async function openChats(t: TestContext) {
 
 function addThread(app: App, agentId: string, options: { task?: string; tonight?: boolean; by?: string } = {}) {
   const when = options.tonight ? { kind: "at" as const, time: Date.now() + 3_600_000 } : { kind: "now" as const };
-  return createThread(app, { agentId, title: `${agentId} work`, task: options.task ?? "work", model: null, createdByThread: options.by ?? null, when }).id;
+  return createThread(app, {
+    agentId,
+    title: `${agentId} work`,
+    task: options.task ?? "work",
+    model: null,
+    createdByThread: options.by ?? null,
+    when,
+  }).id;
 }
 
 test("an agent moves and cancels its own threads by the ids it lists", async (t) => {
   const { app, use } = await openChats(t);
   const id = addThread(app, "coder", { tonight: true });
   assert.ok((await use("coder", "list_threads")).includes(id));
-  assert.match(await use("coder", "change_thread", { thread: id, action: "reschedule", when: "2099-01-31T09:00" }), /Moved/);
+  assert.match(
+    await use("coder", "change_thread", { thread: id, action: "reschedule", when: "2099-01-31T09:00" }),
+    /Moved/,
+  );
   assert.equal(new Date(app.store.threads.get(id)!.notBefore!).getUTCFullYear(), 2099);
   assert.match(await use("coder", "change_thread", { thread: id, action: "cancel" }), /Cancelled/);
   assert.equal(app.store.threads.get(id)?.outcome, "cancelled");
@@ -67,7 +86,9 @@ test("an agent answers a question, labelled as not from the user, and nothing el
   assert.equal(app.store.threads.get(id)?.costAllowance, 0);
   app.store.threads.setCostAllowance(id, 1);
   assert.match(await use("coder", "change_thread", answer), /Answered/);
-  const thread = await until("it finishes", () => (app.store.threads.get(id)?.status === "done" ? app.store.threads.get(id) : undefined));
+  const thread = await until("it finishes", () =>
+    app.store.threads.get(id)?.status === "done" ? app.store.threads.get(id) : undefined,
+  );
   assert.match(thread.report!.result, /The user did not write this\.\n\nBlue/);
   assert.match(await use("coder", "change_thread", answer), /not waiting for an answer/);
 

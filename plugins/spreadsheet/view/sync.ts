@@ -15,14 +15,21 @@ export type Remote = {
   pull: (revision: string) => Promise<Update>;
   push: (push: { revision: string; change: string; changeId: string }) => Promise<Update>;
 };
-export type SyncState = { kind: "saved" } | { kind: "saving" } | { kind: "failed"; message: string } | { kind: "missing" };
+export type SyncState =
+  { kind: "saved" } | { kind: "saving" } | { kind: "failed"; message: string } | { kind: "missing" };
 export type SyncEvents<Model> = {
   onState: (state: SyncState) => void;
   onModel: (model: Model) => void;
   onName: (name: string) => void;
   onLostChange: () => void;
 };
-type Options<Model> = { model: Model; revision: string; remote: Remote; load: (copy: Uint8Array, previous: Model) => Model; events: SyncEvents<Model> };
+type Options<Model> = {
+  model: Model;
+  revision: string;
+  remote: Remote;
+  load: (copy: Uint8Array, previous: Model) => Model;
+  events: SyncEvents<Model>;
+};
 type Batch = { change: string; changeId: string };
 
 const MAX_CHANGE_CHARACTERS = Math.floor(MAX_FILE_BYTES / 3) * 4;

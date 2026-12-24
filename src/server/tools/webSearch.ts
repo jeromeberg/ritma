@@ -6,7 +6,9 @@ import { markUntrusted } from "./untrusted.ts";
 type SearchResult = { title: string; url: string; excerpt: string };
 type SearchBackend = (query: string, maxResults: number, signal: AbortSignal) => Promise<SearchResult[]>;
 
-const tavilyResponse = z.object({ results: z.array(z.object({ title: z.string(), url: z.string(), content: z.string() })) });
+const tavilyResponse = z.object({
+  results: z.array(z.object({ title: z.string(), url: z.string(), content: z.string() })),
+});
 
 export function tavilyBackend(apiKey: () => string | undefined, baseUrl = "https://api.tavily.com"): SearchBackend {
   return async (query, maxResults, signal) => {

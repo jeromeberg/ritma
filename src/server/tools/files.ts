@@ -18,13 +18,24 @@ type FileAccess = {
 function fileAccess(workspace: Workspace): FileAccess {
   const run = async (script: string, file: string, context: ToolContext, input?: string) => {
     const argv = ["sh", "-c", script, "file", file];
-    const { code, stdout, stderr } = await workspace.run(context.conversationId, { argv, timeoutSeconds: TIMEOUT_SECONDS, signal: context.signal, input });
+    const { code, stdout, stderr } = await workspace.run(context.conversationId, {
+      argv,
+      timeoutSeconds: TIMEOUT_SECONDS,
+      signal: context.signal,
+      input,
+    });
     if (code !== 0) throw new Error(stderr.trim() || `Could not access ${file}`);
     return stdout;
   };
   return {
-    read: (file, context) => run(`size=$(wc -c < "$1") || exit 1; [ "$size" -le ${MAX_READ_BYTES} ] || { echo "The file has $size bytes; read part of it with the shell" >&2; exit 1; }; cat "$1"`, file, context),
-    write: async (file, content, context) => void (await run('mkdir -p "$(dirname "$1")" && cat > "$1"', file, context, content)),
+    read: (file, context) =>
+      run(
+        `size=$(wc -c < "$1") || exit 1; [ "$size" -le ${MAX_READ_BYTES} ] || { echo "The file has $size bytes; read part of it with the shell" >&2; exit 1; }; cat "$1"`,
+        file,
+        context,
+      ),
+    write: async (file, content, context) =>
+      void (await run('mkdir -p "$(dirname "$1")" && cat > "$1"', file, context, content)),
   };
 }
 
@@ -42,10 +53,15 @@ export function fileTools(workspace: Workspace): ToolDefinition[] {
     builtinTool({
       name: "read_file",
       description: "Read a text file from your workspace.",
-      parameters: z.object({ path, start_line: z.number().int().min(1).default(1), line_count: z.number().int().min(1).default(DEFAULT_LINES) }),
+      parameters: z.object({
+        path,
+        start_line: z.number().int().min(1).default(1),
+        line_count: z.number().int().min(1).default(DEFAULT_LINES),
+      }),
       effect: "none",
       repeatable: true,
-      execute: async (args, context) => selectLines(await files.read(args.path, context), args.start_line, args.line_count),
+      execute: async (args, context) =>
+        selectLines(await files.read(args.path, context), args.start_line, args.line_count),
     }),
     builtinTool({
       name: "write_file",

@@ -4,7 +4,8 @@ import type { TestContext } from "node:test";
 
 export function captureConsole(t: TestContext): string[] {
   const logged: string[] = [];
-  for (const method of ["log", "error", "warn", "info"] as const) t.mock.method(console, method, (...args: unknown[]) => void logged.push(args.join(" ")));
+  for (const method of ["log", "error", "warn", "info"] as const)
+    t.mock.method(console, method, (...args: unknown[]) => void logged.push(args.join(" ")));
   return logged;
 }
 

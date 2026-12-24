@@ -5,5 +5,7 @@ export const isRuleOf = (id: string, rule: string): boolean => rule.startsWith(p
 
 export function reachesServer(id: string, rule: string): boolean {
   const start = rule.slice(0, -1);
-  return isRuleOf(id, rule) || (rule.endsWith("*") && start.length > EVERY_SERVER.length && prefixOf(id).startsWith(start));
+  return (
+    isRuleOf(id, rule) || (rule.endsWith("*") && start.length > EVERY_SERVER.length && prefixOf(id).startsWith(start))
+  );
 }

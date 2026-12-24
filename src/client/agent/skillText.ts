@@ -2,7 +2,7 @@ import { parseDocument } from "yaml";
 
 const FRONTMATTER = /^---[ \t]*\r?\n([\s\S]*?)(?:\r?\n)?---[ \t]*(?:\r?\n|$)/;
 
-export const NEW_SKILL = "---\ndescription: \"\"\n---\n\n";
+export const NEW_SKILL = '---\ndescription: ""\n---\n\n';
 
 type SkillParts = { frontmatter: string; body: string };
 

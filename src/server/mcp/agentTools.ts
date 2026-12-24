@@ -24,11 +24,19 @@ const propertiesOf = ({ inputSchema }: Tool) => (inputSchema as Schema).properti
 
 function fileArguments(tool: Tool): string[] {
   const names = tool._meta?.["ritma/files"];
-  return Array.isArray(names) ? names.filter((name) => typeof name === "string" && Object.hasOwn(propertiesOf(tool), name)) : [];
+  return Array.isArray(names)
+    ? names.filter((name) => typeof name === "string" && Object.hasOwn(propertiesOf(tool), name))
+    : [];
 }
 
 const describeFiles = (id: string, tool: Tool, args: Record<string, unknown>) =>
-  fileArguments(tool).filter((name) => args[name] !== undefined).map((name) => `Sends the content of ${typeof args[name] === "string" ? args[name] : JSON.stringify(args[name])} to ${id}`).join("\n");
+  fileArguments(tool)
+    .filter((name) => args[name] !== undefined)
+    .map(
+      (name) =>
+        `Sends the content of ${typeof args[name] === "string" ? args[name] : JSON.stringify(args[name])} to ${id}`,
+    )
+    .join("\n");
 
 function schemaWithPaths(tool: Tool): Tool["inputSchema"] {
   const properties = propertiesOf(tool);
@@ -37,22 +45,36 @@ function schemaWithPaths(tool: Tool): Tool["inputSchema"] {
     return typeof description === "string" ? `${description}. ${FILE_HINT}` : FILE_HINT;
   };
   const paths = fileArguments(tool).map((name) => [name, { type: "string", description: describe(name) }]);
-  return paths.length === 0 ? tool.inputSchema : { ...tool.inputSchema, properties: { ...properties, ...Object.fromEntries(paths) } };
+  return paths.length === 0
+    ? tool.inputSchema
+    : { ...tool.inputSchema, properties: { ...properties, ...Object.fromEntries(paths) } };
 }
 
-async function withFiles(tool: Tool, args: Record<string, unknown>, files: FileExchange, { conversationId, signal }: ToolContext) {
+async function withFiles(
+  tool: Tool,
+  args: Record<string, unknown>,
+  files: FileExchange,
+  { conversationId, signal }: ToolContext,
+) {
   const sent = { ...args };
   for (const name of fileArguments(tool)) {
     const path = args[name];
     if (path === undefined) continue;
     if (typeof path !== "string") throw new Error(`${name} must be the path of a file in your workspace`);
-    sent[name] = { name: posix.basename(path), data: (await files.read(conversationId, path, signal)).toString("base64") };
+    sent[name] = {
+      name: posix.basename(path),
+      data: (await files.read(conversationId, path, signal)).toString("base64"),
+    };
   }
   return sent;
 }
 
 function lastSegment(uri: string): string {
-  const segment = uri.replace(/[?#].*$/, "").split("/").at(-1) ?? "";
+  const segment =
+    uri
+      .replace(/[?#].*$/, "")
+      .split("/")
+      .at(-1) ?? "";
   try {
     return posix.basename(decodeURIComponent(segment));
   } catch {
@@ -60,7 +82,10 @@ function lastSegment(uri: string): string {
   }
 }
 
-const blobOf = (part: Content) => (part.type === "resource" && "blob" in part.resource && typeof part.resource.blob === "string" ? part.resource.blob : undefined);
+const blobOf = (part: Content) =>
+  part.type === "resource" && "blob" in part.resource && typeof part.resource.blob === "string"
+    ? part.resource.blob
+    : undefined;
 
 async function describePart(part: Content, save: (name: string, data: Buffer) => Promise<string>): Promise<string> {
   const blob = blobOf(part);
@@ -72,8 +97,14 @@ async function describePart(part: Content, save: (name: string, data: Buffer) =>
   }
 }
 
-async function toOutput(source: string, { content, structuredContent, isError }: CallToolResult, save: (name: string, data: Buffer) => Promise<string>): Promise<ToolOutput> {
-  const images = content.flatMap((part) => (part.type === "image" ? [{ data: part.data, mimeType: part.mimeType }] : []));
+async function toOutput(
+  source: string,
+  { content, structuredContent, isError }: CallToolResult,
+  save: (name: string, data: Buffer) => Promise<string>,
+): Promise<ToolOutput> {
+  const images = content.flatMap((part) =>
+    part.type === "image" ? [{ data: part.data, mimeType: part.mimeType }] : [],
+  );
   const texts: string[] = [];
   let files = 0;
   for (const part of content) {
@@ -81,7 +112,10 @@ async function toOutput(source: string, { content, structuredContent, isError }:
     const isOneTooMany = blobOf(part) !== undefined && ++files > MAX_FILES_PER_RESULT;
     if (!isOneTooMany) texts.push(await describePart(part, save));
   }
-  if (files > MAX_FILES_PER_RESULT) texts.push(`${files - MAX_FILES_PER_RESULT} more files were not saved. A result can have at most ${MAX_FILES_PER_RESULT}.`);
+  if (files > MAX_FILES_PER_RESULT)
+    texts.push(
+      `${files - MAX_FILES_PER_RESULT} more files were not saved. A result can have at most ${MAX_FILES_PER_RESULT}.`,
+    );
   const text = texts.join("\n") || (structuredContent ? JSON.stringify(structuredContent) : "(no text)");
   return { text: markUntrusted(source, cutText(text)), images, isError: isError === true };
 }
@@ -91,24 +125,32 @@ function explainToAgent(source: string, error: unknown): unknown {
   return new Error([error.summary, error.detail && markUntrusted(source, error.detail)].filter(Boolean).join("\n"));
 }
 
-export function agentTools({ kind, id }: Pick<ServerSource, "kind" | "id">, connection: ServerConnection, files: FileExchange, agentId: string): ToolDefinition[] {
+export function agentTools(
+  { kind, id }: Pick<ServerSource, "kind" | "id">,
+  connection: ServerConnection,
+  files: FileExchange,
+  agentId: string,
+): ToolDefinition[] {
   const meta = kind === "plugin" ? { "ritma/agent": agentId } : undefined;
-  return connection.tools().filter((tool) => isOfferedTo("model", tool)).map((tool) => {
-    const source = `${kind} ${id}, tool ${tool.name}`;
-    return {
-      name: toolName(id, tool.name),
-      description: tool.description ?? tool.name,
-      parameters: schemaWithPaths(tool),
-      effect: "outside",
-      repeatable: false,
-      describeCall: (args) => describeFiles(id, tool, args),
-      async execute(args, context) {
-        const sent = await withFiles(tool, args, files, context);
-        const result = await connection.call(tool.name, sent, context.signal, meta).catch((error) => {
-          throw explainToAgent(source, error);
-        });
-        return toOutput(source, result, (name, data) => files.save(context.conversationId, name, data));
-      },
-    };
-  });
+  return connection
+    .tools()
+    .filter((tool) => isOfferedTo("model", tool))
+    .map((tool) => {
+      const source = `${kind} ${id}, tool ${tool.name}`;
+      return {
+        name: toolName(id, tool.name),
+        description: tool.description ?? tool.name,
+        parameters: schemaWithPaths(tool),
+        effect: "outside",
+        repeatable: false,
+        describeCall: (args) => describeFiles(id, tool, args),
+        async execute(args, context) {
+          const sent = await withFiles(tool, args, files, context);
+          const result = await connection.call(tool.name, sent, context.signal, meta).catch((error) => {
+            throw explainToAgent(source, error);
+          });
+          return toOutput(source, result, (name, data) => files.save(context.conversationId, name, data));
+        },
+      };
+    });
 }

@@ -11,14 +11,19 @@ test("only a signed-in browser on the app's own origin can act", async (t) => {
   const server = await createServer(app);
   t.after(() => server.close());
   const headers = { host: "localhost:4310", origin: "http://localhost:4310" };
-  const post = (url: string, payload: object, extra = {}) => server.inject({ method: "POST", url, payload, headers: { ...headers, ...extra } });
+  const post = (url: string, payload: object, extra = {}) =>
+    server.inject({ method: "POST", url, payload, headers: { ...headers, ...extra } });
   const chatUrl = `/api/threads/${chatOf(app, "coder").id}/messages`;
 
   assert.equal((await server.inject({ url: chatUrl })).statusCode, 401);
   assert.equal((await server.inject({ url: "/api/events" })).statusCode, 401);
   assert.equal((await post(chatUrl, { text: "hi" })).statusCode, 401);
-  for (const url of ["/%61pi/agents/coder/files", "/ap%69/connections", "http://localhost/api/connections"]) assert.equal((await server.inject({ url })).statusCode, 401, url);
-  assert.equal((await post("/%61pi/agents/coder/memory", { text: "planted" }, { origin: "http://evil.example" })).statusCode, 403);
+  for (const url of ["/%61pi/agents/coder/files", "/ap%69/connections", "http://localhost/api/connections"])
+    assert.equal((await server.inject({ url })).statusCode, 401, url);
+  assert.equal(
+    (await post("/%61pi/agents/coder/memory", { text: "planted" }, { origin: "http://evil.example" })).statusCode,
+    403,
+  );
   assert.equal((await post("/api/login", { password: "wrong" })).statusCode, 401);
 
   const login = await post("/api/login", { password: "correct horse" });
@@ -43,5 +48,8 @@ test("a request that cannot be read is refused, not reported as a server problem
   const login = (payload: string) => server.inject({ method: "POST", url: "/api/login", headers, payload });
   assert.equal((await login("{ not json")).statusCode, 400);
   assert.equal((await login(JSON.stringify({ password: "x".repeat(2 * 1024 * 1024) }))).statusCode, 413);
-  assert.deepEqual(collectProblems(app).filter(({ path }) => path === SERVER_PROBLEM), []);
+  assert.deepEqual(
+    collectProblems(app).filter(({ path }) => path === SERVER_PROBLEM),
+    [],
+  );
 });

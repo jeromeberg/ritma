@@ -1,31 +1,125 @@
 .list-page {
-  max-width: 768px; margin: 0 auto; padding: 28px 24px;
-  & > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
-  & h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.025em; }
-  & .actions { display: flex; gap: 8px; }
-  & ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 12px; }
-  & li { display: flex; align-items: center; padding-right: 8px; }
-  & li + li { border-top: 1px solid var(--line); }
-  & button.open { flex: 1; min-width: 0; justify-content: flex-start; gap: 12px; padding: 12px 16px; border: 0; border-radius: 12px; background: none; }
-  & button.open .icon { color: var(--tone); }
-  & .name { overflow: hidden; text-overflow: ellipsis; }
-  & .time { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 400; }
+  max-width: 768px;
+  margin: 0 auto;
+  padding: 28px 24px;
+  & > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  & h1 {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+  & .actions {
+    display: flex;
+    gap: 8px;
+  }
+  & ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  & li {
+    display: flex;
+    align-items: center;
+    padding-right: 8px;
+  }
+  & li + li {
+    border-top: 1px solid var(--line);
+  }
+  & button.open {
+    flex: 1;
+    min-width: 0;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+  }
+  & button.open .icon {
+    color: var(--tone);
+  }
+  & .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & .time {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
 }
 .spreadsheet-page {
-  display: flex; flex-direction: column; height: 100%;
-  & > header { display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
-  & h1 { flex: 0 1 auto; min-width: 0; font-size: 14px; }
-  & h1 button { max-width: 100%; display: block; overflow: hidden; padding: 4px 8px; text-overflow: ellipsis; color: var(--ink) !important; font-weight: 600; }
-  & .state { margin-left: auto; padding: 0 6px; color: var(--muted); font-size: 12px; }
-  & .state:is(.failed, .missing) { color: var(--danger); }
-  & > .message { margin: 8px; }
-  & .grid { position: relative; flex: 1; min-height: 0; }
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  & > header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  & h1 {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: 14px;
+  }
+  & h1 button {
+    max-width: 100%;
+    display: block;
+    overflow: hidden;
+    padding: 4px 8px;
+    text-overflow: ellipsis;
+    color: var(--ink) !important;
+    font-weight: 600;
+  }
+  & .state {
+    margin-left: auto;
+    padding: 0 6px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  & .state:is(.failed, .missing) {
+    color: var(--danger);
+  }
+  & > .message {
+    margin: 8px;
+  }
+  & .grid {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+  }
 }
 
 @media (max-width: 480px) {
-  .ic-widget .ic-sheet-tab-bar-regional-settings-button { display: none; }
-  .list-page { padding: 20px 16px; }
-  .list-page button.open { flex-wrap: wrap; gap: 2px 10px; }
-  .list-page .name { flex: 1; text-align: left; }
-  .list-page .time { width: 100%; margin-left: 28px; text-align: left; }
+  .ic-widget .ic-sheet-tab-bar-regional-settings-button {
+    display: none;
+  }
+  .list-page {
+    padding: 20px 16px;
+  }
+  .list-page button.open {
+    flex-wrap: wrap;
+    gap: 2px 10px;
+  }
+  .list-page .name {
+    flex: 1;
+    text-align: left;
+  }
+  .list-page .time {
+    width: 100%;
+    margin-left: 28px;
+    text-align: left;
+  }
 }

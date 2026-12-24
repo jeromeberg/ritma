@@ -1,5 +1,11 @@
 import type { Provider, TranscriptContext } from "@earendil-works/pi-ai";
-import { fauxAssistantMessage, fauxProvider, type FauxResponseFactory, fauxText, fauxToolCall } from "@earendil-works/pi-ai/providers/faux";
+import {
+  fauxAssistantMessage,
+  fauxProvider,
+  type FauxResponseFactory,
+  fauxText,
+  fauxToolCall,
+} from "@earendil-works/pi-ai/providers/faux";
 import { getCurrentSystemPrompt, getCurrentTools } from "@earendil-works/pi-ai/utils/transcript";
 import { textOf } from "./messages.ts";
 
@@ -26,7 +32,10 @@ function toRequest({ messages }: TranscriptContext): ScriptedRequest {
 
 function toAssistantMessage({ text, calls = [], error }: ScriptedReply) {
   if (error) return fauxAssistantMessage("", { stopReason: "error", errorMessage: error });
-  const content = [...(text ? [fauxText(text)] : []), ...calls.map((call) => fauxToolCall(call.name, call.arguments as never))];
+  const content = [
+    ...(text ? [fauxText(text)] : []),
+    ...calls.map((call) => fauxToolCall(call.name, call.arguments as never)),
+  ];
   return fauxAssistantMessage(content, { stopReason: calls.length > 0 ? "toolUse" : "stop" });
 }
 

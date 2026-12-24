@@ -8,7 +8,10 @@ type Props = { call: ToolRequest; result?: ToolResult; live?: LiveTool; approval
 const SUMMARY_LENGTH = 120;
 
 function summarize(args: Record<string, unknown>): string {
-  const text = Object.values(args).map((value) => (typeof value === "string" ? value : JSON.stringify(value))).join("  ").replace(/\s+/g, " ");
+  const text = Object.values(args)
+    .map((value) => (typeof value === "string" ? value : JSON.stringify(value)))
+    .join("  ")
+    .replace(/\s+/g, " ");
   return text.length > SUMMARY_LENGTH ? `${text.slice(0, SUMMARY_LENGTH)}…` : text;
 }
 

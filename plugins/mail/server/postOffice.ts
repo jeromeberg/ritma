@@ -28,9 +28,15 @@ export function openPostOffice(folder: string, ring: Ring) {
   };
   const start = (account: Account) => {
     stop(account.id);
-    running.set(account.id, { mailbox: openMailbox(account), watcher: watchInbox(account, tasks, { onReceived: (assignees) => ringFor(account, assignees) }) });
+    running.set(account.id, {
+      mailbox: openMailbox(account),
+      watcher: watchInbox(account, tasks, { onReceived: (assignees) => ringFor(account, assignees) }),
+    });
   };
-  const describe = ({ password: _, ...account }: Account): AccountEntry => ({ ...account, problem: running.get(account.id)?.watcher.problem() ?? null });
+  const describe = ({ password: _, ...account }: Account): AccountEntry => ({
+    ...account,
+    problem: running.get(account.id)?.watcher.problem() ?? null,
+  });
   const mailboxOf = ({ id }: Account): Mailbox => running.get(id)!.mailbox;
   const placeOf = (account: Account, ref: MessageRef) => ({ mailbox: mailboxOf(account), ref });
 
@@ -57,7 +63,8 @@ export function openPostOffice(folder: string, ring: Ring) {
     },
     assign(id: string, agent: string) {
       const { agents } = accounts.get(parseMessageId(id).account);
-      if (!agents.includes(agent)) throw new Error(`${agent} cannot use this mailbox. Choose one of: ${agents.join(", ")}`);
+      if (!agents.includes(agent))
+        throw new Error(`${agent} cannot use this mailbox. Choose one of: ${agents.join(", ")}`);
       tasks.assign(id, agent);
       ring("assigned", [agent]);
     },

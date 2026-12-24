@@ -14,8 +14,15 @@ const TASK = "Call finish_thread now, with the word ready as the result. Do noth
 async function trySmokeThread(directory: string) {
   const app = await openApp({ dataDirectory: directory });
   try {
-    if (app.config.problems.length > 0) throw new Error(app.config.problems.map(({ path, message }) => `${path}: ${message}`).join("\n"));
-    const { id } = createThread(app, { agentId: "smoke", title: "Smoke test", task: TASK, model: null, createdByThread: null });
+    if (app.config.problems.length > 0)
+      throw new Error(app.config.problems.map(({ path, message }) => `${path}: ${message}`).join("\n"));
+    const { id } = createThread(app, {
+      agentId: "smoke",
+      title: "Smoke test",
+      task: TASK,
+      model: null,
+      createdByThread: null,
+    });
     const deadline = Date.now() + TIME_LIMIT_MS;
     while (Date.now() < deadline) {
       const thread = app.store.threads.get(id);
@@ -36,7 +43,10 @@ const directory = mkdtempSync(join(tmpdir(), `${APP_NAME}-smoke-`));
 try {
   mkdirSync(join(directory, "agents", "smoke"), { recursive: true });
   for (const name of [GLOBAL_FILE, SECRETS_FILE]) copyFileSync(join(source, name), join(directory, name));
-  writeFileSync(join(directory, "agents", "smoke", "agent.yaml"), stringify({ name: "Smoke", model, tools: [], budget: { turns_per_run: 3, cost_per_thread: 0.1 } }));
+  writeFileSync(
+    join(directory, "agents", "smoke", "agent.yaml"),
+    stringify({ name: "Smoke", model, tools: [], budget: { turns_per_run: 3, cost_per_thread: 0.1 } }),
+  );
   console.log(await trySmokeThread(directory));
 } finally {
   rmSync(directory, { recursive: true, force: true });

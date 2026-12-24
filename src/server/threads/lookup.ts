@@ -18,7 +18,8 @@ export function threadOfConversation(app: App, conversationId: number): StoredTh
   return thread;
 }
 
-export const conversationOf = (app: App, threadId: string): number | null => app.store.threads.get(threadId)?.conversationId ?? null;
+export const conversationOf = (app: App, threadId: string): number | null =>
+  app.store.threads.get(threadId)?.conversationId ?? null;
 
 export function toolsetOf({ agentId, kind }: Pick<Thread, "agentId" | "kind">): string {
   return `agent:${agentId}:${kind}`;
@@ -37,7 +38,12 @@ export function workingDirectory({ kind, id }: Pick<Thread, "kind" | "id">): str
 export const hasWorkspace = ({ tools }: AgentConfig): boolean => tools.includes("shell") || tools.includes("files");
 
 export function sandboxOf(app: App, agent: AgentConfig): AgentSandbox {
-  return { agentId: agent.id, network: agent.network || agent.computer, computer: agent.computer, limits: app.config.global.limits.container };
+  return {
+    agentId: agent.id,
+    network: agent.network || agent.computer,
+    computer: agent.computer,
+    limits: app.config.global.limits.container,
+  };
 }
 
 export function conversationSetup(app: App, thread: Thread): ConversationSetup {

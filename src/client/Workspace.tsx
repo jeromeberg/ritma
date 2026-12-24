@@ -31,14 +31,27 @@ import { IconButton } from "./ui/Button.tsx";
 import { useLeaveGuard } from "./unsavedChanges.ts";
 import { chatOf } from "./chatOf.ts";
 import { useEvents } from "./useEvents.ts";
-import { BOOKMARKS_LINK, CONNECTORS_LINK, detailsLink, generalLink, go, INBOX_LINK, type Place, PLUGINS_LINK, ROUTINES_LINK, threadLink, usePlace } from "./useLocation.ts";
+import {
+  BOOKMARKS_LINK,
+  CONNECTORS_LINK,
+  detailsLink,
+  generalLink,
+  go,
+  INBOX_LINK,
+  type Place,
+  PLUGINS_LINK,
+  ROUTINES_LINK,
+  threadLink,
+  usePlace,
+} from "./useLocation.ts";
 import { useShortcuts } from "./useShortcuts.ts";
 
 const VIEWS_WITH_PLUGIN_SCREEN = ["plugin", "plugin-draft"];
 
 type OpenedForm = Parameters<OpenForm>[0];
 
-const chatIdOf = (state: AppState | undefined, agentId: string | undefined) => (state && agentId ? chatOf(state.threads, agentId)?.id : undefined);
+const chatIdOf = (state: AppState | undefined, agentId: string | undefined) =>
+  state && agentId ? chatOf(state.threads, agentId)?.id : undefined;
 
 function contactsOf(state: AppState, agentId: string): Contact[] {
   return state.agents.flatMap(({ id, name, description }) => {
@@ -69,7 +82,8 @@ function useLayout(place: Place) {
   const [drawer, setDrawer] = useState<"left" | "right" | null>(null);
   const placeKey = JSON.stringify(place);
   useEffect(() => setDrawer(null), [placeKey, hasSidebarColumn, hasPanelColumn]);
-  const togglePanel = () => (hasPanelColumn ? setPanelOpen(!panelOpen) : setDrawer(drawer === "right" ? null : "right"));
+  const togglePanel = () =>
+    hasPanelColumn ? setPanelOpen(!panelOpen) : setDrawer(drawer === "right" ? null : "right");
   return { hasSidebarColumn, hasPanelColumn, minimized, setMinimized, panelOpen, drawer, setDrawer, togglePanel };
 }
 
@@ -81,14 +95,36 @@ function selectAgent(state: AppState | undefined, current: string | undefined, s
 }
 
 function Unavailable({ children, left }: { children: ReactNode; left?: ReactNode }) {
-  return <main className="flex-1 p-4">{left}<p className="p-4 text-muted">{children}</p></main>;
+  return (
+    <main className="flex-1 p-4">
+      {left}
+      <p className="p-4 text-muted">{children}</p>
+    </main>
+  );
 }
 
 function ConnectionNotice() {
-  return <p role="status" className="fixed top-3 left-1/2 z-30 -translate-x-1/2 rounded-xl bg-danger-soft px-4 py-2 text-danger shadow-lg">Connection lost. Trying again.</p>;
+  return (
+    <p
+      role="status"
+      className="fixed top-3 left-1/2 z-30 -translate-x-1/2 rounded-xl bg-danger-soft px-4 py-2 text-danger shadow-lg"
+    >
+      Connection lost. Trying again.
+    </p>
+  );
 }
 
-function OpenForms({ form, agent, state: { agents, plugins }, onClose }: { form: OpenedForm | undefined; agent: AgentSummary | undefined; state: AppState; onClose: () => void }) {
+function OpenForms({
+  form,
+  agent,
+  state: { agents, plugins },
+  onClose,
+}: {
+  form: OpenedForm | undefined;
+  agent: AgentSummary | undefined;
+  state: AppState;
+  onClose: () => void;
+}) {
   const owner = agent ?? agents[0];
   if (!form || !owner) return null;
   if (form.kind === "thread") return <NewThreadDialog agents={[owner]} onClose={onClose} />;
@@ -129,57 +165,132 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
 
   if (!state) return <p className="p-6 text-muted">{connected ? "Loading" : "Connecting"}</p>;
   const { drawer, setDrawer, hasSidebarColumn, hasPanelColumn } = layout;
-  const menuButton = !hasSidebarColumn && <IconButton icon="sidebarLeft" label="Open the menu" onClick={() => setDrawer("left")} />;
+  const menuButton = !hasSidebarColumn && (
+    <IconButton icon="sidebarLeft" label="Open the menu" onClick={() => setDrawer("left")} />
+  );
   const panelShown = hasPanelColumn ? layout.panelOpen : drawer === "right";
-  const panelButton = agent && <IconButton icon="sidebarRight" label={panelShown ? "Hide the side panel" : "Show the side panel"} aria-expanded={panelShown} onClick={layout.togglePanel} />;
+  const panelButton = agent && (
+    <IconButton
+      icon="sidebarRight"
+      label={panelShown ? "Hide the side panel" : "Show the side panel"}
+      aria-expanded={panelShown}
+      onClick={layout.togglePanel}
+    />
+  );
 
   const shownPlugin = place.view === "plugin" ? state.plugins.find(({ id }) => id === place.id) : undefined;
   const conversation = {
-    transcript, openForm: setForm, onLoadEarlier: loadEarlier, contacts: thread ? contactsOf(state, thread.agentId) : [],
-    bookmarks: state.bookmarks.filter((bookmark) => bookmark.threadId === threadId), approvals: state.approvals.filter((approval) => approval.threadId === threadId),
+    transcript,
+    openForm: setForm,
+    onLoadEarlier: loadEarlier,
+    contacts: thread ? contactsOf(state, thread.agentId) : [],
+    bookmarks: state.bookmarks.filter((bookmark) => bookmark.threadId === threadId),
+    approvals: state.approvals.filter((approval) => approval.threadId === threadId),
   };
 
   return (
     <div className="flex h-dvh overflow-hidden">
-      <Drawer side="left" label="Menu" inline={hasSidebarColumn} open={drawer === "left"} onClose={() => setDrawer(null)}>
+      <Drawer
+        side="left"
+        label="Menu"
+        inline={hasSidebarColumn}
+        open={drawer === "left"}
+        onClose={() => setDrawer(null)}
+      >
         <Sidebar
-          state={state} selectedAgent={agent?.id} selectedPlugin={place.view === "plugin" ? place.id : undefined} view={place.view} minimized={hasSidebarColumn && layout.minimized} onMinimize={layout.setMinimized}
-          onHelp={() => setHelping(true)} onSignOut={() => void api.logout().then(onSignedOut)}
+          state={state}
+          selectedAgent={agent?.id}
+          selectedPlugin={place.view === "plugin" ? place.id : undefined}
+          view={place.view}
+          minimized={hasSidebarColumn && layout.minimized}
+          onMinimize={layout.setMinimized}
+          onHelp={() => setHelping(true)}
+          onSignOut={() => void api.logout().then(onSignedOut)}
         />
       </Drawer>
       <div data-color={agent?.color} className="flex min-w-0 flex-1">
-        <div className={`flex min-w-0 flex-1 flex-col bg-sheet md:my-2 md:rounded-2xl md:shadow-sm md:last:mr-2 ${VIEWS_WITH_PLUGIN_SCREEN.includes(place.view) ? "" : "overflow-hidden"}`}>
-          {place.view !== "thread" && (menuButton || panelButton) && <div className="flex shrink-0 justify-between px-4 pt-3">{menuButton || <span />}{panelButton}</div>}
+        <div
+          className={`flex min-w-0 flex-1 flex-col bg-sheet md:my-2 md:rounded-2xl md:shadow-sm md:last:mr-2 ${VIEWS_WITH_PLUGIN_SCREEN.includes(place.view) ? "" : "overflow-hidden"}`}
+        >
+          {place.view !== "thread" && (menuButton || panelButton) && (
+            <div className="flex shrink-0 justify-between px-4 pt-3">
+              {menuButton || <span />}
+              {panelButton}
+            </div>
+          )}
           {place.view === "inbox" && <InboxView state={state} />}
           {place.view === "bookmarks" && <BookmarksView state={state} />}
           {place.view === "routines" && <RoutinesView state={state} />}
           {place.view === "plugins" && <PluginsView state={state} />}
           {place.view === "connectors" && <ConnectorsView state={state} />}
           {place.view === "plugin" && <PluginPage key={place.id} plugin={shownPlugin} chat={pluginChat} />}
-          {place.view === "plugin-details" && <PluginDescription key={place.id} id={place.id} plugins={state.plugins} />}
+          {place.view === "plugin-details" && (
+            <PluginDescription key={place.id} id={place.id} plugins={state.plugins} />
+          )}
           {place.view === "plugin-draft" && <DraftReview key={place.id} id={place.id} state={state} />}
           {place.view === "new-agent" && <NewAgent state={state} />}
           {place.view === "general" && <GeneralSettings state={state} section={place.section} />}
-          {place.view === "details" && (agent ? <AgentDetails key={agent.id} agent={agent} state={state} section={place.section} item={place.item} /> : <Unavailable>This agent does not exist.</Unavailable>)}
-          {place.view === "thread" && !thread && <Unavailable left={menuButton}>This conversation is not available.</Unavailable>}
+          {place.view === "details" &&
+            (agent ? (
+              <AgentDetails key={agent.id} agent={agent} state={state} section={place.section} item={place.item} />
+            ) : (
+              <Unavailable>This agent does not exist.</Unavailable>
+            ))}
+          {place.view === "thread" && !thread && (
+            <Unavailable left={menuButton}>This conversation is not available.</Unavailable>
+          )}
           {place.view === "thread" && thread && (
             <ThreadView
-              {...conversation} agent={agent} thread={thread} inspecting={place.inspecting} chatId={chatIdOf(state, agent?.id)} targetMessage={place.messageId}
-              left={menuButton} right={panelButton}
+              {...conversation}
+              agent={agent}
+              thread={thread}
+              inspecting={place.inspecting}
+              chatId={chatIdOf(state, agent?.id)}
+              targetMessage={place.messageId}
+              left={menuButton}
+              right={panelButton}
             />
           )}
         </div>
         {agent && panelShown && (
           <Drawer side="right" label="Side panel" inline={hasPanelColumn} open onClose={() => setDrawer(null)}>
-            <SidePanel agent={agent} plugins={state.plugins} tab={isAlwaysShown(tab.name) || tab.agentId === agent.id ? tab.name : "threads"} onTab={(name) => setTab({ name, agentId: agent.id })} selectedThread={threadId} openForm={setForm} threads={state.threads.filter((each) => each.kind === "work" && each.agentId === agent.id)} />
+            <SidePanel
+              agent={agent}
+              plugins={state.plugins}
+              tab={isAlwaysShown(tab.name) || tab.agentId === agent.id ? tab.name : "threads"}
+              onTab={(name) => setTab({ name, agentId: agent.id })}
+              selectedThread={threadId}
+              openForm={setForm}
+              threads={state.threads.filter((each) => each.kind === "work" && each.agentId === agent.id)}
+            />
           </Drawer>
         )}
         {shownPlugin?.enabled && shownPlugin.page && pluginChat.chat && (
-          <Drawer side="right" label={`Chat about ${shownPlugin.name}`} inline={hasPanelColumn} open onClose={pluginChat.close}>
-            <PluginChat {...conversation} plugin={shownPlugin} agents={state.agents} thread={thread} page={pluginChat.page} chat={pluginChat.chat} onNew={pluginChat.startNew} onClose={pluginChat.close} />
+          <Drawer
+            side="right"
+            label={`Chat about ${shownPlugin.name}`}
+            inline={hasPanelColumn}
+            open
+            onClose={pluginChat.close}
+          >
+            <PluginChat
+              {...conversation}
+              plugin={shownPlugin}
+              agents={state.agents}
+              thread={thread}
+              page={pluginChat.page}
+              chat={pluginChat.chat}
+              onNew={pluginChat.startNew}
+              onClose={pluginChat.close}
+            />
           </Drawer>
         )}
-        <OpenForms form={form} agent={agent ?? state.agents.find(({ id }) => id === thread?.agentId)} state={state} onClose={() => setForm(undefined)} />
+        <OpenForms
+          form={form}
+          agent={agent ?? state.agents.find(({ id }) => id === thread?.agentId)}
+          state={state}
+          onClose={() => setForm(undefined)}
+        />
       </div>
       {helping && <Help onClose={() => setHelping(false)} />}
       {!connected && <ConnectionNotice />}

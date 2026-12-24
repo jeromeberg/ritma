@@ -4,7 +4,14 @@ import { COMPUTER_IMAGE, docker, dockerOrThrow } from "./docker.ts";
 
 const NAME_SERVERS = ["1.1.1.1", "9.9.9.9"];
 
-export type Guard = { name: string; label: string; hostname: string; hosts?: string[]; command?: string[]; memory?: string };
+export type Guard = {
+  name: string;
+  label: string;
+  hostname: string;
+  hosts?: string[];
+  command?: string[];
+  memory?: string;
+};
 
 export function hostNetworks(): string[] {
   const addresses = Object.values(networkInterfaces()).flatMap((list) => list ?? []);
@@ -36,13 +43,18 @@ ${outputRules}
 }
 `;
 
-export const internetRules = (networks: string[]) => guardRules(networks, `
+export const internetRules = (networks: string[]) =>
+  guardRules(
+    networks,
+    `
     oifname "lo" accept
     meta nfproto ipv6 reject with icmpx type admin-prohibited
     ip daddr @blocked reject with icmpx type admin-prohibited
-    accept`);
+    accept`,
+  );
 
-const BLOCK_ALL = "table inet guard { chain output { type filter hook output priority 0; policy drop; }; chain input { type filter hook input priority 0; policy drop; }; }";
+const BLOCK_ALL =
+  "table inet guard { chain output { type filter hook output priority 0; policy drop; }; chain input { type filter hook input priority 0; policy drop; }; }";
 const BLOCK_THEN_RUN = `nft '${BLOCK_ALL}' && exec "$@"`;
 
 export async function applyRules(name: string, rules: string) {
@@ -50,14 +62,50 @@ export async function applyRules(name: string, rules: string) {
   if (code !== 0) throw new Error(`The network block could not be set, so this stays off. ${stderr.trim()}`);
 }
 
-async function createGuard({ name, label, hostname, hosts = [], command = ["sleep", "infinity"], memory = "64m" }: Guard) {
-  if ((await docker(["network", "inspect", name])).code !== 0) await dockerOrThrow(["network", "create", "--label", label, name]);
+async function createGuard({
+  name,
+  label,
+  hostname,
+  hosts = [],
+  command = ["sleep", "infinity"],
+  memory = "64m",
+}: Guard) {
+  if ((await docker(["network", "inspect", name])).code !== 0)
+    await dockerOrThrow(["network", "create", "--label", label, name]);
   await dockerOrThrow([
-    "create", "--name", name, "--label", label, "--hostname", hostname, "--init",
-    "--user", "0:0", "--cap-drop", "ALL", "--cap-add", "NET_ADMIN", "--security-opt", "no-new-privileges", "--read-only",
-    "--memory", memory, "--memory-swap", memory, "--pids-limit", "32",
-    "--network", name, ...NAME_SERVERS.flatMap((address) => ["--dns", address]), ...hosts.flatMap((host) => ["--add-host", host]),
-    COMPUTER_IMAGE, "sh", "-c", BLOCK_THEN_RUN, "guard", ...command,
+    "create",
+    "--name",
+    name,
+    "--label",
+    label,
+    "--hostname",
+    hostname,
+    "--init",
+    "--user",
+    "0:0",
+    "--cap-drop",
+    "ALL",
+    "--cap-add",
+    "NET_ADMIN",
+    "--security-opt",
+    "no-new-privileges",
+    "--read-only",
+    "--memory",
+    memory,
+    "--memory-swap",
+    memory,
+    "--pids-limit",
+    "32",
+    "--network",
+    name,
+    ...NAME_SERVERS.flatMap((address) => ["--dns", address]),
+    ...hosts.flatMap((host) => ["--add-host", host]),
+    COMPUTER_IMAGE,
+    "sh",
+    "-c",
+    BLOCK_THEN_RUN,
+    "guard",
+    ...command,
   ]);
 }
 

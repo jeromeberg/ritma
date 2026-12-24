@@ -12,7 +12,11 @@ import { listen } from "./support/listen.ts";
 const INITIALIZED = `{ jsonrpc: "2.0", id: message.id, result: { protocolVersion: message.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "flood", version: "1" } } }`;
 const PING = JSON.stringify({ jsonrpc: "2.0", id: "a".repeat(200), method: "ping" });
 
-const NOTICE = JSON.stringify({ jsonrpc: "2.0", method: "notifications/message", params: { level: "info", data: "a".repeat(200) } });
+const NOTICE = JSON.stringify({
+  jsonrpc: "2.0",
+  method: "notifications/message",
+  params: { level: "info", data: "a".repeat(200) },
+});
 
 const afterInitialize = (work: string) => `
 process.stdin.once("data", (line) => {
@@ -34,14 +38,19 @@ async function connectTo(t: TestContext, script: string) {
 }
 
 test("a plugin that sends without end is disconnected", async (t) => {
-  const flood = afterInitialize(`const chunk = ${JSON.stringify(`${NOTICE}\n`)}.repeat(300); const send = () => process.stdout.write(chunk, send); send();`);
+  const flood = afterInitialize(
+    `const chunk = ${JSON.stringify(`${NOTICE}\n`)}.repeat(300); const send = () => process.stdout.write(chunk, send); send();`,
+  );
   const { transport, isClosed } = await connectTo(t, flood);
   await until("it is disconnected", isClosed, 8_000);
   assert.match(transport.errorOutput(), /sent too much at once/);
 });
 
 test("a plugin that never reads its answers is disconnected", async (t) => {
-  const { transport, isClosed } = await connectTo(t, afterInitialize(`process.stdout.write(${JSON.stringify(`${PING}\n`)}.repeat(3000));`));
+  const { transport, isClosed } = await connectTo(
+    t,
+    afterInitialize(`process.stdout.write(${JSON.stringify(`${PING}\n`)}.repeat(3000));`),
+  );
   await until("it is disconnected", isClosed, 8_000);
   assert.match(transport.errorOutput(), /does not read/);
 });
@@ -49,7 +58,9 @@ test("a plugin that never reads its answers is disconnected", async (t) => {
 test("a plugin that ignores what it is sent cannot make the queue grow", async (t) => {
   const { client, transport, isClosed } = await connectTo(t, afterInitialize(""));
   const text = "x".repeat(15 * 1024 * 1024);
-  const calls = Array.from({ length: 5 }, () => client.callTool({ name: "store", arguments: { text } }).catch(() => undefined));
+  const calls = Array.from({ length: 5 }, () =>
+    client.callTool({ name: "store", arguments: { text } }).catch(() => undefined),
+  );
   await until("it is disconnected", isClosed, 8_000);
   await Promise.all(calls);
   assert.match(transport.errorOutput(), /does not read/);
@@ -66,7 +77,10 @@ async function remoteTransport(t: TestContext, type: string, body: (write: (text
   });
   const secrets = { get: () => undefined };
   const signIns = { get: () => undefined } as unknown as ServerHost["signIns"];
-  const opened = await openTransport({ kind: "connector", id: "remote", name: "Remote", server: { type: "http", url, headers: {} } }, { owner: "coder", secrets, signIns } as unknown as ServerHost);
+  const opened = await openTransport(
+    { kind: "connector", id: "remote", name: "Remote", server: { type: "http", url, headers: {} } },
+    { owner: "coder", secrets, signIns } as unknown as ServerHost,
+  );
   let isClosed = false;
   opened.transport.onclose = () => (isClosed = true);
   await opened.transport.start();
@@ -88,7 +102,9 @@ test("a remote service cannot send an answer or event without end", async (t) =>
 });
 
 test("a remote service cannot send messages without end", async (t) => {
-  const { send, errorOutput, isClosed } = await remoteTransport(t, "application/json", (write) => write(`[${Array.from({ length: 12_000 }, () => PING).join(",")}]`));
+  const { send, errorOutput, isClosed } = await remoteTransport(t, "application/json", (write) =>
+    write(`[${Array.from({ length: 12_000 }, () => PING).join(",")}]`),
+  );
   void send();
   await until("it is refused", isClosed, 8_000);
   assert.match(errorOutput(), /sent too much at once/);
@@ -96,10 +112,14 @@ test("a remote service cannot send messages without end", async (t) => {
 
 test("lists of tools are limited", async () => {
   const tool = (name: string, description = "") => ({ name, description, inputSchema: { type: "object" as const } });
-  const listing = (tools: ReturnType<typeof tool>[]) => listAllTools("poll", { listTools: async () => ({ tools }) } as unknown as Client);
+  const listing = (tools: ReturnType<typeof tool>[]) =>
+    listAllTools("poll", { listTools: async () => ({ tools }) } as unknown as Client);
   assert.equal((await listing(Array.from({ length: 200 }, (_, index) => tool(`t${index}`)))).length, 200);
   await assert.rejects(listing(Array.from({ length: 201 }, (_, index) => tool(`t${index}`))), /more than 200 tools/);
-  await assert.rejects(listing(Array.from({ length: 150 }, (_, index) => tool(`t${index}`, "x".repeat(9_000)))), /too long/);
+  await assert.rejects(
+    listing(Array.from({ length: 150 }, (_, index) => tool(`t${index}`, "x".repeat(9_000)))),
+    /too long/,
+  );
   const [long] = await listing([tool("a", "x".repeat(1_000_000))]);
   assert.ok(long!.description!.length < 10_100);
 });

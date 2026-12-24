@@ -31,36 +31,68 @@ function orMissing(work: () => object) {
 }
 
 export function registerScreenTools(server: McpServer, library: Library, workbooks: Workbooks): void {
-  server.registerTool("screen_open", { inputSchema: { id }, annotations: { readOnlyHint: true }, _meta: ONLY_FOR_THE_SCREEN },
-    ({ id }) => answer(workbooks.opened(id)));
+  server.registerTool(
+    "screen_open",
+    { inputSchema: { id }, annotations: { readOnlyHint: true }, _meta: ONLY_FOR_THE_SCREEN },
+    ({ id }) => answer(workbooks.opened(id)),
+  );
 
-  server.registerTool("screen_pull", { inputSchema: { id, revision: z.string() }, annotations: { readOnlyHint: true }, _meta: ONLY_FOR_THE_SCREEN },
-    ({ id, revision }) => orMissing(() => workbooks.pull(id, revision)));
+  server.registerTool(
+    "screen_pull",
+    { inputSchema: { id, revision: z.string() }, annotations: { readOnlyHint: true }, _meta: ONLY_FOR_THE_SCREEN },
+    ({ id, revision }) => orMissing(() => workbooks.pull(id, revision)),
+  );
 
-  server.registerTool("screen_push", { inputSchema: { id, revision: z.string(), change: z.string(), changeId: z.string().min(8).max(64) }, _meta: ONLY_FOR_THE_SCREEN },
-    ({ id, revision, change, changeId }) => orMissing(() => workbooks.push(id, { revision, change: decodeFile(change), changeId })));
+  server.registerTool(
+    "screen_push",
+    {
+      inputSchema: { id, revision: z.string(), change: z.string(), changeId: z.string().min(8).max(64) },
+      _meta: ONLY_FOR_THE_SCREEN,
+    },
+    ({ id, revision, change, changeId }) =>
+      orMissing(() => workbooks.push(id, { revision, change: decodeFile(change), changeId })),
+  );
 
-  server.registerTool("screen_create", { inputSchema: { name: z.string(), ...region }, _meta: ONLY_FOR_THE_SCREEN }, ({ name, ...wanted }) => {
-    const { locale, timeZone } = supportedRegion(wanted);
-    return answer(workbooks.create(library.freeName(name), new UserModel("New", locale, timeZone, "en")));
-  });
+  server.registerTool(
+    "screen_create",
+    { inputSchema: { name: z.string(), ...region }, _meta: ONLY_FOR_THE_SCREEN },
+    ({ name, ...wanted }) => {
+      const { locale, timeZone } = supportedRegion(wanted);
+      return answer(workbooks.create(library.freeName(name), new UserModel("New", locale, timeZone, "en")));
+    },
+  );
 
-  server.registerTool("screen_rename", { inputSchema: { id, name: z.string() }, _meta: ONLY_FOR_THE_SCREEN },
-    ({ id, name }) => answer(workbooks.rename(id, name)));
+  server.registerTool(
+    "screen_rename",
+    { inputSchema: { id, name: z.string() }, _meta: ONLY_FOR_THE_SCREEN },
+    ({ id, name }) => answer(workbooks.rename(id, name)),
+  );
 
-  server.registerTool("screen_duplicate", { inputSchema: { id }, _meta: ONLY_FOR_THE_SCREEN },
-    ({ id }) => answer(workbooks.duplicate(id)));
+  server.registerTool("screen_duplicate", { inputSchema: { id }, _meta: ONLY_FOR_THE_SCREEN }, ({ id }) =>
+    answer(workbooks.duplicate(id)),
+  );
 
   server.registerTool("screen_delete", { inputSchema: { id }, _meta: ONLY_FOR_THE_SCREEN }, ({ id }) => {
     workbooks.remove(id);
     return answer({});
   });
 
-  server.registerTool("screen_import", { inputSchema: { name: z.string(), data: z.string(), ...region }, _meta: ONLY_FOR_THE_SCREEN },
-    ({ name, data, ...wanted }) => answer(importFile(library, workbooks, { name, data }, supportedRegion(wanted))));
+  server.registerTool(
+    "screen_import",
+    { inputSchema: { name: z.string(), data: z.string(), ...region }, _meta: ONLY_FOR_THE_SCREEN },
+    ({ name, data, ...wanted }) => answer(importFile(library, workbooks, { name, data }, supportedRegion(wanted))),
+  );
 
-  server.registerTool("screen_export", { inputSchema: { id, format: z.enum(["xlsx", "csv"]), worksheet: z.number().int().min(0).optional() }, annotations: { readOnlyHint: true }, _meta: ONLY_FOR_THE_SCREEN }, ({ id, format, worksheet }) => {
-    const { name, bytes } = exportFile(library, workbooks, id, format, worksheet ?? 0);
-    return answer({ name, data: Buffer.from(bytes).toString("base64") });
-  });
+  server.registerTool(
+    "screen_export",
+    {
+      inputSchema: { id, format: z.enum(["xlsx", "csv"]), worksheet: z.number().int().min(0).optional() },
+      annotations: { readOnlyHint: true },
+      _meta: ONLY_FOR_THE_SCREEN,
+    },
+    ({ id, format, worksheet }) => {
+      const { name, bytes } = exportFile(library, workbooks, id, format, worksheet ?? 0);
+      return answer({ name, data: Buffer.from(bytes).toString("base64") });
+    },
+  );
 }

@@ -1,7 +1,16 @@
 import type { AssistantMessage, ToolResultMessage } from "@earendil-works/pi-ai";
 import {
-  type AfterToolsDecision, defineExtension, defineSignal, defineTask, type EntryRecord, GenerationTask,
-  hook, hookTask, section, ToolResultEntry, ToolTask,
+  type AfterToolsDecision,
+  defineExtension,
+  defineSignal,
+  defineTask,
+  type EntryRecord,
+  GenerationTask,
+  hook,
+  hookTask,
+  section,
+  ToolResultEntry,
+  ToolTask,
 } from "@earendil-works/pi-durable";
 import { bool, obj } from "@earendil-works/pi-schema";
 import type { ToolRequest } from "../../shared/types.ts";
@@ -17,20 +26,31 @@ const StopRun = defineTask<null, { phase: "stop" }, AfterToolsDecision>({
   initial: () => ({ phase: "stop" }),
   phases: {
     stop: (_task, runtime, context) =>
-      runtime.commit(() => ({ status: "terminal", outcome: { status: "completed", result: { terminate: true } } }), context),
+      runtime.commit(
+        () => ({ status: "terminal", outcome: { status: "completed", result: { terminate: true } } }),
+        context,
+      ),
   },
-  abort: (_task, runtime, context) => runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context),
+  abort: (_task, runtime, context) =>
+    runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context),
 });
 
 function wasInterrupted(entry: EntryRecord | undefined): boolean {
-  return ToolResultEntry.is(entry) && entry.data.diagnostics.some(({ code }) => code === "interrupted" || code === "restart_limit");
+  return (
+    ToolResultEntry.is(entry) &&
+    entry.data.diagnostics.some(({ code }) => code === "interrupted" || code === "restart_limit")
+  );
 }
 
 function interruptedCalls(assistant: EntryRecord | undefined, results: (EntryRecord | undefined)[]): ToolRequest[] {
-  const interrupted = new Set(results.filter(wasInterrupted).map((entry) => (entry!.model![0] as ToolResultMessage).toolCallId));
+  const interrupted = new Set(
+    results.filter(wasInterrupted).map((entry) => (entry!.model![0] as ToolResultMessage).toolCallId),
+  );
   const content = (assistant?.model?.[0] as AssistantMessage | undefined)?.content ?? [];
   return content.flatMap((part) =>
-    part.type === "toolCall" && interrupted.has(part.id) ? [{ callId: part.id, name: part.name, arguments: part.arguments }] : [],
+    part.type === "toolCall" && interrupted.has(part.id)
+      ? [{ callId: part.id, name: part.name, arguments: part.arguments }]
+      : [],
   );
 }
 
@@ -47,7 +67,13 @@ export function createCoreExtension(host: RuntimeHost) {
       hook(ToolTask, {
         beforeTool: async (call, api, context) => {
           const answer = await api.readSignal(Approval, APPROVAL_KEY, context);
-          const pending = { callId: call.id, name: call.name, arguments: call.arguments, conversationId: api.conversationId, callTaskId: api.taskId };
+          const pending = {
+            callId: call.id,
+            name: call.name,
+            arguments: call.arguments,
+            conversationId: api.conversationId,
+            callTaskId: api.taskId,
+          };
           const verdict = host.authorize(pending, answer?.kind === "value" ? answer.value.allow : undefined);
           if (verdict.decision === "allow") return undefined;
           if (verdict.decision === "ask") return { sleep: { signals: [Approval.key(APPROVAL_KEY)] } };

@@ -1,5 +1,9 @@
 import type { OAuthClientProvider, OAuthDiscoveryState } from "@modelcontextprotocol/sdk/client/auth.js";
-import type { OAuthClientInformationMixed, OAuthClientMetadata, OAuthTokens } from "@modelcontextprotocol/sdk/shared/auth.js";
+import type {
+  OAuthClientInformationMixed,
+  OAuthClientMetadata,
+  OAuthTokens,
+} from "@modelcontextprotocol/sdk/shared/auth.js";
 import { APP_NAME } from "../../shared/app.ts";
 import type { ServerOwner, SignInStore } from "./signInStore.ts";
 
@@ -19,7 +23,8 @@ const needSignIn = (): never => {
 
 export function savedSignInProvider(store: SignInStore, owner: ServerOwner, url: string): OAuthClientProvider {
   const cannotRefresh = (): never => {
-    if (store.get(owner, url)?.tokens.refresh_token) throw new Error("The sign-in service could not renew the access. Try again later");
+    if (store.get(owner, url)?.tokens.refresh_token)
+      throw new Error("The sign-in service could not renew the access. Try again later");
     return needSignIn();
   };
   return {

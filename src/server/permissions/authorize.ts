@@ -8,7 +8,15 @@ const deny = (reason: string): Verdict => ({ decision: "deny", reason });
 
 function requestApproval(app: App, threadId: string, call: PendingCall, detail: string) {
   const { callId, callTaskId, name: tool, arguments: args } = call;
-  const created = app.store.approvals.insertOnce({ threadId, callTaskId, callId, tool, arguments: args, detail, createdAt: app.now() });
+  const created = app.store.approvals.insertOnce({
+    threadId,
+    callTaskId,
+    callId,
+    tool,
+    arguments: args,
+    detail,
+    createdAt: app.now(),
+  });
   if (!created) return;
   app.store.events.record(threadId, app.now(), "approval requested", { tool, callId });
   void startWaitingThreads(app);
@@ -21,7 +29,8 @@ export function authorize(app: App, call: PendingCall, answer: boolean | undefin
   if (!thread || !agent || !tool) return deny("This tool is not available");
 
   const decision = decide(agent, tool);
-  const record = (type: string) => app.store.events.record(thread.id, app.now(), type, { tool: call.name, callId: call.callId });
+  const record = (type: string) =>
+    app.store.events.record(thread.id, app.now(), type, { tool: call.name, callId: call.callId });
   if (answer !== undefined && app.store.approvals.settle(call.callTaskId, answer ? "allowed" : "denied", app.now())) {
     record(answer ? "approved by you" : "denied by you");
   }

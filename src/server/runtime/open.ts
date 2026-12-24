@@ -3,8 +3,20 @@ import { BACKGROUND_CONTEXT as context } from "@earendil-works/chord/context";
 import type { AssistantMessage, Provider } from "@earendil-works/pi-ai";
 import { getCurrentSystemPrompt, getCurrentTools } from "@earendil-works/pi-ai/utils/transcript";
 import {
-  type AgentChange, AssistantEntry, type Conversation, type ConversationId, createRegistry, defineExtension,
-  type EntryId, type EntryRecord, Harness, LiveDoc, ResetEntry, type TaskId, UsageDoc, type UserInput,
+  type AgentChange,
+  AssistantEntry,
+  type Conversation,
+  type ConversationId,
+  createRegistry,
+  defineExtension,
+  type EntryId,
+  type EntryRecord,
+  Harness,
+  LiveDoc,
+  ResetEntry,
+  type TaskId,
+  UsageDoc,
+  type UserInput,
 } from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import type { Secrets } from "../config/secrets.ts";
@@ -14,7 +26,16 @@ import { createImagePreparer, userImage } from "./images.ts";
 import { createProviderCatalog, splitReference } from "./providers.ts";
 import { createSignIn } from "./signIn.ts";
 import { toRegistration } from "./tools.ts";
-import type { AttachedContent, ConversationSetup, ConversationStatus, ModelUsage, Runtime, RuntimeHost, Submission, ToolDefinition } from "./types.ts";
+import type {
+  AttachedContent,
+  ConversationSetup,
+  ConversationStatus,
+  ModelUsage,
+  Runtime,
+  RuntimeHost,
+  Submission,
+  ToolDefinition,
+} from "./types.ts";
 
 const PAGE_SIZE = 50;
 const SETTINGS = {
@@ -42,21 +63,31 @@ function toAgentChange(setup: ConversationSetup): AgentChange {
 
 function toContent(text: string, attachments: AttachedContent[]): UserInput {
   if (attachments.length === 0) return text;
-  const parts = attachments.flatMap(({ note, image }) => [{ type: "text" as const, text: note }, ...(image ? [{ type: "image" as const, ...image }] : [])]);
+  const parts = attachments.flatMap(({ note, image }) => [
+    { type: "text" as const, text: note },
+    ...(image ? [{ type: "image" as const, ...image }] : []),
+  ]);
   return [{ type: "text", text }, ...parts];
 }
 
-async function submitTo(conversation: Conversation, { text, attachments = [], source, requestId, startsRun }: Submission) {
+async function submitTo(
+  conversation: Conversation,
+  { text, attachments = [], source, requestId, startsRun }: Submission,
+) {
   const identity = requestId === undefined ? {} : { requestId };
   if (!startsRun) {
     const model = [{ role: "user" as const, content: text, timestamp: Date.now() }];
     await conversation.submit({ type: "write", entry: { kind: REPORT_ENTRY, model }, ...identity }, context);
     return;
   }
-  const placement = source === "report"
-    ? { whenBusy: "followUp" as const, onAbort: "keep" as const, entry: { kind: REPORT_ENTRY } }
-    : { whenBusy: "steer" as const };
-  await conversation.submit({ type: "input", content: toContent(text, attachments), ...placement, ...identity }, context);
+  const placement =
+    source === "report"
+      ? { whenBusy: "followUp" as const, onAbort: "keep" as const, entry: { kind: REPORT_ENTRY } }
+      : { whenBusy: "steer" as const };
+  await conversation.submit(
+    { type: "input", content: toContent(text, attachments), ...placement, ...identity },
+    context,
+  );
 }
 
 async function newestEntries(conversation: Conversation) {
@@ -70,14 +101,23 @@ function lastAssistantText(items: readonly EntryRecord[]): string {
 
 export async function openRuntime(options: RuntimeOptions): Promise<Runtime> {
   const { stateDirectory, secrets, host } = options;
-  const catalog = createProviderCatalog(join(stateDirectory, "credentials.json"), secrets, options.extraProviders ?? []);
+  const catalog = createProviderCatalog(
+    join(stateDirectory, "credentials.json"),
+    secrets,
+    options.extraProviders ?? [],
+  );
   const prepareImage = await createImagePreparer(catalog);
   const registry = createRegistry();
   registry.install(createCoreExtension(host));
   const toolsets = new Map<string, Map<string, ToolDefinition>>();
   const harness = await Harness.open(
     await openNodeSqliteStorage(join(stateDirectory, "pi.sqlite")),
-    { models: catalog.models, registry, settings: SETTINGS, onReport: (report) => host.reportError(`${report.kind}: ${String(report.error)}`) },
+    {
+      models: catalog.models,
+      registry,
+      settings: SETTINGS,
+      onReport: (report) => host.reportError(`${report.kind}: ${String(report.error)}`),
+    },
     context,
   );
 
@@ -91,14 +131,21 @@ export async function openRuntime(options: RuntimeOptions): Promise<Runtime> {
     const live = await harness.snapshot(LiveDoc, id as ConversationId, context);
     const entries = await newestEntries(await conversationOf(id));
     const wasCleared = entries[0] !== undefined && ResetEntry.is(entries[0]);
-    const failure = live?.runFailure && !wasCleared ? { reason: live.runFailure.reason, detail: live.runFailure.detail ?? "" } : null;
+    const failure =
+      live?.runFailure && !wasCleared ? { reason: live.runFailure.reason, detail: live.runFailure.detail ?? "" } : null;
     return { busy: live?.run !== undefined, failure, lastText: lastAssistantText(entries) };
   };
 
   const usage = async (id: number): Promise<ModelUsage[]> => {
     const totals = await harness.snapshot(UsageDoc, id as ConversationId, context);
     return Object.entries(totals?.models ?? {}).map(([model, { input, output, cacheRead, cacheWrite, cost }]) => ({
-      model, input, output, cacheRead, cacheWrite, dollars: cost.total, priceKnown: catalog.isPriceKnown(model),
+      model,
+      input,
+      output,
+      cacheRead,
+      cacheWrite,
+      dollars: cost.total,
+      priceKnown: catalog.isPriceKnown(model),
     }));
   };
 
@@ -124,7 +171,10 @@ export async function openRuntime(options: RuntimeOptions): Promise<Runtime> {
     },
     toolIn: (toolset, name) => toolsets.get(toolset)?.get(name),
     async createConversation(setup) {
-      const conversation = await harness.createConversation({ ownership: { kind: "ownerless" }, agent: toAgentChange(setup) }, context);
+      const conversation = await harness.createConversation(
+        { ownership: { kind: "ownerless" }, agent: toAgentChange(setup) },
+        context,
+      );
       return conversation.id;
     },
     configureConversation: async (id, setup) => (await conversationOf(id)).configure(toAgentChange(setup), context),
@@ -149,7 +199,11 @@ export async function openRuntime(options: RuntimeOptions): Promise<Runtime> {
     },
     async inspect(id) {
       const { messages } = await (await conversationOf(id)).context(context);
-      const tools = getCurrentTools(messages).map(({ name, description, parameters }) => ({ name, description, parameters }));
+      const tools = getCurrentTools(messages).map(({ name, description, parameters }) => ({
+        name,
+        description,
+        parameters,
+      }));
       return { systemPrompt: getCurrentSystemPrompt(messages), tools };
     },
     async watch(id, listener) {
@@ -158,7 +212,11 @@ export async function openRuntime(options: RuntimeOptions): Promise<Runtime> {
       const publish = (view: typeof watch.value) => {
         const added = view.entries.filter((entry) => entry.id > newest);
         newest = view.entries.at(-1)?.id ?? newest;
-        listener({ messages: added.flatMap(toMessage), hasEarlier: view.before !== undefined, live: toLiveState(view) });
+        listener({
+          messages: added.flatMap(toMessage),
+          hasEarlier: view.before !== undefined,
+          live: toLiveState(view),
+        });
       };
       publish(watch.value);
       watch.start(async (call) => {

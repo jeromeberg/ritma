@@ -4,7 +4,16 @@ import type { Readable } from "node:stream";
 import { APP_NAME } from "../../shared/app.ts";
 import { type Computers, openComputers } from "./computers.ts";
 import { type McpServerContainers, openMcpServerContainers } from "./mcpServers.ts";
-import { AGENT_IMAGE, BROWSER_IMAGE, docker, type DockerResult, dockerOrThrow, dockerStream, imageProblem, isRunning } from "./docker.ts";
+import {
+  AGENT_IMAGE,
+  BROWSER_IMAGE,
+  docker,
+  type DockerResult,
+  dockerOrThrow,
+  dockerStream,
+  imageProblem,
+  isRunning,
+} from "./docker.ts";
 import { type ContainerLimits, confinementFlags, instanceLabel } from "./flags.ts";
 
 export type AgentSandbox = { agentId: string; network: boolean; computer: boolean; limits: ContainerLimits };
@@ -31,10 +40,19 @@ export type Containers = {
   close(): Promise<void>;
 };
 
-type Service = { name: string; image: string; network: string; limits: ContainerLimits; mount: string; options?: string[]; command: string[] };
+type Service = {
+  name: string;
+  image: string;
+  network: string;
+  limits: ContainerLimits;
+  mount: string;
+  options?: string[];
+  command: string[];
+};
 
 const START_BROWSER = "rm -rf /profile/chromium/Singleton* /profile/.agent-browser/default.*; exec sleep infinity";
-const RUN_IN_DIRECTORY = 'echo $$ > "/tmp/run-$1"; mkdir -p "$2" && cd "$2" || exit 1; limit=$3; shift 3; exec timeout -k 5 "$limit" "$@"';
+const RUN_IN_DIRECTORY =
+  'echo $$ > "/tmp/run-$1"; mkdir -p "$2" && cd "$2" || exit 1; limit=$3; shift 3; exec timeout -k 5 "$limit" "$@"';
 const ENTER_AS_USER = 'umask 022; mkdir -p "$1" && cd "$1" || exit 1; shift; exec "$@"';
 const RUN_ON_COMPUTER = `echo $$ > "/tmp/run-$1"; directory=$2; limit=$3; shift 3; exec timeout -k 5 "$limit" setpriv --reuid 1000 --regid 1000 --init-groups sh -c '${ENTER_AS_USER}' enter "$directory" "$@"`;
 const KILL_RUN = 'kill -TERM -- "-$(cat "/tmp/run-$1")"; sleep 2; kill -KILL -- "-$(cat "/tmp/run-$1")"';
@@ -71,7 +89,16 @@ export function openContainers(dataDirectory: string, reportError: (message: str
     await cleaned;
     await docker(["rm", "--force", name]);
     await dockerOrThrow([
-      "run", "--detach", "--name", name, ...confinementFlags(instance, limits, network), "--volume", `${name}:${mount}`, ...options, image, ...command,
+      "run",
+      "--detach",
+      "--name",
+      name,
+      ...confinementFlags(instance, limits, network),
+      "--volume",
+      `${name}:${mount}`,
+      ...options,
+      image,
+      ...command,
     ]);
     return name;
   };
@@ -82,7 +109,10 @@ export function openContainers(dataDirectory: string, reportError: (message: str
 
   const startContainer = async ({ agentId, network, limits }: AgentSandbox) =>
     startService({
-      name: nameOf(agentId), image: AGENT_IMAGE, limits, mount: "/workspace",
+      name: nameOf(agentId),
+      image: AGENT_IMAGE,
+      limits,
+      mount: "/workspace",
       network: network ? await ensureNetwork(agentId) : "none",
       options: ["--env", "HOME=/workspace/.home"],
       command: ["sleep", "infinity"],
@@ -92,7 +122,10 @@ export function openContainers(dataDirectory: string, reportError: (message: str
     const problem = await imageProblem(BROWSER_IMAGE);
     if (problem) throw new Error(problem);
     return startService({
-      name: browserOf(agentId), image: BROWSER_IMAGE, limits, mount: "/profile",
+      name: browserOf(agentId),
+      image: BROWSER_IMAGE,
+      limits,
+      mount: "/profile",
       network: await ensureNetwork(`${agentId}_browser`),
       options: ["--shm-size", "512m"],
       command: ["sh", "-c", START_BROWSER],
@@ -122,8 +155,20 @@ export function openContainers(dataDirectory: string, reportError: (message: str
     const user = sandbox.computer ? ["--user", "0:0"] : [];
     const kill = () => void docker(["exec", ...user, container, "bash", "-c", KILL_RUN, "kill", runId]);
     signal?.addEventListener("abort", kill, { once: true });
-    const wrapped = ["sh", "-c", sandbox.computer ? RUN_ON_COMPUTER : RUN_IN_DIRECTORY, "run", runId, directory, String(timeoutSeconds), ...argv];
-    return { args: ["exec", "--interactive", ...user, container, ...wrapped], finished: () => signal?.removeEventListener("abort", kill) };
+    const wrapped = [
+      "sh",
+      "-c",
+      sandbox.computer ? RUN_ON_COMPUTER : RUN_IN_DIRECTORY,
+      "run",
+      runId,
+      directory,
+      String(timeoutSeconds),
+      ...argv,
+    ];
+    return {
+      args: ["exec", "--interactive", ...user, container, ...wrapped],
+      finished: () => signal?.removeEventListener("abort", kill),
+    };
   };
 
   return {
@@ -141,7 +186,11 @@ export function openContainers(dataDirectory: string, reportError: (message: str
     start: containerFor,
     async run(sandbox, command) {
       const { args, finished } = await prepare(sandbox, command);
-      return docker(args, { input: command.input, onOutput: command.onOutput, timeoutSeconds: command.timeoutSeconds }).finally(finished);
+      return docker(args, {
+        input: command.input,
+        onOutput: command.onOutput,
+        timeoutSeconds: command.timeoutSeconds,
+      }).finally(finished);
     },
     async open(sandbox, command) {
       const { args, finished } = await prepare(sandbox, command);

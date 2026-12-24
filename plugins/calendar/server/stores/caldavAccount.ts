@@ -13,16 +13,22 @@ const FORBIDDEN = 403;
 
 export function checkServer({ kind, server }: Account): void {
   const url = URL.canParse(server) ? new URL(server) : undefined;
-  if (kind === "caldav" && url?.protocol !== "https:" && url?.hostname !== "localhost") throw new Error("Enter the address of the CalDAV server. It begins with https://");
+  if (kind === "caldav" && url?.protocol !== "https:" && url?.hostname !== "localhost")
+    throw new Error("Enter the address of the CalDAV server. It begins with https://");
 }
 
 function isOwnServer({ kind, server }: Account, target: URL): boolean {
   const home = new URL(server);
-  return kind === "icloud" ? target.protocol === "https:" && `.${target.hostname}`.endsWith(ICLOUD_HOSTS) : target.origin === home.origin;
+  return kind === "icloud"
+    ? target.protocol === "https:" && `.${target.hostname}`.endsWith(ICLOUD_HOSTS)
+    : target.origin === home.origin;
 }
 
 function refusal({ kind, server, user }: Account): Error {
-  const advice = kind === "icloud" ? "Use an app-specific password, not your normal password." : "Check the user name and the password.";
+  const advice =
+    kind === "icloud"
+      ? "Use an app-specific password, not your normal password."
+      : "Check the user name and the password.";
   return new Error(`${new URL(server).hostname} refused the sign-in for ${user}. ${advice}`);
 }
 
@@ -33,7 +39,10 @@ export function openConnection(account: Account) {
 
   const send: typeof fetch = async (input, init) => {
     const target = new URL(input instanceof Request ? input.url : input);
-    if (!isOwnServer(account, target)) throw new Error(`${new URL(server).hostname} sent this plugin to another server (${target.hostname}). It was stopped to protect your password.`);
+    if (!isOwnServer(account, target))
+      throw new Error(
+        `${new URL(server).hostname} sent this plugin to another server (${target.hostname}). It was stopped to protect your password.`,
+      );
     const response = await fetch(target, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) }).catch(() => {
       throw new Error(`${target.hostname} cannot be reached.`);
     });
@@ -47,7 +56,11 @@ export function openConnection(account: Account) {
   };
   const options = { headers, fetch: send };
   const signIn = (): Promise<DAVAccount> => {
-    signingIn ??= createAccount({ account: { accountType: "caldav", serverUrl: server, credentials: { username: user, password } }, headers, fetch: sendToSignIn }).catch((error) => {
+    signingIn ??= createAccount({
+      account: { accountType: "caldav", serverUrl: server, credentials: { username: user, password } },
+      headers,
+      fetch: sendToSignIn,
+    }).catch((error) => {
       signingIn = undefined;
       throw error;
     });
@@ -63,6 +76,7 @@ export function openConnection(account: Account) {
 }
 
 const describe = ({ url, displayName, calendarColor }: DAVCalendar): RemoteCalendar => ({
-  url, name: typeof displayName === "string" && displayName ? displayName : "Calendar",
+  url,
+  name: typeof displayName === "string" && displayName ? displayName : "Calendar",
   ...(/^#[0-9a-f]{6}/i.test(calendarColor ?? "") ? { color: calendarColor!.slice(0, 7).toLowerCase() } : {}),
 });

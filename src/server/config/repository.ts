@@ -10,8 +10,19 @@ const HISTORY_LENGTH = 200;
 const run = promisify(execFile);
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 const SETTINGS = [
-  "--literal-pathspecs", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", "-c", "core.quotepath=off",
-  "-c", "core.excludesFile=/dev/null", "-c", "core.attributesFile=/dev/null", "-c", "core.autocrlf=false",
+  "--literal-pathspecs",
+  "-c",
+  "commit.gpgsign=false",
+  "-c",
+  "core.hooksPath=/dev/null",
+  "-c",
+  "core.quotepath=off",
+  "-c",
+  "core.excludesFile=/dev/null",
+  "-c",
+  "core.attributesFile=/dev/null",
+  "-c",
+  "core.autocrlf=false",
 ];
 
 export type FileVersions = { before: string | undefined; after: string | undefined };
@@ -36,23 +47,51 @@ function identity(author: string): string[] {
 }
 
 async function listHistory(directory: string, path: string): Promise<ConfigChange[]> {
-  const log = await git(directory, ["log", `--max-count=${HISTORY_LENGTH}`, "--format=%H%x1f%an%x1f%at%x1f%s", "--", path]);
-  return log.split("\n").filter(Boolean).map((line) => {
-    const [commit = "", author = "", seconds = "", message = ""] = line.split("\x1f");
-    return { commit, author, at: Number(seconds) * 1000, message };
-  });
+  const log = await git(directory, [
+    "log",
+    `--max-count=${HISTORY_LENGTH}`,
+    "--format=%H%x1f%an%x1f%at%x1f%s",
+    "--",
+    path,
+  ]);
+  return log
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => {
+      const [commit = "", author = "", seconds = "", message = ""] = line.split("\x1f");
+      return { commit, author, at: Number(seconds) * 1000, message };
+    });
 }
 
 async function listVersions(directory: string, commit: string, path: string): Promise<Map<string, FileVersions>> {
   const show = (reference: string) => git(directory, ["show", reference]).catch(() => undefined);
-  const names = await git(directory, ["diff-tree", "--root", "-r", "--no-commit-id", "--name-only", "-z", commit, "--", path]);
-  const entries = names.split("\0").filter(Boolean).map(async (name) => [name, { before: await show(`${commit}^:${name}`), after: await show(`${commit}:${name}`) }] as const);
+  const names = await git(directory, [
+    "diff-tree",
+    "--root",
+    "-r",
+    "--no-commit-id",
+    "--name-only",
+    "-z",
+    commit,
+    "--",
+    path,
+  ]);
+  const entries = names
+    .split("\0")
+    .filter(Boolean)
+    .map(
+      async (name) =>
+        [name, { before: await show(`${commit}^:${name}`), after: await show(`${commit}:${name}`) }] as const,
+    );
   return new Map(await Promise.all(entries));
 }
 
 async function listChangedPaths(directory: string): Promise<string[]> {
   const status = await git(directory, ["status", "--porcelain", "-z", "--untracked-files=all", "--no-renames"]);
-  return status.split("\0").filter(Boolean).map((line) => line.slice(3));
+  return status
+    .split("\0")
+    .filter(Boolean)
+    .map((line) => line.slice(3));
 }
 
 async function commitPaths(directory: string, paths: string[], author: string, message: string): Promise<boolean> {
@@ -67,23 +106,33 @@ async function commitPaths(directory: string, paths: string[], author: string, m
 function committedSource(directory: string): FileSource {
   return {
     read: (path) => git(directory, ["show", `HEAD:${path}`]).catch(() => undefined),
-    list: async (path) => (await git(directory, ["ls-tree", "-z", "--name-only", "HEAD", `${path}/`]).catch(() => "")).split("\0").filter(Boolean),
+    list: async (path) =>
+      (await git(directory, ["ls-tree", "-z", "--name-only", "HEAD", `${path}/`]).catch(() => ""))
+        .split("\0")
+        .filter(Boolean),
   };
 }
 
 async function listCommitted(directory: string, folder: string): Promise<FolderEntry[]> {
   const listing = await git(directory, ["ls-tree", "-r", "-l", "-z", "HEAD", `${folder}/`]);
-  return listing.split("\0").filter(Boolean).map((line) => {
-    const [, mode = "", stamp = "", size, path = ""] = /^(\d+) \w+ (\w+) +(\d+|-)\t([^]*)$/.exec(line) ?? [];
-    return { path: path.slice(folder.length + 1), size: Number(size), stamp, isFile: mode.startsWith("100") };
-  });
+  return listing
+    .split("\0")
+    .filter(Boolean)
+    .map((line) => {
+      const [, mode = "", stamp = "", size, path = ""] = /^(\d+) \w+ (\w+) +(\d+|-)\t([^]*)$/.exec(line) ?? [];
+      return { path: path.slice(folder.length + 1), size: Number(size), stamp, isFile: mode.startsWith("100") };
+    });
 }
 
 function committedFolder(directory: string, folder: string): PluginFolder {
   return {
     list: () => listCommitted(directory, folder),
     async read(path) {
-      const { stdout } = await run("git", [...SETTINGS, "cat-file", "blob", `HEAD:${folder}/${path}`], { cwd: directory, encoding: "buffer", maxBuffer: MAX_OUTPUT_BYTES });
+      const { stdout } = await run("git", [...SETTINGS, "cat-file", "blob", `HEAD:${folder}/${path}`], {
+        cwd: directory,
+        encoding: "buffer",
+        maxBuffer: MAX_OUTPUT_BYTES,
+      });
       return stdout;
     },
   };
@@ -97,7 +146,8 @@ export async function openConfigRepository(directory: string): Promise<ConfigRep
     committedFolder: (path) => committedFolder(directory, path),
     changedPaths: () => listChangedPaths(directory),
     history: (path) => listHistory(directory, path),
-    difference: (commit, path) => git(directory, ["show", "--format=", "--no-color", "--no-ext-diff", commit, "--", path]),
+    difference: (commit, path) =>
+      git(directory, ["show", "--format=", "--no-color", "--no-ext-diff", commit, "--", path]),
     versions: (commit, path) => listVersions(directory, commit, path),
   };
 }

@@ -13,7 +13,10 @@ const RENEW_IDLE_MS = 5 * 60_000;
 type Listeners = { onReceived: (assignees: (string | null)[]) => void };
 export type Watcher = { problem(): string | null; stop(): void };
 
-const isOwn = ({ address }: Account) => ({ from }: Listed) => from.some((person) => person.address.toLowerCase() === address.toLowerCase());
+const isOwn =
+  ({ address }: Account) =>
+  ({ from }: Listed) =>
+    from.some((person) => person.address.toLowerCase() === address.toLowerCase());
 
 export function watchInbox(account: Account, tasks: Tasks, { onReceived }: Listeners): Watcher {
   const stopping = new AbortController();
@@ -28,7 +31,9 @@ export function watchInbox(account: Account, tasks: Tasks, { onReceived }: Liste
       tasks.receive(account, [], { uidValidity, lastUid: client.mailbox.uidNext - 1 });
       return;
     }
-    const uids = ((await client.search({ uid: `${known.lastUid + 1}:*` }, { uid: true })) || []).filter((uid) => uid > known.lastUid);
+    const uids = ((await client.search({ uid: `${known.lastUid + 1}:*` }, { uid: true })) || []).filter(
+      (uid) => uid > known.lastUid,
+    );
     if (uids.length === 0) return;
     const messages = await entriesOf(client, { account: account.id, uidValidity, folder: INBOX }, uids);
     const isFromThisMailbox = isOwn(account);

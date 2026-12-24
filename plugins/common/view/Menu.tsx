@@ -42,13 +42,32 @@ export function Menu({ label, actions }: { label: string; actions: MenuAction[] 
 
   return (
     <div className="menu" ref={root} onKeyDown={isOpen ? moveFocus : undefined}>
-      <button ref={trigger} type="button" className="quiet square" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
+      <button
+        ref={trigger}
+        type="button"
+        className="quiet square"
+        aria-label={label}
+        title={label}
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen(!isOpen)}
+      >
         <Icon drawing={MORE} />
       </button>
       {isOpen && (
         <div role="menu" aria-label={label} className="menu-items">
           {actions.map(({ label, isDangerous, run }) => (
-            <button key={label} type="button" role="menuitem" tabIndex={-1} className={isDangerous ? "dangerous" : ""} onClick={() => { close(); run(); }}>
+            <button
+              key={label}
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              className={isDangerous ? "dangerous" : ""}
+              onClick={() => {
+                close();
+                run();
+              }}
+            >
               {label}
             </button>
           ))}

@@ -21,7 +21,12 @@ export function Help({ onClose }: { onClose: () => void }) {
     <Dialog title="Keyboard shortcuts" onClose={onClose}>
       <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2">
         {KEYS.map(([key, meaning]) => (
-          <div key={key} className="contents"><dt><kbd className="rounded-md border border-line bg-sunken px-1.5 py-0.5">{key}</kbd></dt><dd>{meaning}</dd></div>
+          <div key={key} className="contents">
+            <dt>
+              <kbd className="rounded-md border border-line bg-sunken px-1.5 py-0.5">{key}</kbd>
+            </dt>
+            <dd>{meaning}</dd>
+          </div>
         ))}
       </dl>
     </Dialog>

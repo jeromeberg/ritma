@@ -16,20 +16,37 @@ export function ServerTools({ choice: { kind, id, name: serverName }, tools, per
   const all = `mcp__${id}__*`;
   return (
     <details className="group">
-      <summary className="font-medium text-tone">{tools.length === 1 ? "1 tool" : `${tools.length} tools`}<span className="font-normal text-muted"> and what each may do</span></summary>
+      <summary className="font-medium text-tone">
+        {tools.length === 1 ? "1 tool" : `${tools.length} tools`}
+        <span className="font-normal text-muted"> and what each may do</span>
+      </summary>
       <ul className="mt-2 divide-y divide-line">
         <li className="flex items-center justify-between gap-3 py-2">
           <span className="font-medium">All tools of {serverName}</span>
-          <PermissionChoice label={`Permission for all tools of ${serverName}`} fallback="Default" value={permissions[all]} disabled={disabled} onChange={(value) => onChange(all, value)} />
+          <PermissionChoice
+            label={`Permission for all tools of ${serverName}`}
+            fallback="Default"
+            value={permissions[all]}
+            disabled={disabled}
+            onChange={(value) => onChange(all, value)}
+          />
         </li>
         {tools.map(({ name, title, description, readOnly }) => (
           <li key={name} className="flex items-start justify-between gap-3 py-2">
             <div className="min-w-0 flex-1">
               <p className="font-medium wrap-anywhere">{title || name}</p>
-              <p className="line-clamp-2 text-muted" title={description}>{description}</p>
+              <p className="line-clamp-2 text-muted" title={description}>
+                {description}
+              </p>
               {readOnly && <p className="text-xs text-muted">The {kind} says it only reads.</p>}
             </div>
-            <PermissionChoice label={`Permission for ${title || name}`} fallback="Same as above" value={permissions[name]} disabled={disabled} onChange={(value) => onChange(name, value)} />
+            <PermissionChoice
+              label={`Permission for ${title || name}`}
+              fallback="Same as above"
+              value={permissions[name]}
+              disabled={disabled}
+              onChange={(value) => onChange(name, value)}
+            />
           </li>
         ))}
       </ul>

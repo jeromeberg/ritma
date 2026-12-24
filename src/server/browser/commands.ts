@@ -29,7 +29,9 @@ export function createBrowserCommands(container: string) {
     const { code, stdout } = await docker(command);
     if (code === 124) throw new Error("The browser did not answer in time");
     const line = stdout.trim().split("\n").at(-1) ?? "";
-    const reply = (line.startsWith("{") ? JSON.parse(line) : { success: false, data: null, error: "The browser gave no answer" }) as Reply;
+    const reply = (
+      line.startsWith("{") ? JSON.parse(line) : { success: false, data: null, error: "The browser gave no answer" }
+    ) as Reply;
     if (!reply.success) throw new Error(reply.error ?? "The browser refused the command");
     return reply.data ?? {};
   };
@@ -37,7 +39,11 @@ export function createBrowserCommands(container: string) {
   return {
     run: (name: string, ...values: string[]) => execute([name, "--json", ...values]),
     async view(interactiveOnly: boolean): Promise<PageView> {
-      const { origin, refs, snapshot } = await execute(["snapshot", "--json", ...(interactiveOnly ? ["--interactive"] : [])]);
+      const { origin, refs, snapshot } = await execute([
+        "snapshot",
+        "--json",
+        ...(interactiveOnly ? ["--interactive"] : []),
+      ]);
       const { url } = await execute(["get", "url", "--json"]);
       return { url: String(url ?? origin), elements: refs as Record<string, PageElement>, text: String(snapshot) };
     },

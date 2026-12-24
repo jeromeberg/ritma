@@ -15,8 +15,11 @@ export const FILES = Object.keys(PLACEHOLDERS) as FileName[];
 export function FileSection({ agentId, file }: { agentId: string; file: FileName }) {
   return (
     <FileEditor
-      label={file} isProse={file.endsWith(".md")} placeholder={PLACEHOLDERS[file]}
-      load={async () => (await api.files(agentId))[file]} save={(base, text) => api.saveFile(agentId, file, base, text)}
+      label={file}
+      isProse={file.endsWith(".md")}
+      placeholder={PLACEHOLDERS[file]}
+      load={async () => (await api.files(agentId))[file]}
+      save={(base, text) => api.saveFile(agentId, file, base, text)}
     />
   );
 }

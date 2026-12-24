@@ -18,14 +18,24 @@ lines.on("line", (line) => {
   if (method === "tools/call") reply(id, { content: [{ type: "text", text: "length " + process.env.TOKEN.length }] });
 });`;
 
-const shell = (app: App, agentId: string, command: string, extra = {}) => callTool(app, agentId, "shell", { command, ...extra });
+const shell = (app: App, agentId: string, command: string, extra = {}) =>
+  callTool(app, agentId, "shell", { command, ...extra });
 
 async function openIsolationApp(t: TestContext) {
-  const vault = { server: { type: "local", command: "node", args: ["-e", PLUGIN_SCRIPT], env: { TOKEN: "CONNECTOR_VAULT__TOKEN" } } };
+  const vault = {
+    server: { type: "local", command: "node", args: ["-e", PLUGIN_SCRIPT], env: { TOKEN: "CONNECTOR_VAULT__TOKEN" } },
+  };
   const directory = createDataDirectory(t, {
-    config: { providers: { anthropic: { api_key_env: "ANTHROPIC_API_KEY" } }, limits: { container: { memory: "256m", processes: 64, cpus: 1 } } },
+    config: {
+      providers: { anthropic: { api_key_env: "ANTHROPIC_API_KEY" } },
+      limits: { container: { memory: "256m", processes: 64, cpus: 1 } },
+    },
     secrets: { ANTHROPIC_API_KEY: PROVIDER_KEY, CONNECTOR_VAULT__TOKEN: PLUGIN_SECRET },
-    agents: { online: { tools: ["shell"], network: true }, alice: { tools: ["shell", "files"], connectors: ["vault"] }, bob: { tools: ["shell", "files"] } },
+    agents: {
+      online: { tools: ["shell"], network: true },
+      alice: { tools: ["shell", "files"], connectors: ["vault"] },
+      bob: { tools: ["shell", "files"] },
+    },
     connectors: { vault },
   });
   const previousKey = process.env.ANTHROPIC_API_KEY;
@@ -38,9 +48,14 @@ async function openIsolationApp(t: TestContext) {
   t.after(async () => {
     const { instance } = app.containers;
     await close();
-    const remaining = (...list: string[]) => execFileSync("docker", [...list, "--quiet", "--filter", `label=app.instance=${instance}`], { encoding: "utf8" });
+    const remaining = (...list: string[]) =>
+      execFileSync("docker", [...list, "--quiet", "--filter", `label=app.instance=${instance}`], { encoding: "utf8" });
     assert.equal(remaining("ps", "--all") + remaining("network", "ls"), "");
-    execFileSync("docker", ["volume", "rm", `ritma-${instance}-alice`, `ritma-${instance}-bob`, `ritma-${instance}-online`], { stdio: "ignore" });
+    execFileSync(
+      "docker",
+      ["volume", "rm", `ritma-${instance}-alice`, `ritma-${instance}-bob`, `ritma-${instance}-online`],
+      { stdio: "ignore" },
+    );
   });
   return { app, directory };
 }
@@ -52,18 +67,29 @@ test("agents are confined to their own container", async (t) => {
     await callTool(app, "alice", "write_file", { path: "secret.txt", content: "alice only" });
     assert.equal((await callTool(app, "alice", "read_file", { path: "secret.txt" })).text, "alice only");
     await assert.rejects(callTool(app, "bob", "read_file", { path: "/workspace/chat/secret.txt" }), /No such file/);
-    assert.equal((await shell(app, "bob", "grep -rl 'alice only' /workspace /tmp /home /var 2>/dev/null || echo nothing")).text.trim(), "nothing");
+    assert.equal(
+      (
+        await shell(app, "bob", "grep -rl 'alice only' /workspace /tmp /home /var 2>/dev/null || echo nothing")
+      ).text.trim(),
+      "nothing",
+    );
   });
 
   await t.test("no provider key, plugin credential, data directory or Docker socket is visible", async () => {
-    const probe = "env; cat /proc/*/environ 2>/dev/null | tr '\\0' '\\n'; cat /proc/*/cmdline 2>/dev/null | tr '\\0' ' '; mount; ls -la /var/run /run";
+    const probe =
+      "env; cat /proc/*/environ 2>/dev/null | tr '\\0' '\\n'; cat /proc/*/cmdline 2>/dev/null | tr '\\0' ' '; mount; ls -la /var/run /run";
     const { text } = await shell(app, "alice", probe);
     assert.match(text, /HOME=/);
-    for (const hidden of [PROVIDER_KEY, PLUGIN_SECRET, directory, "docker.sock"]) assert.ok(!text.includes(hidden), hidden);
+    for (const hidden of [PROVIDER_KEY, PLUGIN_SECRET, directory, "docker.sock"])
+      assert.ok(!text.includes(hidden), hidden);
   });
 
   await t.test("it runs as a normal user, without capabilities, a writable system or a network", async () => {
-    const { text } = await shell(app, "alice", "id -u; grep CapEff /proc/self/status; touch /etc/x 2>&1; ls /sys/class/net; curl -s -m 3 http://1.1.1.1 || echo offline");
+    const { text } = await shell(
+      app,
+      "alice",
+      "id -u; grep CapEff /proc/self/status; touch /etc/x 2>&1; ls /sys/class/net; curl -s -m 3 http://1.1.1.1 || echo offline",
+    );
     assert.match(text, /^1000\n/);
     assert.match(text, /CapEff:\s+0000000000000000/);
     assert.match(text, /Read-only file system/);
@@ -82,7 +108,10 @@ test("agents are confined to their own container", async (t) => {
     const controller = new AbortController();
     setTimeout(() => controller.abort(), 500);
     await callTool(app, "alice", "shell", { command: "sleep 302 & sleep 303" }, controller.signal);
-    assert.equal((await shell(app, "alice", "pgrep -af 'sleep 30[0-9]' | grep -v pgrep | grep -v bash || echo none")).text.trim(), "none");
+    assert.equal(
+      (await shell(app, "alice", "pgrep -af 'sleep 30[0-9]' | grep -v pgrep | grep -v bash || echo none")).text.trim(),
+      "none",
+    );
   });
 
   await t.test("a container with network uses its agent's own network", async () => {
@@ -95,6 +124,9 @@ test("agents are confined to their own container", async (t) => {
     await callTool(app, "alice", "write_file", { path: "notes/a.txt", content: "one two two" });
     await callTool(app, "alice", "edit_file", { path: "notes/a.txt", old_text: "one", new_text: "$& 1" });
     assert.equal((await callTool(app, "alice", "read_file", { path: "notes/a.txt" })).text, "$& 1 two two");
-    await assert.rejects(callTool(app, "alice", "edit_file", { path: "notes/a.txt", old_text: "two", new_text: "2" }), /more than once/);
+    await assert.rejects(
+      callTool(app, "alice", "edit_file", { path: "notes/a.txt", old_text: "two", new_text: "2" }),
+      /more than once/,
+    );
   });
 });

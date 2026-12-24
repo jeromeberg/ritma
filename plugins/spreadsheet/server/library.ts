@@ -16,13 +16,19 @@ export class MissingSpreadsheet extends Error {}
 export function checkName(name: string): string {
   const clean = name.replace(/[\p{Cc}\s]+/gu, " ").trim();
   if (clean === "") throw new Error("The name of a spreadsheet cannot be empty.");
-  if (clean.length > MAX_NAME_LENGTH) throw new Error(`The name of a spreadsheet can have at most ${MAX_NAME_LENGTH} characters.`);
+  if (clean.length > MAX_NAME_LENGTH)
+    throw new Error(`The name of a spreadsheet can have at most ${MAX_NAME_LENGTH} characters.`);
   return clean;
 }
 
 function isStoredEntry(value: unknown): value is StoredEntry {
   const entry = value as Partial<StoredEntry> | null;
-  return typeof entry?.name === "string" && typeof entry.createdAt === "number" && typeof entry.updatedAt === "number" && Array.isArray(entry.pushes);
+  return (
+    typeof entry?.name === "string" &&
+    typeof entry.createdAt === "number" &&
+    typeof entry.updatedAt === "number" &&
+    Array.isArray(entry.pushes)
+  );
 }
 
 export class Library {
@@ -49,7 +55,8 @@ export class Library {
   find(idOrName: string): SpreadsheetEntry {
     if (this.#entries.has(idOrName)) return this.entry(idOrName);
     const match = this.#withName(idOrName.trim());
-    if (!match) throw new MissingSpreadsheet(`There is no spreadsheet "${idOrName}". Use list_spreadsheets to see them.`);
+    if (!match)
+      throw new MissingSpreadsheet(`There is no spreadsheet "${idOrName}". Use list_spreadsheets to see them.`);
     return match;
   }
 
@@ -66,7 +73,8 @@ export class Library {
   }
 
   add(name: string, bytes: Uint8Array): SpreadsheetEntry {
-    if (this.#entries.size >= MAX_SPREADSHEETS) throw new Error(`There can be at most ${MAX_SPREADSHEETS} spreadsheets. Delete some first.`);
+    if (this.#entries.size >= MAX_SPREADSHEETS)
+      throw new Error(`There can be at most ${MAX_SPREADSHEETS} spreadsheets. Delete some first.`);
     const id = randomUUID().replaceAll("-", "").slice(0, 12);
     writeAtomically(this.#workbookPath(id), bytes);
     this.#entries.set(id, { name, createdAt: Date.now(), updatedAt: Date.now(), pushes: [] });
@@ -151,7 +159,11 @@ export class Library {
   #readIndex(): Map<string, StoredEntry> {
     try {
       const stored: unknown = JSON.parse(readFileSync(this.#indexPath(), "utf8"));
-      return new Map(Object.entries(stored ?? {}).filter((item): item is [string, StoredEntry] => ID.test(item[0]) && isStoredEntry(item[1])));
+      return new Map(
+        Object.entries(stored ?? {}).filter(
+          (item): item is [string, StoredEntry] => ID.test(item[0]) && isStoredEntry(item[1]),
+        ),
+      );
     } catch {
       return new Map();
     }
@@ -162,7 +174,12 @@ export class Library {
       const id = WORKBOOK_FILE.exec(file)?.[1];
       if (!id || this.#entries.has(id)) continue;
       const time = statSync(this.#workbookPath(id)).mtimeMs;
-      this.#entries.set(id, { name: this.freeName(this.#nameInFile(id)), createdAt: time, updatedAt: time, pushes: [] });
+      this.#entries.set(id, {
+        name: this.freeName(this.#nameInFile(id)),
+        createdAt: time,
+        updatedAt: time,
+        pushes: [],
+      });
     }
   }
 

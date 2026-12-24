@@ -18,10 +18,15 @@ function ToolSettings({ agentId }: { agentId: string }) {
               <div>
                 <h2 className="text-base">Permission rules</h2>
                 <p className="mt-0.5 max-w-prose text-muted">
-                  Without a rule, reading and work in the agent's own container are allowed, and anything that can change something outside asks you. The most specific rule wins. Changes to settings and routines always ask.
+                  Without a rule, reading and work in the agent's own container are allowed, and anything that can
+                  change something outside asks you. The most specific rule wins. Changes to settings and routines
+                  always ask.
                 </p>
               </div>
-              <PermissionRules rules={fields.draft.permissions} onChange={(permissions) => fields.change({ permissions })} />
+              <PermissionRules
+                rules={fields.draft.permissions}
+                onChange={(permissions) => fields.change({ permissions })}
+              />
             </div>
           </>
         )}

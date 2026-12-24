@@ -15,12 +15,16 @@ function routesTo(targets: string[]): Route[] {
   return split.map(([host, port]) => [`127.0.1.${hosts.indexOf(host) + 1}`, host, Number(port)]);
 }
 
-export const forwardingRules = (networks: string[]) => guardRules(networks, `
+export const forwardingRules = (networks: string[]) =>
+  guardRules(
+    networks,
+    `
     ct state established,related accept
     meta skuid 0 oifname "lo" ip daddr 127.0.0.11 accept
     meta skuid 0 ip daddr != @blocked accept
     meta skuid 1000 oifname "lo" ip daddr { 127.0.0.1, 127.0.1.0/24 } accept
-    reject with icmpx type admin-prohibited`);
+    reject with icmpx type admin-prohibited`,
+  );
 
 export function forwardingOptions(targets: string[]): Pick<Guard, "hosts" | "command" | "memory"> {
   const routes = routesTo([...new Set(targets)]);

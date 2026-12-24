@@ -8,8 +8,8 @@ A skill is a Markdown file with instructions for one kind of work, for example h
 ---
 description: Write release notes from a list of changes
 ---
-Group the changes by what the reader can now do.
-Leave out internal changes. One line each, in the present tense.
+
+Group the changes by what the reader can now do. Leave out internal changes. One line each, in the present tense.
 ```
 
 - The file name is the skill's id: lowercase letters, digits and dashes, up to 30 characters.

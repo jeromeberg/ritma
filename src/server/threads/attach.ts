@@ -17,7 +17,11 @@ const SAVE_WITHOUT_OVERWRITING =
   'set -C; mkdir -p uploads || exit 1; n=0; file="uploads/$1$2"; until { true > "$file"; } 2>/dev/null; do n=$((n+1)); [ "$n" -lt 1000 ] || exit 1; file="uploads/$1-$n$2"; done; cat >> "$file" && printf %s "$file"';
 
 export function safeName(name: string): { stem: string; extension: string } {
-  const clean = name.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}._ -]+/gu, "-").replace(/^[.\s-]+/, "").trim();
+  const clean = name
+    .normalize("NFC")
+    .replace(/[^\p{L}\p{M}\p{N}._ -]+/gu, "-")
+    .replace(/^[.\s-]+/, "")
+    .trim();
   const extension = /\.[a-z0-9]{1,10}$/i.exec(clean)?.[0] ?? "";
   const stem = [...clean.slice(0, clean.length - extension.length)].slice(0, NAME_LENGTH - extension.length).join("");
   return { stem: stem || "file", extension };
@@ -40,15 +44,23 @@ async function prepareImage(app: App, model: string, { name, type, data }: Attac
 }
 
 async function checkFile(app: App, agent: AgentConfig, model: string, file: AttachedFile): Promise<CheckedFile> {
-  if (IMAGE_TYPES.includes(file.type)) return { ...file, prepared: await prepareImage(app, model, file), text: undefined };
+  if (IMAGE_TYPES.includes(file.type))
+    return { ...file, prepared: await prepareImage(app, model, file), text: undefined };
   const text = hasWorkspace(agent) ? undefined : readText(file.data);
   if (!hasWorkspace(agent) && text === undefined) {
-    throw new UserError(`${agent.name} cannot open ${file.name}. Without the shell or files tool, it can only take images and text files up to 100 KB.`);
+    throw new UserError(
+      `${agent.name} cannot open ${file.name}. Without the shell or files tool, it can only take images and text files up to 100 KB.`,
+    );
   }
   return { ...file, prepared: undefined, text };
 }
 
-async function saveFile(app: App, agent: AgentConfig, thread: StoredThread, { name, data }: AttachedFile): Promise<string> {
+async function saveFile(
+  app: App,
+  agent: AgentConfig,
+  thread: StoredThread,
+  { name, data }: AttachedFile,
+): Promise<string> {
   const { stem, extension } = safeName(name);
   const { code, stdout, stderr } = await app.containers.run(sandboxOf(app, agent), {
     directory: workingDirectory(thread),
@@ -69,7 +81,10 @@ export async function attachFiles(app: App, thread: StoredThread, files: Attache
     const { stem, extension } = safeName(file.name);
     const place = hasWorkspace(agent) ? `, saved as ${await saveFile(app, agent, thread, file)}` : "";
     const label = `Attached ${prepared ? "image" : "file"}: ${stem}${extension}${place}`;
-    const details = [...(prepared?.notes ?? []), ...(text === undefined ? [] : [markUntrusted(`${stem}${extension}`, text)])];
+    const details = [
+      ...(prepared?.notes ?? []),
+      ...(text === undefined ? [] : [markUntrusted(`${stem}${extension}`, text)]),
+    ];
     contents.push({ note: [label, ...details].join("\n"), ...(prepared ? { image: prepared.image } : {}) });
   }
   return contents;

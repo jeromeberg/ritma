@@ -21,7 +21,18 @@ test("day and time schedules are read, written and described", () => {
 });
 
 test("other cron schedules stay as text", () => {
-  for (const cron of ["*/5 * * * *", "0 8 1 * *", "0 8 * 6 *", "0 8 * * 1#2", "0 8 * * */2", "0 25 * * *", "60 8 * * *", "0 8 * * 5-1", "0 8 * *", "nonsense"]) {
+  for (const cron of [
+    "*/5 * * * *",
+    "0 8 1 * *",
+    "0 8 * 6 *",
+    "0 8 * * 1#2",
+    "0 8 * * */2",
+    "0 25 * * *",
+    "60 8 * * *",
+    "0 8 * * 5-1",
+    "0 8 * *",
+    "nonsense",
+  ]) {
     assert.equal(parseSchedule(cron), null, cron);
     assert.equal(describeSchedule(cron), cron);
   }

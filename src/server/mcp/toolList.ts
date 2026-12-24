@@ -35,7 +35,8 @@ function checkSize(tools: Tool[]) {
   if (JSON.stringify(tools).length > MAX_LIST_CHARACTERS) throw new Error("The list of tools is too long");
 }
 
-const withShortDescription = (tool: Tool): Tool => (tool.description === undefined ? tool : { ...tool, description: cutText(tool.description, MAX_DESCRIPTION) });
+const withShortDescription = (tool: Tool): Tool =>
+  tool.description === undefined ? tool : { ...tool, description: cutText(tool.description, MAX_DESCRIPTION) };
 
 function withoutRepeats(server: string, tools: Tool[]): Tool[] {
   const byName = new Map<string, Tool>();
@@ -58,7 +59,13 @@ export async function listAllTools(server: string, client: Client): Promise<Tool
 
 export function describeTool(server: string, tool: Tool): McpTool {
   const { name, title, description = "", annotations } = tool;
-  return { name: toolName(server, name), title: title ?? annotations?.title ?? name, description, readOnly: isReadOnly(tool) };
+  return {
+    name: toolName(server, name),
+    title: title ?? annotations?.title ?? name,
+    description,
+    readOnly: isReadOnly(tool),
+  };
 }
 
-export const describeAgentTools = (server: string, tools: Tool[]): McpTool[] => tools.filter((tool) => isOfferedTo("model", tool)).map((tool) => describeTool(server, tool));
+export const describeAgentTools = (server: string, tools: Tool[]): McpTool[] =>
+  tools.filter((tool) => isOfferedTo("model", tool)).map((tool) => describeTool(server, tool));

@@ -31,7 +31,10 @@ test("clearing a chat removes it from the model's context, also after a restart"
   await until("it works", () => requests.at(-1)?.messages.at(-1)?.text === "wait");
   await assert.rejects(clearChat(first.app, id), /Stop it first/);
   release();
-  await until("it is idle", async () => !(await first.app.runtime.status(chatOf(first.app, "coder").conversationId!)).busy);
+  await until(
+    "it is idle",
+    async () => !(await first.app.runtime.status(chatOf(first.app, "coder").conversationId!)).busy,
+  );
 
   await sendMessage(first.app, id, "break");
   await until("the error shows", () => chatOf(first.app, "coder").needsYou?.kind === "error");
@@ -43,14 +46,23 @@ test("clearing a chat removes it from the model's context, also after a restart"
   assert.equal(chatOf(second.app, "coder").needsYou, null);
   await ask(second.app, "what is the secret");
   const latest = requests.at(-1)!;
-  assert.deepEqual(latest.messages.map(({ text }) => text), ["what is the secret"]);
+  assert.deepEqual(
+    latest.messages.map(({ text }) => text),
+    ["what is the secret"],
+  );
   assert.match(latest.system, /You are the coder[^]*Likes tea/);
 
   const { messages } = await second.app.runtime.messagesBefore(chatOf(second.app, "coder").conversationId!, undefined);
   assert.equal(messages.filter(({ type }) => type === "cleared").length, 1);
   assert.ok((await textsOf(second.app, id)).includes("the secret is 42"));
 
-  const work = createThread(second.app, { agentId: "coder", title: "", task: "work", model: null, createdByThread: null });
+  const work = createThread(second.app, {
+    agentId: "coder",
+    title: "",
+    task: "work",
+    model: null,
+    createdByThread: null,
+  });
   await until("it asks", () => second.app.store.threads.get(work.id)?.needsYou);
   await assert.rejects(clearChat(second.app, work.id), /Only a main chat/);
 });

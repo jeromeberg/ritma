@@ -16,7 +16,8 @@ export function builtinTool<Schema extends z.ZodObject>(tool: BuiltinTool<Schema
   const { $schema: _schema, ...parameters } = z.toJSONSchema(tool.parameters, { io: "input" });
   const { describeCall } = tool;
   return {
-    ...tool, parameters,
+    ...tool,
+    parameters,
     execute: (args, context) => tool.execute(tool.parameters.parse(args), context),
     describeCall: (args) => {
       const parsed = tool.parameters.safeParse(args);

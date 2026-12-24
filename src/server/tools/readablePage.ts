@@ -7,9 +7,14 @@ const PARSE_MEMORY_MB = 256;
 const PLAIN_TEXT = /^(text\/|application\/(json|xml|.*\+json|.*\+xml))/i;
 
 async function parseInWorker(html: string, signal: AbortSignal): Promise<string> {
-  const worker = new Worker(new URL("./readableWorker.ts", import.meta.url), { workerData: html, resourceLimits: { maxOldGenerationSizeMb: PARSE_MEMORY_MB } });
+  const worker = new Worker(new URL("./readableWorker.ts", import.meta.url), {
+    workerData: html,
+    resourceLimits: { maxOldGenerationSizeMb: PARSE_MEMORY_MB },
+  });
   try {
-    const [text] = await once(worker, "message", { signal: AbortSignal.any([signal, AbortSignal.timeout(PARSE_TIMEOUT_MS)]) });
+    const [text] = await once(worker, "message", {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(PARSE_TIMEOUT_MS)]),
+    });
     return text;
   } catch (error) {
     signal.throwIfAborted();

@@ -15,8 +15,15 @@ function NewEntry({ busy, onAdd }: { busy: boolean; onAdd: (text: string) => Pro
   };
   return (
     <form onSubmit={add} className="flex gap-2">
-      <Input aria-label="Something to remember" placeholder="Something the agent should always know" value={text} onChange={(event) => setText(event.target.value)} />
-      <Button type="submit" variant="primary" disabled={busy || !text.trim()}>Remember</Button>
+      <Input
+        aria-label="Something to remember"
+        placeholder="Something the agent should always know"
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+      />
+      <Button type="submit" variant="primary" disabled={busy || !text.trim()}>
+        Remember
+      </Button>
     </form>
   );
 }
@@ -48,12 +55,21 @@ export function MemoryList({ agentId, revision }: { agentId: string; revision: n
     <div className="grid gap-4">
       <NewEntry busy={busy || editing !== undefined} onAdd={add} />
       <ErrorNote>{error}</ErrorNote>
-      {lines.length === 0 && <EmptyNote>Nothing yet. The agent adds lasting facts and preferences here by itself, and you can add your own.</EmptyNote>}
+      {lines.length === 0 && (
+        <EmptyNote>
+          Nothing yet. The agent adds lasting facts and preferences here by itself, and you can add your own.
+        </EmptyNote>
+      )}
       <ul className="grid gap-0.5">
         {lines.map((line) => (
           <MemoryEntry
-            key={`${line.index}:${line.text}`} line={line} busy={busy || (editing !== undefined && editing !== line.index)} editing={editing === line.index} onEdit={(open) => setEditing(open ? line.index : undefined)}
-            onSave={(text) => void store(replaceLine(memory, line, text))} onRemove={() => void store(removeLine(memory, line))}
+            key={`${line.index}:${line.text}`}
+            line={line}
+            busy={busy || (editing !== undefined && editing !== line.index)}
+            editing={editing === line.index}
+            onEdit={(open) => setEditing(open ? line.index : undefined)}
+            onSave={(text) => void store(replaceLine(memory, line, text))}
+            onRemove={() => void store(removeLine(memory, line))}
           />
         ))}
       </ul>

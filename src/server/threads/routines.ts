@@ -17,7 +17,15 @@ function runIfDue(app: App, agent: AgentConfig, id: string, routine: Routine) {
   try {
     if (due === undefined) return;
     const { title, task, model = null } = routine;
-    createThread(app, { agentId: agent.id, title, task, model, createdByThread: null, origin: `routine:${agent.id}:${id}:${due}`, by: `routine ${id}` });
+    createThread(app, {
+      agentId: agent.id,
+      title,
+      task,
+      model,
+      createdByThread: null,
+      origin: `routine:${agent.id}:${id}:${due}`,
+      by: `routine ${id}`,
+    });
   } finally {
     app.store.routineChecks.setLastCheck(agent.id, id, app.now());
   }
@@ -49,8 +57,16 @@ export function runDueRoutines(app: App) {
 }
 
 export function summarizeRoutines(app: App, agent: AgentConfig): RoutineSummary[] {
-  return Object.entries(agent.routines).map(([id, { title, task, schedule = null, on = null, enabled, model = null }]) => ({
-    id, title, task, schedule, on, model, enabled,
-    nextRun: enabled && schedule ? nextRunAfter(schedule, app.config.global.timezone, app.now()) : null,
-  }));
+  return Object.entries(agent.routines).map(
+    ([id, { title, task, schedule = null, on = null, enabled, model = null }]) => ({
+      id,
+      title,
+      task,
+      schedule,
+      on,
+      model,
+      enabled,
+      nextRun: enabled && schedule ? nextRunAfter(schedule, app.config.global.timezone, app.now()) : null,
+    }),
+  );
 }

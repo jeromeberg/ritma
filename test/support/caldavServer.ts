@@ -14,7 +14,8 @@ print(urllib.request.urlopen(request).read().decode())`;
 
 export function caldavServer() {
   const name = `ritma-test-caldav-${process.pid}`;
-  const request = (method: string, path: string, body = "") => docker("exec", name, "python3", "-c", REQUEST, method, path, body).replaceAll("\r\n", "\n");
+  const request = (method: string, path: string, body = "") =>
+    docker("exec", name, "python3", "-c", REQUEST, method, path, body).replaceAll("\r\n", "\n");
 
   before(async () => {
     docker("build", "--quiet", "--tag", IMAGE, resolve(import.meta.dirname, "caldav"));
@@ -26,8 +27,17 @@ export function caldavServer() {
   return {
     network: `container:${name}`,
     addCalendar: (id: string, title: string, kind = "VEVENT") =>
-      request("MKCALENDAR", `/ada/${id}/`, `<?xml version="1.0"?><C:mkcalendar xmlns:C="urn:ietf:params:xml:ns:caldav" xmlns:D="DAV:" xmlns:A="http://apple.com/ns/ical/"><D:set><D:prop><D:displayname>${title}</D:displayname><A:calendar-color>#FF2968FF</A:calendar-color><C:supported-calendar-component-set><C:comp name="${kind}"/></C:supported-calendar-component-set></D:prop></D:set></C:mkcalendar>`),
-    put: (path: string, lines: string[]) => request("PUT", `/ada/${path}`, ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Phone//EN", ...lines, "END:VCALENDAR", ""].join("\r\n")),
+      request(
+        "MKCALENDAR",
+        `/ada/${id}/`,
+        `<?xml version="1.0"?><C:mkcalendar xmlns:C="urn:ietf:params:xml:ns:caldav" xmlns:D="DAV:" xmlns:A="http://apple.com/ns/ical/"><D:set><D:prop><D:displayname>${title}</D:displayname><A:calendar-color>#FF2968FF</A:calendar-color><C:supported-calendar-component-set><C:comp name="${kind}"/></C:supported-calendar-component-set></D:prop></D:set></C:mkcalendar>`,
+      ),
+    put: (path: string, lines: string[]) =>
+      request(
+        "PUT",
+        `/ada/${path}`,
+        ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Phone//EN", ...lines, "END:VCALENDAR", ""].join("\r\n"),
+      ),
     read: (path: string) => request("GET", `/ada/${path}`),
   };
 }

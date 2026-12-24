@@ -20,12 +20,16 @@ const THREAD_NOTE =
   "If you need an answer from the user, reply with your question as plain text: the thread waits for them. Threads cannot start threads.";
 
 function today(app: App): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: app.config.global.timezone, dateStyle: "full" }).format(app.now());
+  return new Intl.DateTimeFormat("en-GB", { timeZone: app.config.global.timezone, dateStyle: "full" }).format(
+    app.now(),
+  );
 }
 
 function describeSkills(app: App, { id: agentId }: AgentConfig): string {
   const lines = Object.entries(skillsOf(app.config, agentId)).map(([id, { description }]) => `- ${id}: ${description}`);
-  return lines.length === 0 ? "" : ["You have these skills. Call read_skill before work that one of them covers.", ...lines].join("\n");
+  return lines.length === 0
+    ? ""
+    : ["You have these skills. Call read_skill before work that one of them covers.", ...lines].join("\n");
 }
 
 function describeEnvironment(app: App, agent: AgentConfig, thread: StoredThread): string {
@@ -33,7 +37,9 @@ function describeEnvironment(app: App, agent: AgentConfig, thread: StoredThread)
     `You run in ${APP_NAME}, the user's personal agent system. Your name is ${agent.name}. Today is ${today(app)}.`,
     thread.kind === "chat" ? CHAT_NOTE : THREAD_NOTE,
     agent.id === ORCHESTRATOR_ID && thread.kind === "chat" ? ORCHESTRATOR_NOTE : "",
-    hasWorkspace(agent) ? `Your working directory is ${workingDirectory(thread)} ${agent.computer ? "on your own computer" : "in your own Linux container"}. Your other work is under /workspace.` : "",
+    hasWorkspace(agent)
+      ? `Your working directory is ${workingDirectory(thread)} ${agent.computer ? "on your own computer" : "in your own Linux container"}. Your other work is under /workspace.`
+      : "",
     `${MEMORY_NOTE} It holds ${agent.memory.length} of ${app.config.global.limits.memory_characters} characters.`,
     describeSkills(app, agent),
     "Some tool calls wait for the user's approval. If one is denied, do not look for a way around it.",
@@ -45,5 +51,9 @@ function describeEnvironment(app: App, agent: AgentConfig, thread: StoredThread)
 export function renderPrompt(app: App, conversationId: number): PromptSections {
   const thread = threadOfConversation(app, conversationId);
   const agent = agentOf(app, thread);
-  return { role: agent.prompt.trim(), memory: agent.memory.trim(), environment: describeEnvironment(app, agent, thread) };
+  return {
+    role: agent.prompt.trim(),
+    memory: agent.memory.trim(),
+    environment: describeEnvironment(app, agent, thread),
+  };
 }

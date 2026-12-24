@@ -3,7 +3,13 @@ import { toolsetOf } from "../../src/server/threads/lookup.ts";
 import { ensureConversation } from "../../src/server/threads/start.ts";
 import { chatOf } from "./app.ts";
 
-export async function callTool(app: App, agentId: string, name: string, args: Record<string, unknown>, signal = new AbortController().signal) {
+export async function callTool(
+  app: App,
+  agentId: string,
+  name: string,
+  args: Record<string, unknown>,
+  signal = new AbortController().signal,
+) {
   const chat = chatOf(app, agentId);
   const conversationId = await ensureConversation(app, chat);
   let output = "";

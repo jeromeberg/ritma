@@ -33,11 +33,14 @@ export function delegationTools(actions: ThreadActions): ToolDefinition[] {
       parameters: z.object({ agent: z.string().describe("The agent's id, from list_agents"), ...newThread }),
       effect: "none",
       repeatable: true,
-      execute: async (request, { conversationId, callTaskId }) => ({ text: actions.start(conversationId, callTaskId, request) }),
+      execute: async (request, { conversationId, callTaskId }) => ({
+        text: actions.start(conversationId, callTaskId, request),
+      }),
     }),
     builtinTool({
       name: "list_agents",
-      description: "List the other agents with what they are for, and their threads by status. Shows ids and reports only for threads you created.",
+      description:
+        "List the other agents with what they are for, and their threads by status. Shows ids and reports only for threads you created.",
       parameters: z.object({}),
       effect: "none",
       repeatable: true,
@@ -56,7 +59,9 @@ export function chatThreadTools(actions: ThreadActions): ToolDefinition[] {
       parameters: z.object(newThread),
       effect: "none",
       repeatable: true,
-      execute: async (request, { conversationId, callTaskId }) => ({ text: actions.start(conversationId, callTaskId, request) }),
+      execute: async (request, { conversationId, callTaskId }) => ({
+        text: actions.start(conversationId, callTaskId, request),
+      }),
     }),
     builtinTool({
       name: "list_threads",
@@ -87,7 +92,8 @@ export function chatThreadTools(actions: ThreadActions): ToolDefinition[] {
 export function finishThreadTool(actions: ThreadActions): ToolDefinition {
   return builtinTool({
     name: "finish_thread",
-    description: "End this thread with a short report. Call it once, on its own, when the work is done or cannot be done.",
+    description:
+      "End this thread with a short report. Call it once, on its own, when the work is done or cannot be done.",
     parameters: z.object({
       outcome: z.enum(["succeeded", "failed"]),
       done: z.string().describe("What was done"),

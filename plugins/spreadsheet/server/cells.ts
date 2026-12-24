@@ -18,7 +18,8 @@ export function parseCell(text: string): Cell {
   if (!letters || !digits) throw new Error(`"${text}" is not a cell. Use a form such as B12.`);
   const name = letters.toUpperCase();
   const isPastLastColumn = name.length === 3 && name > "XFD";
-  if (Number(digits) > MAX_ROW || isPastLastColumn) throw new Error(`"${text}" is outside the worksheet, which ends at XFD1048576.`);
+  if (Number(digits) > MAX_ROW || isPastLastColumn)
+    throw new Error(`"${text}" is outside the worksheet, which ends at XFD1048576.`);
   return { row: Number(digits), column: columnNumberFromName(name) };
 }
 
@@ -44,7 +45,8 @@ export function worksheetName(model: UserModel, worksheet: number): string {
   return model.getWorksheetsProperties()[worksheet]?.name ?? "";
 }
 
-const isEmptyRow = (model: UserModel, worksheet: number, row: number) => model.getFirstNonEmptyInRowAfterColumn(worksheet, row, 0) === null;
+const isEmptyRow = (model: UserModel, worksheet: number, row: number) =>
+  model.getFirstNonEmptyInRowAfterColumn(worksheet, row, 0) === null;
 
 export function usedRange(model: UserModel, worksheet: number): Range | null {
   const [firstRow, lastRow, firstColumn, lastColumn] = model.getSheetDimensions(worksheet);
@@ -63,11 +65,16 @@ export function toInput(value: CellValue): string {
 }
 
 export function rowsAt(start: Cell, rows: CellValue[][]): CellChange[] {
-  return rows.flatMap((cells, down) => cells.map((value, right) => ({ row: start.row + down, column: start.column + right, value })));
+  return rows.flatMap((cells, down) =>
+    cells.map((value, right) => ({ row: start.row + down, column: start.column + right, value })),
+  );
 }
 
 function checkChanges(changes: CellChange[]): void {
-  if (changes.length > MAX_CELLS_WRITTEN) throw new Error(`At most ${MAX_CELLS_WRITTEN} cells can be written in one call. Split the data over several calls.`);
+  if (changes.length > MAX_CELLS_WRITTEN)
+    throw new Error(
+      `At most ${MAX_CELLS_WRITTEN} cells can be written in one call. Split the data over several calls.`,
+    );
   const outside = changes.find(({ row, column }) => row > MAX_ROW || column > MAX_COLUMN);
   if (outside) throw new Error("The data does not fit in the worksheet, which ends at XFD1048576.");
 }
@@ -92,10 +99,17 @@ export function writeCells(model: UserModel, worksheet: number, changes: CellCha
   }
 }
 
-export function formulaResults(model: UserModel, worksheet: number, changes: CellChange[]): { cell: string; result: string }[] {
+export function formulaResults(
+  model: UserModel,
+  worksheet: number,
+  changes: CellChange[],
+): { cell: string; result: string }[] {
   return changes
     .filter(({ value }) => typeof value === "string" && value.startsWith("="))
-    .map((change) => ({ cell: cellName(change), result: model.getFormattedCellValue(worksheet, change.row, change.column) }));
+    .map((change) => ({
+      cell: cellName(change),
+      result: model.getFormattedCellValue(worksheet, change.row, change.column),
+    }));
 }
 
 export const isErrorValue = (text: string) => ERROR_VALUE.test(text);

@@ -7,5 +7,12 @@ const dataDirectory = process.argv[2]!;
 const app = await openApp({ dataDirectory, extraProviders: [createScriptedProvider(sendOnceScript)] });
 process.stdout.write("open");
 if (!app.store.threads.byOrigin("worker")) {
-  createThread(app, { agentId: "mailer", title: "Send it", task: "send the message", model: null, createdByThread: null, origin: "worker" });
+  createThread(app, {
+    agentId: "mailer",
+    title: "Send it",
+    task: "send the message",
+    model: null,
+    createdByThread: null,
+    origin: "worker",
+  });
 }

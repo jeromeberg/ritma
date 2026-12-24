@@ -7,10 +7,14 @@ const DEFAULT_PORT = 4310;
 export async function run(options: AppOptions) {
   const app = await openApp(options);
   const server = await createServer(app);
-  const address = await server.listen({ port: Number(process.env.PORT ?? DEFAULT_PORT), host: process.env.HOST ?? "127.0.0.1" });
+  const address = await server.listen({
+    port: Number(process.env.PORT ?? DEFAULT_PORT),
+    host: process.env.HOST ?? "127.0.0.1",
+  });
   console.log(`${APP_NAME} is running at ${address}`);
   console.log(`Data directory: ${options.dataDirectory}`);
-  if (!app.secrets.get("APP_PASSWORD")) console.log(`Set APP_PASSWORD in ${options.dataDirectory}/secrets.env before signing in`);
+  if (!app.secrets.get("APP_PASSWORD"))
+    console.log(`Set APP_PASSWORD in ${options.dataDirectory}/secrets.env before signing in`);
 
   const stop = async () => {
     await server.close();

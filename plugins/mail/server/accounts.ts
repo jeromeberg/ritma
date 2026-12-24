@@ -47,7 +47,11 @@ export function openAccounts(path: string) {
       const account = allowed.find((each) => each.address.toLowerCase() === address.trim().toLowerCase());
       if (account) return account;
       const list = allowed.map((each) => each.address).join(", ");
-      throw new Error(list ? `You cannot use the mailbox ${address}. You can use: ${list}` : "You cannot use any mailbox yet. The user chooses this on the Mail page, in the settings of a mailbox.");
+      throw new Error(
+        list
+          ? `You cannot use the mailbox ${address}. You can use: ${list}`
+          : "You cannot use any mailbox yet. The user chooses this on the Mail page, in the settings of a mailbox.",
+      );
     },
     getFor(id: string, agent: string): Account {
       const account = of(agent).find((each) => each.id === id);
@@ -55,7 +59,9 @@ export function openAccounts(path: string) {
       return account;
     },
     save(account: Account) {
-      const isTaken = all().some(({ id, address }) => id !== account.id && address.toLowerCase() === account.address.toLowerCase());
+      const isTaken = all().some(
+        ({ id, address }) => id !== account.id && address.toLowerCase() === account.address.toLowerCase(),
+      );
       if (isTaken) throw new Error(`${account.address} is already set up.`);
       const index = all().findIndex(({ id }) => id === account.id);
       if (index < 0) all().push(account);

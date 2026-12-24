@@ -21,9 +21,13 @@ type Screens = {
 
 function registerScreens(server: FastifyInstance, base: string, { plugin: find, call }: Screens) {
   server.route({
-    method: "GET", url: `${base}/view`,
+    method: "GET",
+    url: `${base}/view`,
     onSend: async (_request, reply) => {
-      reply.header("content-security-policy", VIEW_POLICY).header("connection-allowlist", "()").header("x-dns-prefetch-control", "off");
+      reply
+        .header("content-security-policy", VIEW_POLICY)
+        .header("connection-allowlist", "()")
+        .header("x-dns-prefetch-control", "off");
     },
     async handler(request, reply) {
       const plugin = find(pluginIdOf(request));
@@ -38,11 +42,19 @@ function registerScreens(server: FastifyInstance, base: string, { plugin: find, 
   server.post(`${base}/tools/:tool`, { bodyLimit: CALL_BODY_LIMIT }, async (request, reply) => {
     const gone = new AbortController();
     reply.raw.on("close", () => gone.abort());
-    return call(pluginIdOf(request), toolParams.parse(request.params).tool, callBody.parse(request.body ?? {}).arguments, gone.signal);
+    return call(
+      pluginIdOf(request),
+      toolParams.parse(request.params).tool,
+      callBody.parse(request.body ?? {}).arguments,
+      gone.signal,
+    );
   });
 }
 
 export function registerPluginScreens(server: FastifyInstance, app: App) {
-  registerScreens(server, "/api/plugins/:id", { plugin: (id) => (isEnabled(app.config, id) ? app.config.plugins.get(id) : undefined), call: app.servers.callFromView });
+  registerScreens(server, "/api/plugins/:id", {
+    plugin: (id) => (isEnabled(app.config, id) ? app.config.plugins.get(id) : undefined),
+    call: app.servers.callFromView,
+  });
   registerScreens(server, "/api/plugin-drafts/:id", { plugin: app.drafts.plugin, call: app.drafts.callFromView });
 }

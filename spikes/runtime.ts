@@ -22,7 +22,11 @@ function appendRecord(directory: string, record: object) {
 function readRecords(directory: string): { event: string; callId?: string; thread?: string }[] {
   const path = join(directory, "calls.jsonl");
   if (!existsSync(path)) return [];
-  return readFileSync(path, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line));
+  return readFileSync(path, "utf8")
+    .trim()
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
 }
 
 const scriptedReply: FauxResponseStep = (request) => {
@@ -30,7 +34,9 @@ const scriptedReply: FauxResponseStep = (request) => {
   if (!JSON.stringify(firstUser).includes("work")) return fauxAssistantMessage("Hello, my thread is still working.");
   const finishedSteps = request.messages.filter((message) => message.role === "toolResult").length;
   if (finishedSteps >= STEPS) return fauxAssistantMessage("All steps done.");
-  return fauxAssistantMessage([fauxToolCall("step", { label: `step ${finishedSteps + 1}` })], { stopReason: "toolUse" });
+  return fauxAssistantMessage([fauxToolCall("step", { label: `step ${finishedSteps + 1}` })], {
+    stopReason: "toolUse",
+  });
 };
 
 function createStepTool(directory: string) {
@@ -75,8 +81,14 @@ async function runWorker(directory: string) {
   if (!existsSync(join(directory, "agents.json"))) await startAgents(harness, directory);
   const agents = JSON.parse(readFileSync(join(directory, "agents.json"), "utf8"));
   const waits = agents.map(async ({ name, chat, thread }: { name: string; chat: never; thread: never }) => {
-    const work = await (await harness.conversation(thread, context))!.submit({ type: "input", content: "work", requestId: `work-${name}` }, context);
-    const hello = await (await harness.conversation(chat, context))!.submit({ type: "input", content: "hello", requestId: `hello-${name}` }, context);
+    const work = await (await harness.conversation(thread, context))!.submit(
+      { type: "input", content: "work", requestId: `work-${name}` },
+      context,
+    );
+    const hello = await (await harness.conversation(chat, context))!.submit(
+      { type: "input", content: "hello", requestId: `hello-${name}` },
+      context,
+    );
     await hello.wait(context);
     const settled = await work.wait(context);
     appendRecord(directory, { event: `settled:${settled.status}`, thread: String(thread) });
@@ -87,7 +99,9 @@ async function runWorker(directory: string) {
 
 function runUntilKilled(directory: string, killAfterMs: number): Promise<boolean> {
   return new Promise((resolve) => {
-    const worker = spawn(process.execPath, [fileURLToPath(import.meta.url), directory], { stdio: ["ignore", "ignore", "inherit"] });
+    const worker = spawn(process.execPath, [fileURLToPath(import.meta.url), directory], {
+      stdio: ["ignore", "ignore", "inherit"],
+    });
     const timer = setTimeout(() => worker.kill("SIGKILL"), killAfterMs);
     worker.on("exit", (code) => {
       clearTimeout(timer);
@@ -100,10 +114,13 @@ function report(directory: string, kills: number): boolean {
   const records = readRecords(directory);
   const starts = records.filter((record) => record.event === "start").map((record) => record.callId);
   const ends = records.filter((record) => record.event === "end");
-  const settled = new Set(records.filter((record) => record.event === "settled:done").map((record) => record.thread)).size;
+  const settled = new Set(records.filter((record) => record.event === "settled:done").map((record) => record.thread))
+    .size;
   const repeated = starts.length - new Set(starts).size;
   const passed = repeated === 0 && settled === AGENTS.length;
-  console.log(`kills=${kills} calls=${starts.length} completed=${ends.length} cut_off=${starts.length - ends.length} repeated=${repeated} threads_finished=${settled} ${passed ? "PASS" : "FAIL"}`);
+  console.log(
+    `kills=${kills} calls=${starts.length} completed=${ends.length} cut_off=${starts.length - ends.length} repeated=${repeated} threads_finished=${settled} ${passed ? "PASS" : "FAIL"}`,
+  );
   return passed;
 }
 

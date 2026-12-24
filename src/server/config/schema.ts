@@ -37,7 +37,10 @@ const providers = z.strictObject({
 });
 
 const containerLimits = z.strictObject({
-  memory: z.string().regex(/^\d+[mg]$/).default("2g"),
+  memory: z
+    .string()
+    .regex(/^\d+[mg]$/)
+    .default("2g"),
   cpus: positive.default(2),
   processes: count.default(512),
 });
@@ -48,7 +51,9 @@ const limits = z.strictObject({
   container: containerLimits.default(containerLimits.parse({})),
 });
 
-const timezone = z.string().refine((zone) => Intl.supportedValuesOf("timeZone").includes(zone) || zone === "UTC", "unknown timezone");
+const timezone = z
+  .string()
+  .refine((zone) => Intl.supportedValuesOf("timeZone").includes(zone) || zone === "UTC", "unknown timezone");
 
 export const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "write it as HH:MM");
 const nightWindow = z
@@ -71,22 +76,24 @@ const budget = z.strictObject({
   cost_per_month: positive.default(30),
 });
 
-export const agentSchema = z.strictObject({
-  name: z.string().min(1),
-  description: z.string().default(""),
-  icon: z.enum(AGENT_ICONS).default("robot"),
-  color: z.enum(AGENT_COLORS).default("slate"),
-  model: modelReference,
-  thinking: z.enum(THINKING_LEVELS).default("medium"),
-  tools: z.array(z.enum(AGENT_TOOLS)).default([]),
-  network: z.boolean().default(false),
-  computer: z.boolean().default(false),
-  desktop: z.boolean().default(false),
-  plugins: z.array(serverIdentifier).default([]),
-  connectors: z.array(serverIdentifier).default([]),
-  permissions: z.record(z.string(), z.enum(PERMISSIONS)).default({}),
-  budget: budget.default(budget.parse({})),
-}).refine(({ computer, desktop }) => computer || !desktop, { path: ["desktop"], message: "needs computer: true" });
+export const agentSchema = z
+  .strictObject({
+    name: z.string().min(1),
+    description: z.string().default(""),
+    icon: z.enum(AGENT_ICONS).default("robot"),
+    color: z.enum(AGENT_COLORS).default("slate"),
+    model: modelReference,
+    thinking: z.enum(THINKING_LEVELS).default("medium"),
+    tools: z.array(z.enum(AGENT_TOOLS)).default([]),
+    network: z.boolean().default(false),
+    computer: z.boolean().default(false),
+    desktop: z.boolean().default(false),
+    plugins: z.array(serverIdentifier).default([]),
+    connectors: z.array(serverIdentifier).default([]),
+    permissions: z.record(z.string(), z.enum(PERMISSIONS)).default({}),
+    budget: budget.default(budget.parse({})),
+  })
+  .refine(({ computer, desktop }) => computer || !desktop, { path: ["desktop"], message: "needs computer: true" });
 
 function isSchedule(pattern: string): boolean {
   try {
@@ -96,14 +103,22 @@ function isSchedule(pattern: string): boolean {
   }
 }
 
-const routine = z.strictObject({
-  title: z.string().min(1).max(100),
-  schedule: z.string().refine(isSchedule, 'write it as five cron fields, for example "0 8 * * 1-5"').optional(),
-  on: z.string().regex(/^[a-z0-9-]+\/[a-z0-9-]+$/, "write it as plugin/event, for example mail/received").optional(),
-  task: z.string().min(1),
-  model: modelReference.optional(),
-  enabled: z.boolean().default(true),
-}).refine(({ schedule, on }) => (schedule === undefined) !== (on === undefined), { path: ["schedule"], message: "give either schedule, or on with an event of a plugin" });
+const routine = z
+  .strictObject({
+    title: z.string().min(1).max(100),
+    schedule: z.string().refine(isSchedule, 'write it as five cron fields, for example "0 8 * * 1-5"').optional(),
+    on: z
+      .string()
+      .regex(/^[a-z0-9-]+\/[a-z0-9-]+$/, "write it as plugin/event, for example mail/received")
+      .optional(),
+    task: z.string().min(1),
+    model: modelReference.optional(),
+    enabled: z.boolean().default(true),
+  })
+  .refine(({ schedule, on }) => (schedule === undefined) !== (on === undefined), {
+    path: ["schedule"],
+    message: "give either schedule, or on with an event of a plugin",
+  });
 
 export const routinesSchema = z.record(identifier, routine);
 
@@ -113,4 +128,10 @@ export type GlobalConfig = z.infer<typeof configSchema>;
 export type AgentSettings = z.infer<typeof agentSchema>;
 export type Routine = z.infer<typeof routine>;
 export type Skill = { description: string; instructions: string };
-export type AgentConfig = AgentSettings & { id: string; prompt: string; memory: string; routines: Record<string, Routine>; skills: Record<string, Skill> };
+export type AgentConfig = AgentSettings & {
+  id: string;
+  prompt: string;
+  memory: string;
+  routines: Record<string, Routine>;
+  skills: Record<string, Skill>;
+};

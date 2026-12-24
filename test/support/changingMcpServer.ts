@@ -8,7 +8,8 @@ import { listen } from "./listen.ts";
 
 function createToolServer() {
   const server = new McpServer({ name: "changing", version: "1.0.0" });
-  const addTool = (name: string) => void server.registerTool(name, { description: name }, async () => ({ content: [{ type: "text", text: name }] }));
+  const addTool = (name: string) =>
+    void server.registerTool(name, { description: name }, async () => ({ content: [{ type: "text", text: name }] }));
   addTool("first");
   return { server, addTool };
 }
@@ -28,6 +29,10 @@ export async function startSseServer(t: TestContext) {
     transport = new SSEServerTransport("/messages", response);
     await server.connect(transport);
   };
-  const origin = await listen(t, (request, response) => void (request.method === "GET" ? open(response) : transport?.handlePostMessage(request, response)));
+  const origin = await listen(
+    t,
+    (request, response) =>
+      void (request.method === "GET" ? open(response) : transport?.handlePostMessage(request, response)),
+  );
   return { url: `${origin}/sse` };
 }

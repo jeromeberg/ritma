@@ -12,25 +12,48 @@ import { describeOpenPage } from "../threads/openPage.ts";
 import { rescheduleThread } from "../threads/postpone.ts";
 
 const threadParams = z.object({ id: z.string() });
-const when = z.discriminatedUnion("kind", [z.object({ kind: z.literal("now") }), z.object({ kind: z.literal("tonight") }), z.object({ kind: z.literal("at"), time: z.number().int() })]);
+const when = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("now") }),
+  z.object({ kind: z.literal("tonight") }),
+  z.object({ kind: z.literal("at"), time: z.number().int() }),
+]);
 const scheduleBody = z.object({ when });
 const openPage = z.object({ plugin: z.string(), text: z.string().trim().min(1).max(MAX_PAGE_TEXT) });
-const threadBody = z.object({ page: openPage.optional(), when: when.default({ kind: "now" }), agentId: z.string(), title: z.string().trim().max(100).default(""), task: z.string().trim().min(1), model: z.string().trim().nullable().default(null) });
+const threadBody = z.object({
+  page: openPage.optional(),
+  when: when.default({ kind: "now" }),
+  agentId: z.string(),
+  title: z.string().trim().max(100).default(""),
+  task: z.string().trim().min(1),
+  model: z.string().trim().nullable().default(null),
+});
 const attachment = z.object({
   name: z.string().min(1).max(500),
   type: z.string().max(200),
-  data: z.base64().transform((data) => Buffer.from(data, "base64")).refine(({ length }) => length <= MAX_ATTACHMENT_BYTES, `A file can have at most ${ATTACHMENT_LIMIT_TEXT}`),
+  data: z
+    .base64()
+    .transform((data) => Buffer.from(data, "base64"))
+    .refine(({ length }) => length <= MAX_ATTACHMENT_BYTES, `A file can have at most ${ATTACHMENT_LIMIT_TEXT}`),
 });
 const messageBody = z
-  .object({ page: openPage.optional(), text: z.string().trim(), files: z.array(attachment).max(MAX_ATTACHMENTS, `Attach at most ${MAX_ATTACHMENTS} files`).default([]) })
+  .object({
+    page: openPage.optional(),
+    text: z.string().trim(),
+    files: z.array(attachment).max(MAX_ATTACHMENTS, `Attach at most ${MAX_ATTACHMENTS} files`).default([]),
+  })
   .refine(({ text, files }) => text !== "" || files.length > 0, "Write a message or attach a file");
-const imageParams = z.object({ id: z.string(), messageId: z.coerce.number().int(), index: z.coerce.number().int().min(0) });
+const imageParams = z.object({
+  id: z.string(),
+  messageId: z.coerce.number().int(),
+  index: z.coerce.number().int().min(0),
+});
 const MESSAGE_BODY_LIMIT = Math.ceil(MAX_ATTACHMENTS * MAX_ATTACHMENT_BYTES * (4 / 3)) + 1024 * 1024;
 const pageQuery = z.object({ before: z.coerce.number().int().optional() });
 
 async function inspectThread(app: App, id: string): Promise<Inspection> {
   const thread = requireThread(app, id);
-  const sent = thread.conversationId === null ? { systemPrompt: "", tools: [] } : await app.runtime.inspect(thread.conversationId);
+  const sent =
+    thread.conversationId === null ? { systemPrompt: "", tools: [] } : await app.runtime.inspect(thread.conversationId);
   const usage = app.store.usage.byModel(id).map(({ estimate: _estimate, ...row }) => row);
   return { ...sent, events: app.store.events.ofThread(id), usage };
 }
@@ -55,7 +78,10 @@ export function registerThreads(server: FastifyInstance, app: App) {
     const conversationId = conversationOf(app, id);
     const image = conversationId === null ? undefined : await app.runtime.userImage(conversationId, messageId, index);
     if (!image) return reply.code(404).send({ error: "This image does not exist" });
-    return reply.type(image.mimeType).header("cache-control", "private, max-age=31536000, immutable").send(Buffer.from(image.data, "base64"));
+    return reply
+      .type(image.mimeType)
+      .header("cache-control", "private, max-age=31536000, immutable")
+      .send(Buffer.from(image.data, "base64"));
   });
 
   server.get("/api/threads/:id/messages", async (request) => {
@@ -64,7 +90,9 @@ export function registerThreads(server: FastifyInstance, app: App) {
     return app.runtime.messagesBefore(conversationId, pageQuery.parse(request.query).before);
   });
 
-  server.get("/api/threads/:id/inspection", async (request) => inspectThread(app, threadParams.parse(request.params).id));
+  server.get("/api/threads/:id/inspection", async (request) =>
+    inspectThread(app, threadParams.parse(request.params).id),
+  );
 
   server.post("/api/threads/:id/schedule", async (request) => {
     await rescheduleThread(app, threadParams.parse(request.params).id, scheduleBody.parse(request.body).when);

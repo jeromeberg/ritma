@@ -51,7 +51,13 @@ function openCsv(bytes: Uint8Array, { locale, timeZone }: Region): UserModel {
 
 const READERS: Record<string, (bytes: Uint8Array, region: Region) => UserModel> = { xlsx: openXlsx, csv: openCsv };
 
-export function importFile(library: Library, workbooks: Workbooks, file: ReceivedFile, region: Region, wantedName?: string): SpreadsheetEntry {
+export function importFile(
+  library: Library,
+  workbooks: Workbooks,
+  file: ReceivedFile,
+  region: Region,
+  wantedName?: string,
+): SpreadsheetEntry {
   const fileName = file.name.split(/[\\/]/).at(-1) ?? "";
   const [, base = "", extension = ""] = /^(.*)\.([^.]+)$/.exec(fileName) ?? [];
   const reader = READERS[extension.toLowerCase()];
@@ -60,20 +66,37 @@ export function importFile(library: Library, workbooks: Workbooks, file: Receive
   return workbooks.create(name, reader(decodeFile(file.data), region));
 }
 
-const safeFileName = (name: string) => name.replace(/[^\p{L}\p{N} ()._-]+/gu, "-").replace(/^[.\s-]+/, "").trim() || "spreadsheet";
+const safeFileName = (name: string) =>
+  name
+    .replace(/[^\p{L}\p{N} ()._-]+/gu, "-")
+    .replace(/^[.\s-]+/, "")
+    .trim() || "spreadsheet";
 
 function exportWorksheet(workbooks: Workbooks, id: string, name: string, worksheet: number): WrittenFile {
   return workbooks.read(id, (model) => {
     const worksheets = model.getWorksheetsProperties().length;
     if (worksheet < 0 || worksheet >= worksheets) throw new Error("This worksheet does not exist.");
     const label = worksheets > 1 ? `${name} - ${worksheetName(model, worksheet)}` : name;
-    return { name: `${safeFileName(label)}.csv`, mimeType: MIME_TYPES.csv, bytes: Buffer.from(exportCsv(model, worksheet)) };
+    return {
+      name: `${safeFileName(label)}.csv`,
+      mimeType: MIME_TYPES.csv,
+      bytes: Buffer.from(exportCsv(model, worksheet)),
+    };
   });
 }
 
-export function exportFile(library: Library, workbooks: Workbooks, id: string, format: FileFormat, worksheet: number): WrittenFile {
+export function exportFile(
+  library: Library,
+  workbooks: Workbooks,
+  id: string,
+  format: FileFormat,
+  worksheet: number,
+): WrittenFile {
   const { name } = library.entry(id);
-  const file = format === "csv" ? exportWorksheet(workbooks, id, name, worksheet) : { name: `${safeFileName(name)}.xlsx`, mimeType: MIME_TYPES.xlsx, bytes: workbooks.xlsx(id) };
+  const file =
+    format === "csv"
+      ? exportWorksheet(workbooks, id, name, worksheet)
+      : { name: `${safeFileName(name)}.xlsx`, mimeType: MIME_TYPES.xlsx, bytes: workbooks.xlsx(id) };
   checkSize(file.bytes.length);
   return file;
 }

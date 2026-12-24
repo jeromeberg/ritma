@@ -4,7 +4,12 @@ import type { App } from "../app.ts";
 import { UserError } from "../errors.ts";
 
 function clockTime(app: App): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: app.config.global.timezone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(app.now());
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: app.config.global.timezone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(app.now());
 }
 
 export function isNight(app: App): boolean {
@@ -25,7 +30,8 @@ function nextNight(app: App): number {
 
 export function parseWhen(app: App, text: string): When {
   if (text === "now" || text === "tonight") return { kind: text };
-  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(text)) throw new UserError('Write the time as "now", "tonight" or like 2026-01-31T09:00');
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(text))
+    throw new UserError('Write the time as "now", "tonight" or like 2026-01-31T09:00');
   const time = new Cron(`${text}:00`, { timezone: app.config.global.timezone }).nextRun(new Date(app.now()));
   if (!time) throw new UserError("Choose a time in the future");
   return { kind: "at", time: time.getTime() };

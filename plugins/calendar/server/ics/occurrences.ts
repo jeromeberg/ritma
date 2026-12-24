@@ -21,7 +21,10 @@ function comparisonsWith({ from, to }: Range, zone: ICAL.Timezone) {
   const last = atMidnight(to, zone);
   return {
     isBeforeEnd: (time: ICAL.Time) => (time.isDate ? dateOf(time) < to : toInstant(time, zone) < last),
-    isAfterStart: ({ start, end }: Place) => (start.isDate ? dateOf(end) > from || dateOf(start) >= from : toInstant(end, zone) > first || toInstant(start, zone) >= first),
+    isAfterStart: ({ start, end }: Place) =>
+      start.isDate
+        ? dateOf(end) > from || dateOf(start) >= from
+        : toInstant(end, zone) > first || toInstant(start, zone) >= first,
   };
 }
 
@@ -29,11 +32,23 @@ export function placeOf({ startDate: start, endDate: end }: ICAL.Event): Place {
   return { start, end: end ?? start };
 }
 
-export function describeOccurrence({ master }: CalendarFile, event: ICAL.Event, place: Place, zone: ICAL.Timezone, key: string | null): Occurrence {
+export function describeOccurrence(
+  { master }: CalendarFile,
+  event: ICAL.Event,
+  place: Place,
+  zone: ICAL.Timezone,
+  key: string | null,
+): Occurrence {
   return {
-    key, title: event.summary ?? "", location: event.location ?? "", notes: event.description ?? "",
-    start: writeTime(place.start, zone), end: writeTime(place.end, zone), isAllDay: place.start.isDate,
-    repeat: master ? readRepeat(master, zone) : null, guests: event.attendees.length,
+    key,
+    title: event.summary ?? "",
+    location: event.location ?? "",
+    notes: event.description ?? "",
+    start: writeTime(place.start, zone),
+    end: writeTime(place.end, zone),
+    isAllDay: place.start.isDate,
+    repeat: master ? readRepeat(master, zone) : null,
+    guests: event.attendees.length,
   };
 }
 
@@ -46,14 +61,19 @@ export function* datesOf(master: ICAL.Event): Generator<ICAL.Time> {
   }
 }
 
-export const keyOf = (override: ICAL.Event, { master }: CalendarFile) => occurrenceKey(override.recurrenceId, master ?? override);
+export const keyOf = (override: ICAL.Event, { master }: CalendarFile) =>
+  occurrenceKey(override.recurrenceId, master ?? override);
 
 export function occurrencesIn(file: CalendarFile, range: Range, zone: ICAL.Timezone): Occurrence[] {
   const { master, overrides } = file;
   const { isBeforeEnd, isAfterStart } = comparisonsWith(range, zone);
   const isInRange = (place: Place) => isBeforeEnd(place.start) && isAfterStart(place);
   const changed = new Map(overrides.map((override) => [keyOf(override, file), override]));
-  const found = [...changed].filter(([, override]) => override.component.getFirstPropertyValue("status") !== CANCELLED && isInRange(placeOf(override)))
+  const found = [...changed]
+    .filter(
+      ([, override]) =>
+        override.component.getFirstPropertyValue("status") !== CANCELLED && isInRange(placeOf(override)),
+    )
     .map(([key, override]) => describeOccurrence(file, override, placeOf(override), zone, key));
   if (!master) return found;
 
@@ -69,10 +89,15 @@ export function occurrencesIn(file: CalendarFile, range: Range, zone: ICAL.Timez
   return found;
 }
 
-export function findOccurrence(file: CalendarFile, key: string | null, zone: ICAL.Timezone): Occurrence & { place: Place } {
+export function findOccurrence(
+  file: CalendarFile,
+  key: string | null,
+  zone: ICAL.Timezone,
+): Occurrence & { place: Place } {
   const { master, overrides } = file;
   const override = overrides.find((each) => keyOf(each, file) === key);
-  if (override) return { ...describeOccurrence(file, override, placeOf(override), zone, key), place: placeOf(override) };
+  if (override)
+    return { ...describeOccurrence(file, override, placeOf(override), zone, key), place: placeOf(override) };
   if (!master) throw new Error("This event is no longer in the calendar.");
   const place = placeOf(master);
   if (!master.isRecurring() || key === null) return { ...describeOccurrence(file, master, place, zone, null), place };

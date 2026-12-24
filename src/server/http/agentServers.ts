@@ -15,7 +15,9 @@ const KINDS = [
 ] as const;
 
 export function registerAgentServers(server: FastifyInstance, app: App) {
-  server.get("/api/agents/:id/server-tools", async (request): Promise<ToolLists> => app.servers.toolLists(knownAgent(app, request.params).id));
+  server.get("/api/agents/:id/server-tools", async (request): Promise<ToolLists> =>
+    app.servers.toolLists(knownAgent(app, request.params).id),
+  );
 
   for (const { kind, path, require } of KINDS) {
     server.put(`/api/agents/:id/${path}/:server/enabled`, async (request) => {

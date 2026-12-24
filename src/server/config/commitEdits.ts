@@ -18,6 +18,8 @@ function isFinishedPluginEdit(directory: string, { plugins, problems }: LoadedCo
 }
 
 export async function commitValidEdits(directory: string, repository: ConfigRepository, loaded: LoadedConfig) {
-  const finished = (await repository.changedPaths()).filter((path) => isFinishedAgentEdit(loaded, path) || isFinishedPluginEdit(directory, loaded, path));
+  const finished = (await repository.changedPaths()).filter(
+    (path) => isFinishedAgentEdit(loaded, path) || isFinishedPluginEdit(directory, loaded, path),
+  );
   await repository.commit([...loaded.validPaths, ...finished], "user", "Edit configuration files");
 }

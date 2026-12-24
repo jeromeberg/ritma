@@ -34,4 +34,5 @@ export function describeEvent(event: EventEntry, calendar: string, timeZone: str
   ].join("\n");
 }
 
-export const describeCalendar = ({ id, name, access }: Calendar, agent: string) => `- ${oneLine(name)}: you can ${access[agent] === "edit" ? "view and change it" : "only view it"}, id ${id}`;
+export const describeCalendar = ({ id, name, access }: Calendar, agent: string) =>
+  `- ${oneLine(name)}: you can ${access[agent] === "edit" ? "view and change it" : "only view it"}, id ${id}`;

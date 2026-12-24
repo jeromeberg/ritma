@@ -2,7 +2,8 @@ export type EventRef = { calendar: string; name: string; key: string | null };
 
 const ID = /^([a-f0-9]{8})\/([^#]+)(?:#(\d{8}(?:T\d{6}Z?)?))?$/;
 
-export const writeEventId = ({ calendar, name, key }: EventRef) => `${calendar}/${encodeURIComponent(name)}${key ? `#${key}` : ""}`;
+export const writeEventId = ({ calendar, name, key }: EventRef) =>
+  `${calendar}/${encodeURIComponent(name)}${key ? `#${key}` : ""}`;
 
 export function parseEventId(id: string): EventRef {
   const [, calendar, name, key] = ID.exec(id.trim()) ?? [];

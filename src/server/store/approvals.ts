@@ -3,7 +3,9 @@ import type { Approval } from "../../shared/types.ts";
 
 type StoredApproval = Omit<Approval, "source"> & { callTaskId: number; status: ApprovalStatus };
 type ApprovalStatus = "pending" | "allowed" | "denied" | "withdrawn";
-type NewApproval = Pick<Approval, "threadId" | "callId" | "tool" | "arguments" | "detail" | "createdAt"> & { callTaskId: number };
+type NewApproval = Pick<Approval, "threadId" | "callId" | "tool" | "arguments" | "detail" | "createdAt"> & {
+  callTaskId: number;
+};
 
 const SELECT = "SELECT approvals.*, threads.agent_id FROM approvals JOIN threads ON threads.id = approvals.thread_id";
 
@@ -30,7 +32,15 @@ export function createApprovalStore(database: DatabaseSync) {
           `INSERT OR IGNORE INTO approvals (thread_id, call_task_id, call_id, tool, arguments, detail, status, created_at)
            VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)`,
         )
-        .run(approval.threadId, approval.callTaskId, approval.callId, approval.tool, JSON.stringify(approval.arguments), approval.detail, approval.createdAt);
+        .run(
+          approval.threadId,
+          approval.callTaskId,
+          approval.callId,
+          approval.tool,
+          JSON.stringify(approval.arguments),
+          approval.detail,
+          approval.createdAt,
+        );
       return changes === 1;
     },
     get(id: number): StoredApproval | undefined {
@@ -41,7 +51,8 @@ export function createApprovalStore(database: DatabaseSync) {
       const row = database.prepare(`${SELECT} WHERE approvals.call_task_id = ?`).get(callTaskId);
       return row && toApproval(row);
     },
-    pending: () => database.prepare(`${SELECT} WHERE approvals.status = 'pending' ORDER BY approvals.id`).all().map(toApproval),
+    pending: () =>
+      database.prepare(`${SELECT} WHERE approvals.status = 'pending' ORDER BY approvals.id`).all().map(toApproval),
     settle(callTaskId: number, status: ApprovalStatus, at: number): boolean {
       const { changes } = database
         .prepare("UPDATE approvals SET status = ?, decided_at = ? WHERE call_task_id = ? AND status = 'pending'")
@@ -49,7 +60,9 @@ export function createApprovalStore(database: DatabaseSync) {
       return changes === 1;
     },
     withdrawForThread(threadId: string, at: number) {
-      database.prepare("UPDATE approvals SET status = 'withdrawn', decided_at = ? WHERE thread_id = ? AND status = 'pending'").run(at, threadId);
+      database
+        .prepare("UPDATE approvals SET status = 'withdrawn', decided_at = ? WHERE thread_id = ? AND status = 'pending'")
+        .run(at, threadId);
     },
   };
 }

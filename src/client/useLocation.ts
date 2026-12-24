@@ -13,7 +13,8 @@ export type Place =
 
 function parsePlace(hash: string): Place {
   const [view, id = "", mode = "", item = ""] = hash.replace(/^#\/?/, "").split("/");
-  if (view === "thread" && id) return { view, threadId: id, inspecting: mode === "inspect", messageId: mode === "message" ? Number(item) : null };
+  if (view === "thread" && id)
+    return { view, threadId: id, inspecting: mode === "inspect", messageId: mode === "message" ? Number(item) : null };
   if (view === "details" && id) return { view, agentId: id, section: mode, item };
   if (view === "plugin" && id) return { view, id, threadId: mode };
   if ((view === "plugin-draft" || view === "plugin-details") && id) return { view, id };
@@ -21,9 +22,11 @@ function parsePlace(hash: string): Place {
   return { view: PAGES.find((page) => page === view) ?? "home" };
 }
 
-export const threadLink = (threadId: string, inspecting = false) => `#/thread/${threadId}${inspecting ? "/inspect" : ""}`;
+export const threadLink = (threadId: string, inspecting = false) =>
+  `#/thread/${threadId}${inspecting ? "/inspect" : ""}`;
 export const messageLink = (threadId: string, messageId: number) => `#/thread/${threadId}/message/${messageId}`;
-export const detailsLink = (agentId: string, section = "", item = "") => ["#/details", agentId, section, item].filter(Boolean).join("/");
+export const detailsLink = (agentId: string, section = "", item = "") =>
+  ["#/details", agentId, section, item].filter(Boolean).join("/");
 export const generalLink = (section = "") => `#/general${section && `/${section}`}`;
 export const INBOX_LINK = "#/inbox";
 export const ROUTINES_LINK = "#/routines";

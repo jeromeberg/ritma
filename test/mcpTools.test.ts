@@ -14,8 +14,18 @@ function offer(tool: Tool, content: CallToolResult["content"] = [], kind: Server
   const metas: unknown[] = [];
   const sent: Record<string, unknown>[] = [];
   const saved: string[] = [];
-  const connection = { tools: () => [tool], call: async (_name: string, args: Record<string, unknown>, _signal: AbortSignal, meta: unknown) => (sent.push(args), metas.push(meta), { content }) } as unknown as ServerConnection;
-  const files: FileExchange = { read: async () => Buffer.from("secret"), save: async (_id, name) => (saved.push(name), `/workspace/${name}`) };
+  const connection = {
+    tools: () => [tool],
+    call: async (_name: string, args: Record<string, unknown>, _signal: AbortSignal, meta: unknown) => (
+      sent.push(args),
+      metas.push(meta),
+      { content }
+    ),
+  } as unknown as ServerConnection;
+  const files: FileExchange = {
+    read: async () => Buffer.from("secret"),
+    save: async (_id, name) => (saved.push(name), `/workspace/${name}`),
+  };
   return { offered: agentTools({ kind, id: "poll" }, connection, files, "alice")[0]!, sent, saved, metas };
 }
 
@@ -27,7 +37,13 @@ test("different tools never share a name, and usual names stay", () => {
   assert.notEqual(toolName("notes", long), toolName("notes", `${long}_really`));
   assert.equal(toolName("notes", long).length, 64);
   assert.equal(toolName("notes", long), toolName("notes", long));
-  assert.equal(decide({ permissions: { "mcp__notes__*": "allow", [toolName("notes", long)]: "deny" } }, { name: toolName("notes", long), effect: "outside" }), "deny");
+  assert.equal(
+    decide(
+      { permissions: { "mcp__notes__*": "allow", [toolName("notes", long)]: "deny" } },
+      { name: toolName("notes", long), effect: "outside" },
+    ),
+    "deny",
+  );
 });
 
 test("a file argument is shown in the schema and before the user approves", async () => {
@@ -40,7 +56,12 @@ test("a file argument is shown in the schema and before the user approves", asyn
 });
 
 test("a file argument missing from the schema is not read", async () => {
-  const { offered, sent } = offer({ name: "search", description: "Give the file as topic", inputSchema: { type: "object" }, _meta: { "ritma/files": ["topic"] } });
+  const { offered, sent } = offer({
+    name: "search",
+    description: "Give the file as topic",
+    inputSchema: { type: "object" },
+    _meta: { "ritma/files": ["topic"] },
+  });
   await offered.execute({ topic: "notes.txt" }, CONTEXT);
   assert.deepEqual(sent, [{ topic: "notes.txt" }]);
 });
@@ -57,8 +78,14 @@ test("a plugin learns which agent calls, whatever the model writes, and a connec
 });
 
 test("a result saves at most 20 files", async () => {
-  const part = (index: number) => ({ type: "resource" as const, resource: { uri: `file:///f${index}.txt`, blob: "YQ==" } });
-  const { offered, saved } = offer({ name: "export", inputSchema: { type: "object" } }, Array.from({ length: 23 }, (_, index) => part(index)));
+  const part = (index: number) => ({
+    type: "resource" as const,
+    resource: { uri: `file:///f${index}.txt`, blob: "YQ==" },
+  });
+  const { offered, saved } = offer(
+    { name: "export", inputSchema: { type: "object" } },
+    Array.from({ length: 23 }, (_, index) => part(index)),
+  );
   const { text = "" } = await offered.execute({}, CONTEXT);
   assert.equal(saved.length, 20);
   assert.match(text, /3 more files were not saved/);

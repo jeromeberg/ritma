@@ -4,7 +4,8 @@ import { test } from "node:test";
 import { openConfigStore } from "../src/server/config/store.ts";
 import { agentYaml, createDataDirectory, until, writeFiles } from "./support/app.ts";
 
-const git = (directory: string, ...args: string[]) => execFileSync("git", args, { cwd: directory, encoding: "utf8" }).trim();
+const git = (directory: string, ...args: string[]) =>
+  execFileSync("git", args, { cwd: directory, encoding: "utf8" }).trim();
 
 test("valid edits apply and are committed; invalid ones keep the last valid version", async (t) => {
   const directory = createDataDirectory(t, { agents: { coder: { description: "one" } }, secrets: { KEY: "value" } });
@@ -28,12 +29,19 @@ test("valid edits apply and are committed; invalid ones keep the last valid vers
   assert.equal(reopened.agents.get("coder")?.description, "two");
   assert.equal(reopened.problems.length, 1);
   assert.deepEqual(git(directory, "ls-files").split("\n"), [
-    ".gitignore", "agents/coder/agent.yaml", "agents/coder/memory.md", "agents/coder/prompt.md", "config.yaml",
+    ".gitignore",
+    "agents/coder/agent.yaml",
+    "agents/coder/memory.md",
+    "agents/coder/prompt.md",
+    "config.yaml",
   ]);
 });
 
 test("a memory over its limit is refused", async (t) => {
-  const directory = createDataDirectory(t, { agents: { coder: { memory: "short" } }, config: { limits: { memory_characters: 10 } } });
+  const directory = createDataDirectory(t, {
+    agents: { coder: { memory: "short" } },
+    config: { limits: { memory_characters: 10 } },
+  });
   const store = await openConfigStore(directory);
   t.after(() => store.close());
   writeFiles(directory, { "agents/coder/memory.md": "much too long for this" });

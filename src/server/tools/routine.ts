@@ -49,7 +49,9 @@ function describeWhen({ days, time }: ScheduleRequest, isNew: boolean): string {
 function describeRequest({ id, title, task, enabled, ...when }: Request): string {
   const heading = id ? `Change the routine ${id}` : "Create a routine";
   const state = enabled === undefined ? "" : enabled ? "Active" : "Paused";
-  return [heading, title && `Title: ${title}`, describeWhen(when, !id), task && `Task: ${task}`, state].filter(Boolean).join("\n");
+  return [heading, title && `Title: ${title}`, describeWhen(when, !id), task && `Task: ${task}`, state]
+    .filter(Boolean)
+    .join("\n");
 }
 
 async function save(app: App, agentId: string, request: Request): Promise<string> {

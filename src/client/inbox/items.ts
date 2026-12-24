@@ -20,7 +20,9 @@ const agentWithId = (state: AppState, id: string) => state.agents.find((agent) =
 
 function approvalItems(state: AppState): InboxItem[] {
   return state.approvals.map((approval) => ({
-    kind: "approval", key: `approval-${approval.id}`, approval,
+    kind: "approval",
+    key: `approval-${approval.id}`,
+    approval,
     agent: agentWithId(state, approval.agentId),
     thread: state.threads.find((thread) => thread.id === approval.threadId),
   }));
@@ -42,13 +44,25 @@ function secretItems({ problems }: AppState): InboxItem[] {
 
 function signInItems({ agents, connectors }: AppState): InboxItem[] {
   return connectors.flatMap((connector) => {
-    const waiting = agents.filter(({ servers }) => servers.some(({ name, status }) => name === connector.id && status === "needs_sign_in"));
-    return waiting.map((agent): InboxItem => ({ kind: "sign-in", key: `sign-in-${agent.id}-${connector.id}`, agent, connector }));
+    const waiting = agents.filter(({ servers }) =>
+      servers.some(({ name, status }) => name === connector.id && status === "needs_sign_in"),
+    );
+    return waiting.map((agent): InboxItem => ({
+      kind: "sign-in",
+      key: `sign-in-${agent.id}-${connector.id}`,
+      agent,
+      connector,
+    }));
   });
 }
 
 function draftItems(state: AppState): InboxItem[] {
-  return state.pluginDrafts.map((draft) => ({ kind: "draft", key: `draft-${draft.id}`, draft, agent: agentWithId(state, draft.agentId) }));
+  return state.pluginDrafts.map((draft) => ({
+    kind: "draft",
+    key: `draft-${draft.id}`,
+    draft,
+    agent: agentWithId(state, draft.agentId),
+  }));
 }
 
 function chatGPTItems({ chatgpt }: AppState): InboxItem[] {
@@ -56,13 +70,21 @@ function chatGPTItems({ chatgpt }: AppState): InboxItem[] {
 }
 
 function problemItems({ problems }: AppState): InboxItem[] {
-  return problems.filter(({ secret }) => !secret).map((problem, index) => ({ kind: "problem", key: `problem-${index}-${problem.path}`, problem }));
+  return problems
+    .filter(({ secret }) => !secret)
+    .map((problem, index) => ({ kind: "problem", key: `problem-${index}-${problem.path}`, problem }));
 }
 
 export function inboxItems(state: AppState): InboxItem[] {
   return [
-    ...approvalItems(state), ...threadItems(state, "question"), ...threadItems(state, "stopped"),
-    ...secretItems(state), ...signInItems(state), ...draftItems(state), ...chatGPTItems(state), ...problemItems(state),
+    ...approvalItems(state),
+    ...threadItems(state, "question"),
+    ...threadItems(state, "stopped"),
+    ...secretItems(state),
+    ...signInItems(state),
+    ...draftItems(state),
+    ...chatGPTItems(state),
+    ...problemItems(state),
   ];
 }
 

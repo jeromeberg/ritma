@@ -13,14 +13,25 @@ import { currentMonth } from "../threads/usage.ts";
 function summarizeAgent(app: App, agent: AgentConfig): AgentSummary {
   const { id, name, description, icon, color, model, tools, network, computer, budget } = agent;
   return {
-    id, name, description, icon, color, model, tools, network, computer,
+    id,
+    name,
+    description,
+    icon,
+    color,
+    model,
+    tools,
+    network,
+    computer,
     monthCost: app.store.usage.ofMonth(id, currentMonth(app)),
     monthLimit: budget.cost_per_month,
     plugins: agent.plugins,
     connectors: agent.connectors,
     servers: app.servers.statuses(id),
     routines: summarizeRoutines(app, agent),
-    skills: Object.entries(agent.skills).map(([skill, { description: summary }]) => ({ id: skill, description: summary })),
+    skills: Object.entries(agent.skills).map(([skill, { description: summary }]) => ({
+      id: skill,
+      description: summary,
+    })),
     memoryCharacters: agent.memory.length,
     browser: app.browsers.state(id),
     desktop: app.desktops.state(id),
@@ -39,8 +50,13 @@ function summarizeThread(app: App, thread: StoredThread, approvals: Approval[]):
 }
 
 export function describeState(app: App): AppState {
-  const approvals = app.store.approvals.pending().map(({ callTaskId: _task, status: _status, ...approval }) => ({ ...approval, source: sourceOfTool(app.config, approval.tool) }));
-  const agents = [...app.config.agents.values()].sort((a, b) => Number(b.id === ORCHESTRATOR_ID) - Number(a.id === ORCHESTRATOR_ID));
+  const approvals = app.store.approvals.pending().map(({ callTaskId: _task, status: _status, ...approval }) => ({
+    ...approval,
+    source: sourceOfTool(app.config, approval.tool),
+  }));
+  const agents = [...app.config.agents.values()].sort(
+    (a, b) => Number(b.id === ORCHESTRATOR_ID) - Number(a.id === ORCHESTRATOR_ID),
+  );
   return {
     agents: agents.map((agent) => summarizeAgent(app, agent)),
     threads: app.store.threads.visible().map((thread) => summarizeThread(app, thread, approvals)),

@@ -3,7 +3,13 @@ import { api } from "./api.ts";
 import { Button } from "./ui/Button.tsx";
 import type { useAction } from "./useAction.ts";
 
-type Props = { thread: ThreadSummary; kind: NeedsYou["kind"]; action: ReturnType<typeof useAction>; variant?: "primary"; className?: string };
+type Props = {
+  thread: ThreadSummary;
+  kind: NeedsYou["kind"];
+  action: ReturnType<typeof useAction>;
+  variant?: "primary";
+  className?: string;
+};
 
 export const canContinue = (kind: NeedsYou["kind"]) => kind === "budget" || kind === "error";
 

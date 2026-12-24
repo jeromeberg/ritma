@@ -14,11 +14,21 @@ export class MailboxProblem extends Error {
   }
 }
 
-const userNames = ({ provider, user }: Account) => (provider === "icloud" ? [...new Set([user, user.split("@")[0]!])] : [user]);
+const userNames = ({ provider, user }: Account) =>
+  provider === "icloud" ? [...new Set([user, user.split("@")[0]!])] : [user];
 
 async function connectAs(user: string, { imap, password }: Account): Promise<ImapFlow> {
   const secure = imap.port === SECURE_PORT;
-  const client = new ImapFlow({ ...imap, secure, ...(secure ? {} : { doSTARTTLS: true }), auth: { user, pass: password }, logger: false, autoIdleDelay: LISTEN_AFTER_MS, connectionTimeout: CONNECT_TIMEOUT_MS, greetingTimeout: CONNECT_TIMEOUT_MS });
+  const client = new ImapFlow({
+    ...imap,
+    secure,
+    ...(secure ? {} : { doSTARTTLS: true }),
+    auth: { user, pass: password },
+    logger: false,
+    autoIdleDelay: LISTEN_AFTER_MS,
+    connectionTimeout: CONNECT_TIMEOUT_MS,
+    greetingTimeout: CONNECT_TIMEOUT_MS,
+  });
   client.on("error", () => client.close());
   await client.connect();
   return client;

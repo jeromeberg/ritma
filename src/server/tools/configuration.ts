@@ -10,34 +10,46 @@ import { builtinTool } from "./define.ts";
 import { textEditFields } from "./textEditFields.ts";
 
 type Target = { agentId: string; file: AgentFile } | "global";
-type ConfigurationAccess = { config: ConfigStore; agentId: string; createAgent(agent: NewAgent, author: string): Promise<{ id: string }> };
+type ConfigurationAccess = {
+  config: ConfigStore;
+  agentId: string;
+  createAgent(agent: NewAgent, author: string): Promise<{ id: string }>;
+};
 
 const ID = "[a-z0-9][a-z0-9-]{0,29}";
-const AGENT_PATH = new RegExp(`^agents/(${ID})/(agent\\.yaml|prompt\\.md|memory\\.md|routines\\.yaml|skills/${ID}\\.md)$`);
+const AGENT_PATH = new RegExp(
+  `^agents/(${ID})/(agent\\.yaml|prompt\\.md|memory\\.md|routines\\.yaml|skills/${ID}\\.md)$`,
+);
 const path = z.string().describe('"config.yaml", or for example "agents/coder/agent.yaml", from list_configuration');
 
 function parseTarget(config: ConfigStore, text: string): Target {
   if (text === GLOBAL_FILE) return "global";
   const [, agentId = "", file = ""] = AGENT_PATH.exec(text) ?? [];
-  if (!config.agents.has(agentId)) throw new Error(`${text} is not a configuration file. Use a path from list_configuration.`);
+  if (!config.agents.has(agentId))
+    throw new Error(`${text} is not a configuration file. Use a path from list_configuration.`);
   return { agentId, file: file as AgentFile };
 }
 
 function listPaths(config: ConfigStore): string[] {
-  const ofAgent = ([id, { skills }]: [string, { skills: object }]) => [...AGENT_FILES, ...Object.keys(skills).map(skillFile)].map((file) => `agents/${id}/${file}`);
+  const ofAgent = ([id, { skills }]: [string, { skills: object }]) =>
+    [...AGENT_FILES, ...Object.keys(skills).map(skillFile)].map((file) => `agents/${id}/${file}`);
   return [GLOBAL_FILE, ...[...config.agents].flatMap(ofAgent)];
 }
 
-const currentText = (config: ConfigStore, target: Target) => (target === "global" ? config.readGlobalFile() : config.readFile(target.agentId, target.file));
+const currentText = (config: ConfigStore, target: Target) =>
+  target === "global" ? config.readGlobalFile() : config.readFile(target.agentId, target.file);
 
 function readTarget(config: ConfigStore, target: Target, ownId: string): string {
-  if (target !== "global" && target.file === "memory.md" && target.agentId !== ownId) throw new Error("Another agent's memory is private. Use read_agent_memory, which asks the user.");
+  if (target !== "global" && target.file === "memory.md" && target.agentId !== ownId)
+    throw new Error("Another agent's memory is private. Use read_agent_memory, which asks the user.");
   return currentText(config, target);
 }
 
 function editTarget(config: ConfigStore, target: Target, edit: TextEdit, author: string): Promise<void> {
   const change = (current: string) => applyEdit(current, edit);
-  return target === "global" ? config.editGlobalFile(change, author) : config.editFile(target.agentId, target.file, change, author);
+  return target === "global"
+    ? config.editGlobalFile(change, author)
+    : config.editFile(target.agentId, target.file, change, author);
 }
 
 export function configurationTools({ config, agentId, createAgent }: ConfigurationAccess): ToolDefinition[] {
@@ -82,7 +94,8 @@ export function configurationTools({ config, agentId, createAgent }: Configurati
       effect: "outside",
       repeatable: false,
       alwaysAsks: true,
-      describeCall: ({ path: file, ...edit }) => describeEdit(file, () => currentText(config, parseTarget(config, file)), edit),
+      describeCall: ({ path: file, ...edit }) =>
+        describeEdit(file, () => currentText(config, parseTarget(config, file)), edit),
       async execute({ path: file, ...edit }) {
         await editTarget(config, parseTarget(config, file), edit, author);
         return { text: `${file} was changed.` };
@@ -104,7 +117,8 @@ export function configurationTools({ config, agentId, createAgent }: Configurati
     }),
     builtinTool({
       name: "create_agent",
-      description: "Create a new permanent agent with its own chat, files, memory and tools. The user must approve it. Change its other settings afterwards with change_configuration.",
+      description:
+        "Create a new permanent agent with its own chat, files, memory and tools. The user must approve it. Change its other settings afterwards with change_configuration.",
       parameters: newAgentSchema,
       effect: "outside",
       repeatable: false,

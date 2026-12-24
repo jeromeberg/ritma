@@ -12,7 +12,10 @@ const RELEASE = "---\nname: Release\ndescription: How to publish a version\n---\
 
 test("skill files load, fall back when invalid, and are versioned and undone", async (t) => {
   const directory = createDataDirectory(t, { agents: { coder: {} } });
-  writeFiles(directory, { "agents/coder/skills/release.md": RELEASE, "agents/coder/skills/plain.md": "# Tidy up\n\nRemove old files." });
+  writeFiles(directory, {
+    "agents/coder/skills/release.md": RELEASE,
+    "agents/coder/skills/plain.md": "# Tidy up\n\nRemove old files.",
+  });
   const store = await openConfigStore(directory);
   t.after(() => store.close());
   const skills = () => store.agents.get("coder")!.skills;
@@ -42,7 +45,10 @@ test("skill files load, fall back when invalid, and are versioned and undone", a
   const [creation] = await store.history("coder");
   await store.undo("coder", creation!.commit);
   assert.equal(existsSync(join(directory, "agents/coder/skills/new.md")), false);
-  await assert.rejects(store.editFile("coder", "skills/big.md", () => "x".repeat(40_001), "user"), /limit is 40000/);
+  await assert.rejects(
+    store.editFile("coder", "skills/big.md", () => "x".repeat(40_001), "user"),
+    /limit is 40000/,
+  );
   assert.equal(existsSync(join(directory, "agents/coder/skills/big.md")), false);
 });
 
@@ -53,7 +59,12 @@ test("an agent sees its skills, reads one, and saves and deletes its own", async
     const last = lastMessage(r);
     if (last.role === "toolResult") return { text: `got: ${last.text}` };
     if (last.text === "read") return { calls: [{ name: "read_skill", arguments: { id: "release" } }] };
-    if (last.text === "save") return { calls: [{ name: "save_skill", arguments: { id: "greet", description: "How to: greet", instructions: "Say hello." } }] };
+    if (last.text === "save")
+      return {
+        calls: [
+          { name: "save_skill", arguments: { id: "greet", description: "How to: greet", instructions: "Say hello." } },
+        ],
+      };
     return { calls: [{ name: "delete_skill", arguments: { id: "greet" } }] };
   };
   const directory = createDataDirectory(t, { agents: { coder: {}, other: {} } });
@@ -67,11 +78,17 @@ test("an agent sees its skills, reads one, and saves and deletes its own", async
   await ask("read", /^got: Run the tests first/);
   assert.match(system, /- release: How to publish a version/);
   await ask("save", /^got: .*greet was saved/);
-  assert.deepEqual(app.config.agents.get("coder")?.skills.greet, { description: "How to: greet", instructions: "Say hello." });
+  assert.deepEqual(app.config.agents.get("coder")?.skills.greet, {
+    description: "How to: greet",
+    instructions: "Say hello.",
+  });
   assert.deepEqual(app.config.agents.get("other")?.skills, {});
   await ask("delete", /^got: .*greet was deleted/);
   assert.equal(app.config.agents.get("coder")?.skills.greet, undefined);
-  assert.deepEqual((await app.config.history("coder")).slice(0, 2).map(({ author }) => author), ["agent:coder", "agent:coder"]);
+  assert.deepEqual(
+    (await app.config.history("coder")).slice(0, 2).map(({ author }) => author),
+    ["agent:coder", "agent:coder"],
+  );
 });
 
 test("skills are edited in the interface", async (t) => {
@@ -91,10 +108,16 @@ test("skills are edited in the interface", async (t) => {
 
 test("a file that is not named like a skill is reported and does not block the agent", async (t) => {
   const directory = createDataDirectory(t, { agents: { coder: {} } });
-  writeFiles(directory, { "agents/coder/skills/README.md": "About these skills", "agents/coder/skills/release.md": "Run the tests." });
+  writeFiles(directory, {
+    "agents/coder/skills/README.md": "About these skills",
+    "agents/coder/skills/release.md": "Run the tests.",
+  });
   const { app } = await openTestApp(t, directory, () => ({ text: "ok" }));
   assert.deepEqual(Object.keys(app.config.agents.get("coder")!.skills), ["release"]);
-  assert.deepEqual(app.config.problems.map(({ path }) => path), ["agents/coder/skills/README.md"]);
+  assert.deepEqual(
+    app.config.problems.map(({ path }) => path),
+    ["agents/coder/skills/README.md"],
+  );
   await app.config.editFile("coder", "prompt.md", () => "New prompt", "user");
   assert.equal(app.config.agents.get("coder")?.prompt, "New prompt");
 });

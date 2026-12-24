@@ -11,7 +11,11 @@ export function parseMemory(memory: string): MemoryLine[] {
 }
 
 export function replaceLine(memory: string, { index, prefix }: MemoryLine, text: string): string {
-  return memory.split("\n").with(index, `${prefix}${text.replace(/\s*\n\s*/g, " ").trim()}`).join("\n");
+  return memory
+    .split("\n")
+    .with(index, `${prefix}${text.replace(/\s*\n\s*/g, " ").trim()}`)
+    .join("\n");
 }
 
-export const removeLine = (memory: string, { index }: MemoryLine): string => memory.split("\n").toSpliced(index, 1).join("\n");
+export const removeLine = (memory: string, { index }: MemoryLine): string =>
+  memory.split("\n").toSpliced(index, 1).join("\n");

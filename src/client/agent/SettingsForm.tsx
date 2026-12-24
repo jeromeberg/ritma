@@ -7,7 +7,13 @@ import { useDraft } from "../useDraft.ts";
 
 export type SettingsFields = { draft: AgentSettings; change: (values: Partial<AgentSettings>) => void };
 
-export function SettingsForm({ agentId, children }: { agentId: string; children: (fields: SettingsFields) => ReactNode }) {
+export function SettingsForm({
+  agentId,
+  children,
+}: {
+  agentId: string;
+  children: (fields: SettingsFields) => ReactNode;
+}) {
   const { draft, change, save, isChanged, busy, error, note } = useDraft<AgentSettings>(
     { load: () => api.settings(agentId), save: (changes) => api.changeSettings(agentId, changes) },
     agentId,
@@ -22,8 +28,12 @@ export function SettingsForm({ agentId, children }: { agentId: string; children:
       {children({ draft, change })}
       <ErrorNote>{error}</ErrorNote>
       <div className="flex items-center justify-end gap-3">
-        <span role="status" className="text-xs text-muted">{note}</span>
-        <Button type="submit" variant="primary" disabled={busy || !isChanged}>Save changes</Button>
+        <span role="status" className="text-xs text-muted">
+          {note}
+        </span>
+        <Button type="submit" variant="primary" disabled={busy || !isChanged}>
+          Save changes
+        </Button>
       </div>
     </form>
   );

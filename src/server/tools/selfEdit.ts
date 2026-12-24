@@ -18,7 +18,8 @@ export function selfEditTools(config: ConfigStore, agentId: string): ToolDefinit
   return [
     builtinTool({
       name: "read_own_file",
-      description: "Read one of your own configuration files: your prompt, memory, settings or routines. Use read_skill for skills.",
+      description:
+        "Read one of your own configuration files: your prompt, memory, settings or routines. Use read_skill for skills.",
       parameters: z.object({ file: z.enum([...FREE_FILES, ...GUARDED_FILES]) }),
       effect: "none",
       repeatable: true,

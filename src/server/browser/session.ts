@@ -8,12 +8,17 @@ import type { UserInput } from "../live/userInput.ts";
 import { tellPrivacy, toStreamMessages } from "./input.ts";
 import { createPrivacy } from "./privacy.ts";
 
-type BrowserHost = ControlHost & { startContainer(): Promise<string>; stopContainer(): Promise<void>; isAlive(container: string): Promise<boolean> };
+type BrowserHost = ControlHost & {
+  startContainer(): Promise<string>;
+  stopContainer(): Promise<void>;
+  isAlive(container: string): Promise<boolean>;
+};
 
 export type BrowserReply = { text: string; interrupted: boolean };
 
 const RELAY = ["node", "/opt/relay.js"];
-const INTERRUPTED_NOTE = "The user controlled the browser in the meantime. Your action was not performed. This is the page now:";
+const INTERRUPTED_NOTE =
+  "The user controlled the browser in the meantime. Your action was not performed. This is the page now:";
 
 export function createBrowserSession(host: BrowserHost) {
   let container: string | undefined;
@@ -65,7 +70,8 @@ export function createBrowserSession(host: BrowserHost) {
 
   const perform = async (work: (commands: BrowserCommands) => Promise<string>): Promise<BrowserReply> => {
     const commands = createBrowserCommands(await ensureContainer());
-    if (needsFreshView) return { text: `${INTERRUPTED_NOTE}\n${describe(await look(commands, false))}`, interrupted: true };
+    if (needsFreshView)
+      return { text: `${INTERRUPTED_NOTE}\n${describe(await look(commands, false))}`, interrupted: true };
     try {
       return { text: await work(commands), interrupted: false };
     } catch (error) {
@@ -73,15 +79,20 @@ export function createBrowserSession(host: BrowserHost) {
     }
   };
 
-  const asAgent = (caller: AgentCaller, work: (commands: BrowserCommands) => Promise<string>): Promise<BrowserReply> => control.asAgent(caller, () => perform(work));
+  const asAgent = (caller: AgentCaller, work: (commands: BrowserCommands) => Promise<string>): Promise<BrowserReply> =>
+    control.asAgent(caller, () => perform(work));
 
   return {
-    asAgent, look, describe,
+    asAgent,
+    look,
+    describe,
     typedByAgent: (text: string) => privacy.agentTyped(text),
     showsPrivateText: ({ text }: PageView) => privacy.redact(text) !== text,
     describeElement(ref: string): string {
       const element = page.elements[ref];
-      return privacy.redact(`${element ? `${element.role} "${element.name}"` : `unknown element ${ref}`} on ${page.url || "an empty page"}`);
+      return privacy.redact(
+        `${element ? `${element.role} "${element.name}"` : `unknown element ${ref}`} on ${page.url || "an empty page"}`,
+      );
     },
     hasElement: (ref: string) => page.elements[ref] !== undefined,
     state: (): ControlState => ({ running: container !== undefined, control: control.current() }),
@@ -94,7 +105,11 @@ export function createBrowserSession(host: BrowserHost) {
       control.take(async () => {
         const name = await ensureContainer();
         privacy.knownValues(await createBrowserCommands(name).fieldValues());
-        const stream = openLiveStream([name, ...RELAY], { onFrame: (_frame, shown) => shown(), onUrl: () => undefined, onClose: () => loseControl(stream) });
+        const stream = openLiveStream([name, ...RELAY], {
+          onFrame: (_frame, shown) => shown(),
+          onUrl: () => undefined,
+          onClose: () => loseControl(stream),
+        });
         userStream = stream;
       }),
 
@@ -107,9 +122,11 @@ export function createBrowserSession(host: BrowserHost) {
     async openAsUser(url: string) {
       if (!control.byUser || !userStream) throw new UserError("Take control of the browser first");
       privacy.userEnteredText(url);
-      await createBrowserCommands(await ensureContainer()).run("open", url).catch(() => {
-        throw new UserError("This page could not be opened");
-      });
+      await createBrowserCommands(await ensureContainer())
+        .run("open", url)
+        .catch(() => {
+          throw new UserError("This page could not be opened");
+        });
     },
 
     returnControl: () =>

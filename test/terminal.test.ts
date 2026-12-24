@@ -15,7 +15,10 @@ const CONTROL_SEQUENCES = /\x1b(\[[?\d;]*[a-zA-Z]|\][^\x07]*\x07)/g;
 
 async function openTerminalApp(t: TestContext, agent: Record<string, unknown> = {}) {
   const requests: ScriptedRequest[] = [];
-  const directory = createDataDirectory(t, { agents: { dev: { tools: ["shell"], ...agent }, plain: { tools: [] } }, secrets: { APP_PASSWORD: "demo" } });
+  const directory = createDataDirectory(t, {
+    agents: { dev: { tools: ["shell"], ...agent }, plain: { tools: [] } },
+    secrets: { APP_PASSWORD: "demo" },
+  });
   const opened = await openTestApp(t, directory, (request) => {
     requests.push(request);
     return { text: "ok" };
@@ -38,7 +41,12 @@ function read(app: App) {
     },
     onEnd: () => void (ended = true),
   });
-  return { leave, ended: () => ended, seen: (expected: RegExp) => until(`${expected} is shown`, () => expected.exec(output.replace(CONTROL_SEQUENCES, "")), 8_000) };
+  return {
+    leave,
+    ended: () => ended,
+    seen: (expected: RegExp) =>
+      until(`${expected} is shown`, () => expected.exec(output.replace(CONTROL_SEQUENCES, "")), 8_000),
+  };
 }
 
 const processes = async (app: App, pattern: string) =>
@@ -75,7 +83,9 @@ test("the terminal is a real one, in the agent's own container", async (t) => {
   });
 
   await t.test("it has the limits of the agent", async () => {
-    await type("clear; id -u; ls /sys/class/net; touch /etc/x; grep NoNew /proc/self/status; ls -d /var/run/docker.sock\r");
+    await type(
+      "clear; id -u; ls /sys/class/net; touch /etc/x; grep NoNew /proc/self/status; ls -d /var/run/docker.sock\r",
+    );
     await screen.seen(/1000\s+lo\s[^]*Read-only file system[^]*NoNewPrivs:\s+1[^]*No such file/);
   });
 
@@ -90,7 +100,9 @@ test("the terminal is a real one, in the agent's own container", async (t) => {
 
   await t.test("a slow viewer holds the output back instead of filling memory", async () => {
     let shown = 0;
-    const leave = app.terminals.of("dev").watch({ onOutput: (bytes) => void (shown += bytes.length), onEnd: () => undefined });
+    const leave = app.terminals
+      .of("dev")
+      .watch({ onOutput: (bytes) => void (shown += bytes.length), onEnd: () => undefined });
     await type("head -c 20000000 /dev/zero | tr '\\0' x\r");
     await new Promise((resolve) => setTimeout(resolve, 1_500));
     assert.ok(shown < 3_000_000, String(shown));
@@ -136,10 +148,26 @@ test("the terminal is a real one, in the agent's own container", async (t) => {
 
   await t.test("it needs a login and the same origin", async () => {
     const from = { host: "localhost", origin: "http://localhost" };
-    for (const [method, url] of [["GET", `${terminal}/stream`], ["POST", terminal], ["DELETE", terminal], ["POST", `${terminal}/input`], ["POST", "/%61pi/agents/dev/terminal/size"]] as const) {
+    for (const [method, url] of [
+      ["GET", `${terminal}/stream`],
+      ["POST", terminal],
+      ["DELETE", terminal],
+      ["POST", `${terminal}/input`],
+      ["POST", "/%61pi/agents/dev/terminal/size"],
+    ] as const) {
       assert.equal((await server.inject({ method, url, headers: from })).statusCode, 401, url);
     }
-    assert.equal((await server.inject({ method: "POST", url: `${terminal}/input`, headers: { host: "localhost", origin: "http://evil.example" }, payload: { data: "x" } })).statusCode, 403);
+    assert.equal(
+      (
+        await server.inject({
+          method: "POST",
+          url: `${terminal}/input`,
+          headers: { host: "localhost", origin: "http://evil.example" },
+          payload: { data: "x" },
+        })
+      ).statusCode,
+      403,
+    );
   });
 
   await sendMessage(app, chatOf(app, "dev").id, "hello");
@@ -158,7 +186,9 @@ test("on a computer the terminal has sudo, stays blocked and leaves nothing behi
   const type = (data: string) => call("POST", `${terminal}/input`, { data });
   await type("sudo id -u; curl -s -m 4 http://192.168.1.1 || echo blocked-$((1+1)); sudo nft flush ruleset\r");
   await screen.seen(/[\r\n]0\s[^]*blocked-2[^]*not permitted/);
-  await type("sudo setsid -f sleep 403; sudo -u nobody setsid -f sleep 404; setsid -f sleep 405; sudo env -i setsid -f sleep 406; echo ready-$((1+4))\r");
+  await type(
+    "sudo setsid -f sleep 403; sudo -u nobody setsid -f sleep 404; setsid -f sleep 405; sudo env -i setsid -f sleep 406; echo ready-$((1+4))\r",
+  );
   await screen.seen(/ready-5/);
   assert.match(await processes(app, "sleep 40[3456]$"), /root[^]*nobody|nobody[^]*root/);
   await call("DELETE", terminal);

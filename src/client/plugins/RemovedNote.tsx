@@ -13,10 +13,21 @@ export function RemovedNote({ plugin: { id, name }, onClose }: { plugin: PluginS
   return (
     <section role="status" className="grid gap-2 rounded-xl bg-sunken px-4 py-3">
       <div className="flex items-center gap-3">
-        <p className="min-w-0 flex-1 wrap-anywhere">{name} was removed. Its data and keys are still saved and come back if you install it again.</p>
+        <p className="min-w-0 flex-1 wrap-anywhere">
+          {name} was removed. Its data and keys are still saved and come back if you install it again.
+        </p>
         <IconButton icon="close" label="Close this note" onClick={onClose} />
       </div>
-      <div><ConfirmButton icon="trash" label="Delete data" fullLabel={`Delete data of ${name}`} question={`Delete everything saved in ${name}? This cannot be undone.`} disabled={busy} onConfirm={() => void deleteData()} /></div>
+      <div>
+        <ConfirmButton
+          icon="trash"
+          label="Delete data"
+          fullLabel={`Delete data of ${name}`}
+          question={`Delete everything saved in ${name}? This cannot be undone.`}
+          disabled={busy}
+          onConfirm={() => void deleteData()}
+        />
+      </div>
       <ErrorNote>{error}</ErrorNote>
     </section>
   );

@@ -8,7 +8,10 @@ export function openLocalStore(folder: string): Store {
   const pathOf = (name: string) => join(folder, basename(name));
   const read = (name: string) => ({ name, data: readFileSync(pathOf(name), "utf8") });
   return {
-    list: async () => readdirSync(folder).filter((name) => name.endsWith(".ics")).map(read),
+    list: async () =>
+      readdirSync(folder)
+        .filter((name) => name.endsWith(".ics"))
+        .map(read),
     async get(name) {
       if (!name.endsWith(".ics") || !existsSync(pathOf(name))) throw new Error(GONE);
       return read(name);

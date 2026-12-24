@@ -43,8 +43,25 @@ export type PluginSummary = PluginManifest & {
 export type PluginDetails = { files: string[]; tools: McpTool[]; readme: string | null };
 export type BundledPlugin = PluginManifest & { id: string; isInstalled: boolean; hasUpdate: boolean };
 
-export type PluginDraftSummary = { id: string; name: string; hash: string; agentId: string; submittedAt: number; isUpdate: boolean };
+export type PluginDraftSummary = {
+  id: string;
+  name: string;
+  hash: string;
+  agentId: string;
+  submittedAt: number;
+  isUpdate: boolean;
+};
 export type PluginInheritance = { hasData: boolean; keys: string[]; agents: string[] };
-export type PluginDraft = PluginDraftSummary & PluginDetails & { inherits: PluginInheritance; manifest: PluginManifest; installed: PluginManifest | null; difference: string };
+export type PluginDraft = PluginDraftSummary &
+  PluginDetails & {
+    inherits: PluginInheritance;
+    manifest: PluginManifest;
+    installed: PluginManifest | null;
+    difference: string;
+  };
 
-export type ViewToolResult = { content: { type: string; text?: string }[]; structuredContent?: Record<string, unknown>; isError?: boolean };
+export type ViewToolResult = {
+  content: { type: string; text?: string }[];
+  structuredContent?: Record<string, unknown>;
+  isError?: boolean;
+};

@@ -15,8 +15,15 @@ function callEngine(path: string, body: object, headers: Record<string, string> 
   connection.on("error", () => undefined);
   const payload = JSON.stringify(body);
   const call = request({
-    method: "POST", path, createConnection: () => connection,
-    headers: { host: "docker", "content-type": "application/json", "content-length": Buffer.byteLength(payload), ...headers },
+    method: "POST",
+    path,
+    createConnection: () => connection,
+    headers: {
+      host: "docker",
+      "content-type": "application/json",
+      "content-length": Buffer.byteLength(payload),
+      ...headers,
+    },
   });
   const ignoreLateErrors = () => undefined;
   call.on("error", ignoreLateErrors);
@@ -37,7 +44,11 @@ async function ask(path: string, body: object = {}): Promise<unknown> {
 }
 
 async function attach(id: string): Promise<{ stream: Duplex; close: () => void }> {
-  const { call, close } = callEngine(`/exec/${id}/start`, { Detach: false, Tty: true }, { connection: "Upgrade", upgrade: "tcp" });
+  const { call, close } = callEngine(
+    `/exec/${id}/start`,
+    { Detach: false, Tty: true },
+    { connection: "Upgrade", upgrade: "tcp" },
+  );
   return new Promise((resolve, reject) => {
     const fail = (error: Error) => {
       close();
@@ -54,9 +65,19 @@ async function attach(id: string): Promise<{ stream: Duplex; close: () => void }
 
 export async function openTerminalExec({ container, user, command, environment }: Exec): Promise<TerminalExec> {
   const created = await ask(`/containers/${encodeURIComponent(container)}/exec`, {
-    AttachStdin: true, AttachStdout: true, AttachStderr: true, Tty: true, User: user, Cmd: command, Env: environment,
+    AttachStdin: true,
+    AttachStdout: true,
+    AttachStderr: true,
+    Tty: true,
+    User: user,
+    Cmd: command,
+    Env: environment,
   });
   const { Id: id } = created as { Id: string };
   const { stream, close } = await attach(id);
-  return { stream, close, resize: async ({ columns, rows }) => void (await ask(`/exec/${id}/resize?w=${columns}&h=${rows}`)) };
+  return {
+    stream,
+    close,
+    resize: async ({ columns, rows }) => void (await ask(`/exec/${id}/resize?w=${columns}&h=${rows}`)),
+  };
 }

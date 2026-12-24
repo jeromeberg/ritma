@@ -1,6 +1,14 @@
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import type { AccountKind, CalendarSettings, EventContent, EventEntry, EventList, Overview, Scope } from "../shared/protocol.ts";
+import type {
+  AccountKind,
+  CalendarSettings,
+  EventContent,
+  EventEntry,
+  EventList,
+  Overview,
+  Scope,
+} from "../shared/protocol.ts";
 import { type EventRef, parseEventId, writeEventId } from "./eventId.ts";
 import { readFile } from "./ics/calendarFile.ts";
 import { changeFile, createFile, removeOccurrence } from "./ics/changeEvent.ts";
@@ -33,7 +41,11 @@ export function openPlanner(folder: string) {
     if (account === null) return openLocalStore(folderOf(id));
     return openCaldavStore(connectionOf(registry.accounts().find((each) => each.id === account)!), url!);
   };
-  const toEntry = (calendar: string, name: string, { key, ...occurrence }: Occurrence): EventEntry => ({ ...occurrence, calendar, id: writeEventId({ calendar, name, key }) });
+  const toEntry = (calendar: string, name: string, { key, ...occurrence }: Occurrence): EventEntry => ({
+    ...occurrence,
+    calendar,
+    id: writeEventId({ calendar, name, key }),
+  });
   const read = (calendar: string, { name, data }: StoredFile, range: Range): EventEntry[] => {
     try {
       return occurrencesIn(readFile(data), range, zone()).map((occurrence) => toEntry(calendar, name, occurrence));
@@ -49,8 +61,12 @@ export function openPlanner(folder: string) {
   };
   const openForChange = async (ref: EventRef, scope: Scope) => {
     const opened = await open(ref);
-    if (opened.entry.guests > 0) throw new Error("This event has guests. Change it in your calendar app, because the guests may get a message about it.");
-    if (scope === "this" && ref.key === null && opened.entry.repeat) throw new Error("This event repeats. Give the id of one of its dates, or change all of them.");
+    if (opened.entry.guests > 0)
+      throw new Error(
+        "This event has guests. Change it in your calendar app, because the guests may get a message about it.",
+      );
+    if (scope === "this" && ref.key === null && opened.entry.repeat)
+      throw new Error("This event repeats. Give the id of one of its dates, or change all of them.");
     return opened;
   };
   const refreshAccount = async (account: Account) => {
@@ -69,13 +85,16 @@ export function openPlanner(folder: string) {
       await Promise.all(registry.accounts().map(refreshAccount));
       return {
         calendars: registry.calendars().map(({ url: _, ...calendar }) => calendar),
-        accounts: registry.accounts().map(({ password: _, ...account }) => ({ ...account, problem: problems.get(account.id) ?? null })),
+        accounts: registry
+          .accounts()
+          .map(({ password: _, ...account }) => ({ ...account, problem: problems.get(account.id) ?? null })),
       };
     },
     async connect({ kind, user, server, password }: AccountSettings): Promise<void> {
       const account: Account = { id: newId(), kind, user, password, server: kind === "icloud" ? ICLOUD : server };
       checkServer(account);
-      if (registry.accounts().some((each) => each.user === user && each.server === account.server)) throw new Error(`${user} is already connected.`);
+      if (registry.accounts().some((each) => each.user === user && each.server === account.server))
+        throw new Error(`${user} is already connected.`);
       const found = await connectionOf(account).calendars();
       registry.addAccount(account);
       registry.updateRemote(account.id, found);
@@ -92,13 +111,20 @@ export function openPlanner(folder: string) {
       return id;
     },
     removeCalendar(id: string) {
-      if (registry.calendar(id).account !== null) throw new Error("Remove this calendar in the app that it comes from.");
+      if (registry.calendar(id).account !== null)
+        throw new Error("Remove this calendar in the app that it comes from.");
       registry.removeCalendar(id);
       rmSync(folderOf(id), { recursive: true, force: true });
     },
     async list(calendars: Calendar[], range: Range): Promise<EventList> {
-      const results = await Promise.allSettled(calendars.map(async (calendar) => (await storeOf(calendar).list(range)).flatMap((file) => read(calendar.id, file, range))));
-      const failures = results.flatMap((result, index) => (result.status === "rejected" ? [`${calendars[index]!.name}: ${messageOf(result.reason)}`] : []));
+      const results = await Promise.allSettled(
+        calendars.map(async (calendar) =>
+          (await storeOf(calendar).list(range)).flatMap((file) => read(calendar.id, file, range)),
+        ),
+      );
+      const failures = results.flatMap((result, index) =>
+        result.status === "rejected" ? [`${calendars[index]!.name}: ${messageOf(result.reason)}`] : [],
+      );
       const events = results.flatMap((result) => (result.status === "fulfilled" ? result.value : []));
       return { events: events.sort((one, other) => one.start.localeCompare(other.start)), problems: failures };
     },
@@ -114,7 +140,16 @@ export function openPlanner(folder: string) {
     async change(id: string, scope: Scope, change: Partial<EventContent>): Promise<void> {
       const ref = parseEventId(id);
       const { store, file, entry } = await openForChange(ref, scope);
-      const content = { title: entry.title, start: entry.start, end: entry.end, isAllDay: entry.isAllDay, location: entry.location, notes: entry.notes, repeat: entry.repeat, ...change };
+      const content = {
+        title: entry.title,
+        start: entry.start,
+        end: entry.end,
+        isAllDay: entry.isAllDay,
+        location: entry.location,
+        notes: entry.notes,
+        repeat: entry.repeat,
+        ...change,
+      };
       await store.replace(file, changeFile(file.data, ref.key, scope, content, zone()));
     },
     async remove(id: string, scope: Scope): Promise<void> {

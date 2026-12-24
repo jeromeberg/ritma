@@ -5,24 +5,24 @@ A routine starts a thread on a schedule, or when a plugin reports something. `ag
 ```yaml
 morning-news:
   title: Morning news
-  schedule: "0 8 * * 1-5"      # minute, hour, day of month, month, weekday
+  schedule: "0 8 * * 1-5" # minute, hour, day of month, month, weekday
   task: Summarize the news.
-  enabled: true                # false means paused
-  model: anthropic/claude-haiku-5-5   # optional, otherwise the agent's model
+  enabled: true # false means paused
+  model: anthropic/claude-haiku-5-5 # optional, otherwise the agent's model
 new-mail:
   title: New mail
-  on: mail/received            # instead of schedule: plugin/event
+  on: mail/received # instead of schedule: plugin/event
   task: Read the new mail and tell me what matters.
 ```
 
 Common schedules, in the timezone from `config.yaml`:
 
-| When | `schedule` |
-|---|---|
-| Every day at 08:00 | `0 8 * * *` |
-| Weekdays at 08:30 | `30 8 * * 1-5` |
-| Weekends at 10:00 | `0 10 * * 0,6` |
-| Every Monday at 09:00 | `0 9 * * 1` |
+| When                  | `schedule`     |
+| --------------------- | -------------- |
+| Every day at 08:00    | `0 8 * * *`    |
+| Weekdays at 08:30     | `30 8 * * 1-5` |
+| Weekends at 10:00     | `0 10 * * 0,6` |
+| Every Monday at 09:00 | `0 9 * * 1`    |
 
 In the interface, use **Routines** in the sidebar or in the panel next to a chat, or type `/routine`. You choose days and a time there; other cron patterns are under Custom.
 

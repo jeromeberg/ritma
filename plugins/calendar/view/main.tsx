@@ -7,4 +7,6 @@ import { startScreen } from "../../common/view/startScreen.ts";
 import { createApi } from "./api.ts";
 import { App } from "./App.tsx";
 
-startScreen<HostEvents>("Calendar", ({ host, listen }) => <App api={createApi(host)} context={host.context} listen={listen} />);
+startScreen<HostEvents>("Calendar", ({ host, listen }) => (
+  <App api={createApi(host)} context={host.context} listen={listen} />
+));

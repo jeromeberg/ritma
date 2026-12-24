@@ -24,16 +24,29 @@ export function App({ api, context, listen }: Props) {
       onContext: ({ theme }) => theme && setTheme(theme),
       onChanged: () => setChanges((count) => count + 1),
       onOpenFile: ({ name, data }) => {
-        api.importFile(name, data).then(({ id }) => setOpened({ id, isFromFiles: true })).catch((error) => say(messageOf(error)));
+        api
+          .importFile(name, data)
+          .then(({ id }) => setOpened({ id, isFromFiles: true }))
+          .catch((error) => say(messageOf(error)));
       },
     });
   }, [api, listen]);
 
   return (
     <>
-      {opened
-        ? <SpreadsheetPage key={opened.id} api={api} {...opened} changes={changes} theme={theme} say={say} onClose={() => setOpened(undefined)} />
-        : <SpreadsheetList api={api} changes={changes} onOpen={(id) => setOpened({ id, isFromFiles: false })} />}
+      {opened ? (
+        <SpreadsheetPage
+          key={opened.id}
+          api={api}
+          {...opened}
+          changes={changes}
+          theme={theme}
+          say={say}
+          onClose={() => setOpened(undefined)}
+        />
+      ) : (
+        <SpreadsheetList api={api} changes={changes} onOpen={(id) => setOpened({ id, isFromFiles: false })} />
+      )}
       {toast}
     </>
   );

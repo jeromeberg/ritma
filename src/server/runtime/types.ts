@@ -57,7 +57,15 @@ export type Submission = {
 
 type RunFailure = { reason: string; detail: string };
 export type ConversationStatus = { busy: boolean; failure: RunFailure | null; lastText: string };
-export type ModelUsage = { model: string; input: number; output: number; cacheRead: number; cacheWrite: number; dollars: number; priceKnown: boolean };
+export type ModelUsage = {
+  model: string;
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  dollars: number;
+  priceKnown: boolean;
+};
 type ConversationUpdate = { messages: Message[]; hasEarlier: boolean; live: LiveState };
 
 export type Runtime = {
@@ -78,7 +86,10 @@ export type Runtime = {
   answerApproval(callTaskId: number, allow: boolean): Promise<"delivered" | "closed">;
   status(conversationId: number): Promise<ConversationStatus>;
   usage(conversationId: number): Promise<ModelUsage[]>;
-  messagesBefore(conversationId: number, before: number | undefined): Promise<{ messages: Message[]; hasEarlier: boolean }>;
+  messagesBefore(
+    conversationId: number,
+    before: number | undefined,
+  ): Promise<{ messages: Message[]; hasEarlier: boolean }>;
   inspect(conversationId: number): Promise<Pick<Inspection, "systemPrompt"> & { tools: OfferedTool[] }>;
   watch(conversationId: number, listener: (update: ConversationUpdate) => void): Promise<() => void>;
   signIn: SignIn;

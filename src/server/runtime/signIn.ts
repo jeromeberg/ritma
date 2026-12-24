@@ -14,7 +14,11 @@ function readDeviceId(path: string): string {
   return readFileSync(path, "utf8").trim();
 }
 
-export async function createSignIn(catalog: ProviderCatalog, deviceIdPath: string, onChange: () => void): Promise<SignIn> {
+export async function createSignIn(
+  catalog: ProviderCatalog,
+  deviceIdPath: string,
+  onChange: () => void,
+): Promise<SignIn> {
   let signedIn = await catalog.isSignedIn();
   let attempt: { url: string | null; paste: PromiseWithResolvers<string> } | undefined;
   let error: string | null = null;

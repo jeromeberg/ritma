@@ -29,6 +29,12 @@ test("a migration that fails changes nothing", (t) => {
   assert.throws(() => openDatabase(path), /already exists/);
   assert.equal(versionOf(path), 0);
   const database = new DatabaseSync(path);
-  assert.deepEqual(database.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(({ name }) => name), ["approvals"]);
+  assert.deepEqual(
+    database
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+      .all()
+      .map(({ name }) => name),
+    ["approvals"],
+  );
   database.close();
 });

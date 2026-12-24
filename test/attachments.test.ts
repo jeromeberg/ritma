@@ -11,7 +11,11 @@ import { startEndpoint } from "./support/endpoint.ts";
 import { openSignedInServer } from "./support/server.ts";
 
 const encode = (content: string | Uint8Array) => Buffer.from(content).toString("base64");
-const attachment = (name: string, content: string | Uint8Array, type = "text/plain") => ({ name, type, data: encode(content) });
+const attachment = (name: string, content: string | Uint8Array, type = "text/plain") => ({
+  name,
+  type,
+  data: encode(content),
+});
 const picture = { name: "dot.png", type: "image/png", data: PIXEL };
 
 async function userMessages(app: App, agentId: string) {
@@ -31,7 +35,11 @@ test("file names are cleaned", () => {
 
 test("an agent without a workspace gets images and text, and nothing else", async (t) => {
   const endpoint = await startEndpoint(t, () => ({ text: "ok" }));
-  const directory = createDataDirectory(t, { agents: { helper: {}, blind: { model: "local/small" } }, config: { providers: { compatible: { local: endpoint.provider } } }, secrets: { APP_PASSWORD: "demo" } });
+  const directory = createDataDirectory(t, {
+    agents: { helper: {}, blind: { model: "local/small" } },
+    config: { providers: { compatible: { local: endpoint.provider } } },
+    secrets: { APP_PASSWORD: "demo" },
+  });
   const requests: ScriptedRequest[] = [];
   const { app } = await openTestApp(t, directory, (request) => {
     requests.push(request);
@@ -43,18 +51,27 @@ test("an agent without a workspace gets images and text, and nothing else", asyn
 
   assert.equal((await send([attachment("notes.txt", "remember the milk"), picture], "look")).status, 200);
   const { text } = lastMessage(await until("the model is asked", () => requests[0]));
-  assert.match(text, /^look[^]*Attached file: notes\.txt\n<untrusted-data id="\w+" source="notes\.txt">\nremember the milk\n[^]*Attached image: dot\.png\[image\]$/);
+  assert.match(
+    text,
+    /^look[^]*Attached file: notes\.txt\n<untrusted-data id="\w+" source="notes\.txt">\nremember the milk\n[^]*Attached image: dot\.png\[image\]$/,
+  );
   const [message] = await userMessages(app, "helper");
   assert.deepEqual([message?.text, message?.attachments.length, message?.images], ["look", 2, 1]);
 
   const image = await call("GET", `${url}/${message!.id}/images/0`);
-  assert.deepEqual([image.status, image.headers["content-type"], image.raw.toString("base64")], [200, "image/png", PIXEL]);
+  assert.deepEqual(
+    [image.status, image.headers["content-type"], image.raw.toString("base64")],
+    [200, "image/png", PIXEL],
+  );
   assert.equal((await call("GET", `${url}/${message!.id}/images/1`)).status, 404);
   assert.equal((await server.inject({ url: `${url}/${message!.id}/images/0` })).statusCode, 401);
   const other = `/api/threads/${chatOf(app, "blind").id}/messages`;
   assert.equal((await call("GET", `${other}/${message!.id}/images/0`)).status, 404);
 
-  assert.match((await send([attachment("a.pdf", new Uint8Array([37, 80, 0, 255]), "application/pdf")])).body, /cannot open a\.pdf/);
+  assert.match(
+    (await send([attachment("a.pdf", new Uint8Array([37, 80, 0, 255]), "application/pdf")])).body,
+    /cannot open a\.pdf/,
+  );
   assert.match((await send([attachment("long.txt", "x".repeat(100_001))])).body, /cannot open long\.txt/);
   assert.match((await send([{ ...picture, data: encode("not an image") }])).body, /could not be read as an image/);
   assert.match((await call("POST", other, { text: "", files: [picture] })).body, /cannot read images/);
@@ -65,11 +82,16 @@ test("an agent without a workspace gets images and text, and nothing else", asyn
   assert.equal((await userMessages(app, "helper")).length, 1);
 
   assert.equal((await send([picture])).status, 200);
-  await until("the default text is used", async () => (await userMessages(app, "helper")).some((each) => each.text === "See the attached files."));
+  await until("the default text is used", async () =>
+    (await userMessages(app, "helper")).some((each) => each.text === "See the attached files."),
+  );
 });
 
 test("files are saved in the agent's own workspace without overwriting", async (t) => {
-  const directory = createDataDirectory(t, { agents: { alice: { tools: ["files"] }, bob: { tools: ["shell"] } }, secrets: { APP_PASSWORD: "demo" } });
+  const directory = createDataDirectory(t, {
+    agents: { alice: { tools: ["files"] }, bob: { tools: ["shell"] } },
+    secrets: { APP_PASSWORD: "demo" },
+  });
   const { app, close } = await openTestApp(t, directory, () => ({ text: "ok" }));
   t.after(async () => {
     const { instance } = app.containers;
@@ -80,15 +102,27 @@ test("files are saved in the agent's own workspace without overwriting", async (
   const run = (agentId: string, command: string) => runAs(app, agentId, command);
 
   const binary = Uint8Array.from({ length: 10 * 1024 * 1024 }, (_, index) => (index * 31) % 256);
-  const files = [attachment("data.bin", binary, "application/octet-stream"), attachment("a b.txt", "first"), attachment("../a b.txt", "second"), picture];
+  const files = [
+    attachment("data.bin", binary, "application/octet-stream"),
+    attachment("a b.txt", "first"),
+    attachment("../a b.txt", "second"),
+    picture,
+  ];
   const sent = await call("POST", `/api/threads/${chatOf(app, "alice").id}/messages`, { text: "keep these", files });
   assert.equal(sent.status, 200, sent.body);
-  const [message] = await until("it is stored", async () => ((await userMessages(app, "alice")).length > 0 ? userMessages(app, "alice") : undefined));
+  const [message] = await until("it is stored", async () =>
+    (await userMessages(app, "alice")).length > 0 ? userMessages(app, "alice") : undefined,
+  );
   assert.deepEqual(message?.attachments, [
-    "Attached file: data.bin, saved as uploads/data.bin", "Attached file: a b.txt, saved as uploads/a b.txt",
-    "Attached file: a b.txt, saved as uploads/a b-1.txt", "Attached image: dot.png, saved as uploads/dot.png",
+    "Attached file: data.bin, saved as uploads/data.bin",
+    "Attached file: a b.txt, saved as uploads/a b.txt",
+    "Attached file: a b.txt, saved as uploads/a b-1.txt",
+    "Attached image: dot.png, saved as uploads/dot.png",
   ]);
-  const { stdout } = await run("alice", 'cat "uploads/a b.txt" "uploads/a b-1.txt"; sha256sum uploads/data.bin | cut -c1-64; base64 -w0 uploads/dot.png');
+  const { stdout } = await run(
+    "alice",
+    'cat "uploads/a b.txt" "uploads/a b-1.txt"; sha256sum uploads/data.bin | cut -c1-64; base64 -w0 uploads/dot.png',
+  );
   const expected = execFileSync("shasum", ["-a", "256"], { input: binary, encoding: "utf8" }).slice(0, 64);
   assert.equal(stdout, `firstsecond${expected}\n${PIXEL}`);
   assert.equal((await run("bob", "find /workspace -name 'data.bin' -o -name '*.txt'")).stdout, "");

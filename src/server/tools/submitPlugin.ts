@@ -11,13 +11,17 @@ import { agentOf, sandboxOf, threadOfConversation, workingDirectory } from "../t
 import { builtinTool } from "./define.ts";
 import { markUntrusted } from "./untrusted.ts";
 
-const NEXT_STEP = "The user can now review, try and install it. You cannot install it yourself. Submit it again to replace this draft.";
+const NEXT_STEP =
+  "The user can now review, try and install it. You cannot install it yourself. Submit it again to replace this draft.";
 
 function describe(id: string, { tools, problem, note }: SubmittedDraft): string {
   const source = `plugin draft ${id}`;
-  const result = problem !== undefined ? `The server did not start:\n${markUntrusted(source, cutText(problem))}`
-    : tools.length > 0 ? `Its tools:\n${markUntrusted(source, cutText(tools.map(({ name, description }) => `${name}: ${description}`).join("\n")))}`
-    : note;
+  const result =
+    problem !== undefined
+      ? `The server did not start:\n${markUntrusted(source, cutText(problem))}`
+      : tools.length > 0
+        ? `Its tools:\n${markUntrusted(source, cutText(tools.map(({ name, description }) => `${name}: ${description}`).join("\n")))}`
+        : note;
   return [`The draft ${id} was saved.`, result, NEXT_STEP].join("\n");
 }
 
@@ -35,7 +39,11 @@ export function submitPluginTool(app: App, agentId: string): ToolDefinition {
     repeatable: false,
     async execute({ folder, id }, { conversationId }) {
       const thread = threadOfConversation(app, conversationId);
-      const files = await workspaceFiles(app.containers, sandboxOf(app, agentOf(app, thread))).collect(posix.resolve(workingDirectory(thread), folder), MAX_PLUGIN_FILES, MAX_PLUGIN_BYTES);
+      const files = await workspaceFiles(app.containers, sandboxOf(app, agentOf(app, thread))).collect(
+        posix.resolve(workingDirectory(thread), folder),
+        MAX_PLUGIN_FILES,
+        MAX_PLUGIN_BYTES,
+      );
       const submitted = await app.drafts.submit(id, files, agentId);
       return { text: describe(id, submitted), isError: submitted.problem !== undefined };
     },

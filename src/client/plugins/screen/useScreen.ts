@@ -8,13 +8,31 @@ import { offerDownload } from "./offerDownload.ts";
 import { readLook } from "./screenLook.ts";
 import type { Question } from "./useQuestion.ts";
 
-export type OpenedFile = { name: string; read: () => Promise<ArrayBuffer>; save: (name: string, data: ArrayBuffer) => Promise<{ name: string }> };
-export type ScreenSource = { base: string; confirm: string[]; changes: number; agents: PluginAgent[]; file?: OpenedFile; onToolCalled?: (name: string) => void; onDescribed?: (text: string) => void; onThreadSuggested?: (task: string) => void; page?: OpenPage };
+export type OpenedFile = {
+  name: string;
+  read: () => Promise<ArrayBuffer>;
+  save: (name: string, data: ArrayBuffer) => Promise<{ name: string }>;
+};
+export type ScreenSource = {
+  base: string;
+  confirm: string[];
+  changes: number;
+  agents: PluginAgent[];
+  file?: OpenedFile;
+  onToolCalled?: (name: string) => void;
+  onDescribed?: (text: string) => void;
+  onThreadSuggested?: (task: string) => void;
+  page?: OpenPage;
+};
 type Status = "starting" | "slow" | "ready" | "left";
 
 const SLOW_AFTER = 15_000;
 
-export function useScreen(frame: RefObject<HTMLIFrameElement | null>, source: ScreenSource, ask: (question: Question) => Promise<void>) {
+export function useScreen(
+  frame: RefObject<HTMLIFrameElement | null>,
+  source: ScreenSource,
+  ask: (question: Question) => Promise<void>,
+) {
   const [status, setStatus] = useState<Status>("starting");
   const [error, setError] = useState("");
   const connection = useRef<ScreenConnection>(undefined);

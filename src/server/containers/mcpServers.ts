@@ -8,7 +8,14 @@ import { forwardingOptions, forwardingRules, waitForForwarder } from "./forwarde
 import { applyRules, hostNetworks, internetRules, startGuard } from "./guard.ts";
 import { openPluginImages, type PluginImages } from "./pluginImages.ts";
 
-type ServerRun = { source: ServerSource; server: LocalServer; owner: string; isTrial: boolean; limits: ContainerLimits; environment: Record<string, string> };
+type ServerRun = {
+  source: ServerSource;
+  server: LocalServer;
+  owner: string;
+  isTrial: boolean;
+  limits: ContainerLimits;
+  environment: Record<string, string>;
+};
 type CreatedServer = { id: string; stop(): Promise<void> };
 type Hosts = LocalServer["hosts"];
 
@@ -21,14 +28,20 @@ export type McpServerContainers = {
   close(): void;
 };
 
-type Setting = { instance: string; nameOf(name: string): string; cleaned: Promise<unknown>; reportError(message: string): void };
+type Setting = {
+  instance: string;
+  nameOf(name: string): string;
+  cleaned: Promise<unknown>;
+  reportError(message: string): void;
+};
 
 const STOP_SECONDS = "3";
 const NETWORK_CHECK_MS = 60_000;
 const CODE_DIRECTORY = "/plugin";
 const TRIAL_DATA = "/data:size=256m";
 
-const rulesFor = (hosts: Hosts, networks: string[]) => (hosts === "any" ? internetRules(networks) : forwardingRules(networks));
+const rulesFor = (hosts: Hosts, networks: string[]) =>
+  hosts === "any" ? internetRules(networks) : forwardingRules(networks);
 
 export function openMcpServerContainers({ instance, nameOf, cleaned, reportError }: Setting): McpServerContainers {
   const lock = createLocks();
@@ -36,7 +49,8 @@ export function openMcpServerContainers({ instance, nameOf, cleaned, reportError
   const current = new Map<string, string>();
   const guarded = new Map<string, { hosts: Hosts; networks: string[] }>();
 
-  const containerOf = ({ kind, id }: Pick<ServerSource, "kind" | "id">, owner: string, isTrial: boolean) => nameOf(`${kind}_${id}_${isTrial ? "trial" : owner === YOU ? "you" : `agent_${owner}`}`);
+  const containerOf = ({ kind, id }: Pick<ServerSource, "kind" | "id">, owner: string, isTrial: boolean) =>
+    nameOf(`${kind}_${id}_${isTrial ? "trial" : owner === YOU ? "you" : `agent_${owner}`}`);
   const volumeOf = (pluginId: string) => nameOf(`plugin_${pluginId}_data`);
   const guardOf = (container: string) => `${container}_guard`;
 
@@ -60,7 +74,12 @@ export function openMcpServerContainers({ instance, nameOf, cleaned, reportError
     const networks = hostNetworks();
     guarded.set(container, { hosts, networks });
     const name = guardOf(container);
-    const guard = { name, label: instanceLabel(instance), hostname, ...(hosts === "any" ? {} : forwardingOptions(hosts)) };
+    const guard = {
+      name,
+      label: instanceLabel(instance),
+      hostname,
+      ...(hosts === "any" ? {} : forwardingOptions(hosts)),
+    };
     await startGuard(guard, false, rulesFor(hosts, networks));
     if (hosts !== "any") await waitForForwarder(name);
     return `container:${name}`;
@@ -69,8 +88,25 @@ export function openMcpServerContainers({ instance, nameOf, cleaned, reportError
   const prepareVolume = async (pluginId: string) => {
     const volume = volumeOf(pluginId);
     await dockerOrThrow([
-      "run", "--rm", "--label", instanceLabel(instance), "--network", "none", "--user", "0:0", "--cap-drop", "ALL", "--cap-add", "CHOWN", "--read-only",
-      "--volume", `${volume}:/data:nocopy`, AGENT_IMAGE, "chown", "1000:1000", "/data",
+      "run",
+      "--rm",
+      "--label",
+      instanceLabel(instance),
+      "--network",
+      "none",
+      "--user",
+      "0:0",
+      "--cap-drop",
+      "ALL",
+      "--cap-add",
+      "CHOWN",
+      "--read-only",
+      "--volume",
+      `${volume}:/data:nocopy`,
+      AGENT_IMAGE,
+      "chown",
+      "1000:1000",
+      "/data",
     ]);
     return volume;
   };
@@ -85,11 +121,29 @@ export function openMcpServerContainers({ instance, nameOf, cleaned, reportError
     const image = await images.prepare(source.plugin, server.image, isTrial);
     const data = await dataFlags(run);
     const network = await openNetwork(name, source.id, server.hosts);
-    return dockerOrThrow([
-      "create", "--interactive", "--pull", "never", "--log-driver", "none", "--name", name, ...confinementFlags(instance, limits, network), ...data,
-      "--env", "HOME=/tmp", ...Object.keys(environment).flatMap((variable) => ["--env", variable]),
-      "--workdir", source.plugin?.codeHash ? CODE_DIRECTORY : "/tmp", image, server.command, ...server.args,
-    ], { environment });
+    return dockerOrThrow(
+      [
+        "create",
+        "--interactive",
+        "--pull",
+        "never",
+        "--log-driver",
+        "none",
+        "--name",
+        name,
+        ...confinementFlags(instance, limits, network),
+        ...data,
+        "--env",
+        "HOME=/tmp",
+        ...Object.keys(environment).flatMap((variable) => ["--env", variable]),
+        "--workdir",
+        source.plugin?.codeHash ? CODE_DIRECTORY : "/tmp",
+        image,
+        server.command,
+        ...server.args,
+      ],
+      { environment },
+    );
   };
 
   const renew = async (container: string) => {
@@ -106,8 +160,15 @@ export function openMcpServerContainers({ instance, nameOf, cleaned, reportError
       reportError(`The network block of the container ${container} could not be renewed: ${error}`);
     }
   };
-  const checkNetworks = async () => void (await Promise.all([...guarded.keys()].map((container) => lock(container, () => renew(container)))));
-  const keepBlocksCurrent = setInterval(() => void checkNetworks().catch((error) => reportError(`The network of the plugins and connectors could not be checked: ${error}`)), NETWORK_CHECK_MS).unref();
+  const checkNetworks = async () =>
+    void (await Promise.all([...guarded.keys()].map((container) => lock(container, () => renew(container)))));
+  const keepBlocksCurrent = setInterval(
+    () =>
+      void checkNetworks().catch((error) =>
+        reportError(`The network of the plugins and connectors could not be checked: ${error}`),
+      ),
+    NETWORK_CHECK_MS,
+  ).unref();
 
   return {
     create(run) {

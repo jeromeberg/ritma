@@ -33,21 +33,28 @@ const isEventStream = ({ headers }: Response) => headers.get("content-type")?.in
 function limitAnswer(response: Response, traffic: TrafficLimit, onExceeded: (error: Error) => void): Response {
   if (!response.body) return response;
   const check = isEventStream(response) ? eventCheck() : wholeAnswerCheck();
-  const limited = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
-    transform(chunk, controller) {
-      try {
-        traffic.count(0, chunk.length);
-        check(chunk);
-        controller.enqueue(chunk);
-      } catch (error) {
-        onExceeded(error as Error);
-        controller.error(error);
-      }
-    },
-  }));
+  const limited = response.body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        try {
+          traffic.count(0, chunk.length);
+          check(chunk);
+          controller.enqueue(chunk);
+        } catch (error) {
+          onExceeded(error as Error);
+          controller.error(error);
+        }
+      },
+    }),
+  );
   const { status, statusText, headers, url, redirected } = response;
-  return Object.defineProperties(new Response(limited, { status, statusText, headers }), { url: { value: url }, redirected: { value: redirected } });
+  return Object.defineProperties(new Response(limited, { status, statusText, headers }), {
+    url: { value: url },
+    redirected: { value: redirected },
+  });
 }
 
-export const limitedFetch = (base: FetchLike, traffic: TrafficLimit, onExceeded: (error: Error) => void = () => undefined): FetchLike =>
-  async (url, init) => limitAnswer(await base(url, init), traffic, onExceeded);
+export const limitedFetch =
+  (base: FetchLike, traffic: TrafficLimit, onExceeded: (error: Error) => void = () => undefined): FetchLike =>
+  async (url, init) =>
+    limitAnswer(await base(url, init), traffic, onExceeded);

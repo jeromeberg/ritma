@@ -2,7 +2,8 @@ import { api } from "../api.ts";
 
 function safeAddress(url: string): string {
   const { protocol, href } = new URL(url);
-  if (protocol !== "https:" && protocol !== "http:") throw new Error("The service gave a sign-in address that cannot be opened");
+  if (protocol !== "https:" && protocol !== "http:")
+    throw new Error("The service gave a sign-in address that cannot be opened");
   return href;
 }
 

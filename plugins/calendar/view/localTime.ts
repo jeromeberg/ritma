@@ -16,18 +16,26 @@ export function addDays(date: string, days: number): string {
 }
 
 export function toLocal({ start, end, isAllDay }: Times): LocalTimes {
-  return isAllDay ? { isAllDay, start: `${start}T09:00`, end: `${addDays(end, -1)}T10:00` } : { isAllDay, start: localTime(new Date(start)), end: localTime(new Date(end)) };
+  return isAllDay
+    ? { isAllDay, start: `${start}T09:00`, end: `${addDays(end, -1)}T10:00` }
+    : { isAllDay, start: localTime(new Date(start)), end: localTime(new Date(end)) };
 }
 
 export function fromLocal({ start, end, isAllDay }: LocalTimes): Times {
   if (!start || !end) throw new Error("Enter the start and the end.");
-  return isAllDay ? { isAllDay, start: start.slice(0, 10), end: addDays(end, 1) } : { isAllDay, start: new Date(start).toISOString(), end: new Date(end).toISOString() };
+  return isAllDay
+    ? { isAllDay, start: start.slice(0, 10), end: addDays(end, 1) }
+    : { isAllDay, start: new Date(start).toISOString(), end: new Date(end).toISOString() };
 }
 
 export function moveStart({ start, end, isAllDay }: LocalTimes, newStart: string): LocalTimes {
   const length = new Date(end).getTime() - new Date(start).getTime();
   const isUsable = newStart !== "" && !Number.isNaN(length);
-  return { isAllDay, start: newStart, end: isUsable ? localTime(new Date(new Date(newStart).getTime() + length)) : end };
+  return {
+    isAllDay,
+    start: newStart,
+    end: isUsable ? localTime(new Date(new Date(newStart).getTime() + length)) : end,
+  };
 }
 
 export function nextHour(day = new Date()): Times {
@@ -40,5 +48,9 @@ type Moved = { start: Date | null; end: Date | null; startStr: string; endStr: s
 
 export function movedTimes({ start, end, startStr, endStr, allDay }: Moved): Times {
   if (allDay) return { isAllDay: true, start: startStr, end: endStr || addDays(startStr, 1) };
-  return { isAllDay: false, start: start!.toISOString(), end: (end ?? new Date(start!.getTime() + HOUR_MS)).toISOString() };
+  return {
+    isAllDay: false,
+    start: start!.toISOString(),
+    end: (end ?? new Date(start!.getTime() + HOUR_MS)).toISOString(),
+  };
 }

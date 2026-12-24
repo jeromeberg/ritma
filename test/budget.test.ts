@@ -20,14 +20,26 @@ test("a thread stops at its turn limit and continues when told to", async (t) =>
   await until("it is done", () => app.store.threads.get(id)?.status === "done");
 });
 
-async function openPricedApp(t: TestContext, budget: Record<string, number>, reply: Parameters<typeof startEndpoint>[1], now?: () => number) {
+async function openPricedApp(
+  t: TestContext,
+  budget: Record<string, number>,
+  reply: Parameters<typeof startEndpoint>[1],
+  now?: () => number,
+) {
   const { provider } = await startEndpoint(t, reply);
   const agents = { coder: { model: "local/small", tools: ["web_fetch"], budget } };
-  return openTestApp(t, createDataDirectory(t, { agents, config: { providers: { compatible: { local: provider } } } }), () => ({}), { now });
+  return openTestApp(
+    t,
+    createDataDirectory(t, { agents, config: { providers: { compatible: { local: provider } } } }),
+    () => ({}),
+    { now },
+  );
 }
 
 test("a thread stops at its cost limit; continuing extends it", async (t) => {
-  const { app } = await openPricedApp(t, { cost_per_thread: 0.025 }, () => ({ call: { name: "web_fetch", arguments: { url: "http://10.0.0.1/" } } }));
+  const { app } = await openPricedApp(t, { cost_per_thread: 0.025 }, () => ({
+    call: { name: "web_fetch", arguments: { url: "http://10.0.0.1/" } },
+  }));
   const { id } = createThread(app, request);
   const needsYou = await until("it pauses", () => app.store.threads.get(id)?.needsYou);
   assert.deepEqual(needsYou, { kind: "budget", detail: "This thread spent $0.03; its limit is $0.03." });
@@ -39,7 +51,12 @@ test("a thread stops at its cost limit; continuing extends it", async (t) => {
 
 test("the monthly limit refuses new runs until the next month", async (t) => {
   let clock = Date.UTC(2026, 0, 31, 22, 30);
-  const { app } = await openPricedApp(t, { cost_per_month: DOLLARS_PER_REPLY / 2 }, () => ({ text: "hello" }), () => clock);
+  const { app } = await openPricedApp(
+    t,
+    { cost_per_month: DOLLARS_PER_REPLY / 2 },
+    () => ({ text: "hello" }),
+    () => clock,
+  );
   const chat = chatOf(app, "coder");
   await sendMessage(app, chat.id, "hi");
   await until("the cost is recorded", () => app.store.usage.ofThread(chat.id).dollars > 0);
@@ -54,7 +71,10 @@ test("a model without a price shows an unknown cost", async (t) => {
   const { app } = await openTestApp(t, createDataDirectory(t, { agents: { coder: {} } }), () => ({ text: "hello" }));
   const chat = chatOf(app, "coder");
   await sendMessage(app, chat.id, "hi");
-  const cost = await until("usage is recorded", () => app.store.usage.ofThread(chat.id).tokens > 0 && app.store.usage.ofThread(chat.id));
+  const cost = await until(
+    "usage is recorded",
+    () => app.store.usage.ofThread(chat.id).tokens > 0 && app.store.usage.ofThread(chat.id),
+  );
   assert.equal(cost.hasUnknown, true);
   assert.equal(cost.dollars, 0);
 });

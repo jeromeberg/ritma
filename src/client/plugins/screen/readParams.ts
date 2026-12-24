@@ -35,13 +35,18 @@ export function readFile({ name, data }: Record<string, unknown>): ScreenFile {
   if (typeof name !== "string" || !name.trim()) throw invalidParams("The file needs a name");
   if (!(data instanceof ArrayBuffer)) throw invalidParams("The file content must be an ArrayBuffer");
   if (data.byteLength > MAX_FILE_BYTES) throw invalidParams("The file is too large");
-  const safeName = name.toWellFormed().replace(UNSAFE_IN_FILE_NAMES, "_").replace(/^\.+/, "_").slice(-MAX_FILE_NAME_LENGTH);
+  const safeName = name
+    .toWellFormed()
+    .replace(UNSAFE_IN_FILE_NAMES, "_")
+    .replace(/^\.+/, "_")
+    .slice(-MAX_FILE_NAME_LENGTH);
   return { name: safeName, data };
 }
 
 export function readLink({ url }: Record<string, unknown>): string {
   const link = typeof url === "string" && url.length <= MAX_LINK_LENGTH ? URL.parse(url) : null;
-  if (!link || !["https:", "http:"].includes(link.protocol)) throw invalidParams("The address must start with https:// or http://");
+  if (!link || !["https:", "http:"].includes(link.protocol))
+    throw invalidParams("The address must start with https:// or http://");
   if (link.username || link.password) throw invalidParams("The address must not contain a user name or a password");
   return link.href;
 }

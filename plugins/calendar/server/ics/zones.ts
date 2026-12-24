@@ -18,7 +18,10 @@ export function zoneOf(id: string): ICAL.Timezone {
 }
 
 const zonesIn = (component: ICAL.Component): string[] => [
-  ...component.getAllProperties().map((property) => property.getFirstParameter("tzid")).filter(Boolean),
+  ...component
+    .getAllProperties()
+    .map((property) => property.getFirstParameter("tzid"))
+    .filter(Boolean),
   ...component.getAllSubcomponents().flatMap(zonesIn),
 ];
 

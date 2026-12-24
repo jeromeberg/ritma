@@ -80,13 +80,29 @@ export function createDesktopSession(host: DesktopHost) {
         watching = false;
         usedAt = Date.now();
       };
-      const stream = openLiveStream(relayCommand(name), { ...handlers, onClose: () => { leave(); handlers.onClose(); } });
-      return { ...stream, close: () => { leave(); stream.close(); } };
+      const stream = openLiveStream(relayCommand(name), {
+        ...handlers,
+        onClose: () => {
+          leave();
+          handlers.onClose();
+        },
+      });
+      return {
+        ...stream,
+        close: () => {
+          leave();
+          stream.close();
+        },
+      };
     },
 
     takeControl: () =>
       control.take(async () => {
-        const stream = openLiveStream(relayCommand(await ensureDesktop()), { onFrame: () => undefined, onUrl: () => undefined, onClose: () => loseControl(stream) });
+        const stream = openLiveStream(relayCommand(await ensureDesktop()), {
+          onFrame: () => undefined,
+          onUrl: () => undefined,
+          onClose: () => loseControl(stream),
+        });
         userStream = stream;
       }),
 
@@ -106,7 +122,8 @@ export function createDesktopSession(host: DesktopHost) {
       }),
 
     async stopWhenIdle() {
-      if (container && !starting && viewers === 0 && !control.byUser && Date.now() - usedAt > host.idleMs) await stop(container);
+      if (container && !starting && viewers === 0 && !control.byUser && Date.now() - usedAt > host.idleMs)
+        await stop(container);
     },
     async end() {
       if (userStream) loseControl(userStream);

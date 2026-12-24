@@ -7,7 +7,10 @@ import { builtinTool } from "./define.ts";
 
 const GUIDE_DIRECTORY = fileURLToPath(new URL("../../../docs/guide", import.meta.url));
 
-const documentationTopics = (): string[] => globSync("*.md", { cwd: GUIDE_DIRECTORY }).map((file) => basename(file, ".md")).sort();
+const documentationTopics = (): string[] =>
+  globSync("*.md", { cwd: GUIDE_DIRECTORY })
+    .map((file) => basename(file, ".md"))
+    .sort();
 
 export function documentationTools(): ToolDefinition[] {
   const topics = documentationTopics();
@@ -15,7 +18,8 @@ export function documentationTools(): ToolDefinition[] {
   return [
     builtinTool({
       name: "read_documentation",
-      description: "Read one page of this application's documentation. Read the matching page before you change configuration: it explains the file formats.",
+      description:
+        "Read one page of this application's documentation. Read the matching page before you change configuration: it explains the file formats.",
       parameters: z.object({ topic: z.enum(topics) }),
       effect: "none",
       repeatable: true,

@@ -5,7 +5,11 @@ import { agentOf } from "./lookup.ts";
 import { ensureConversation } from "./start.ts";
 
 function describeReport({ title, outcome, report }: StoredThread): string {
-  const lines = [`Report from the thread "${title}" (${outcome}).`, `Done: ${report?.done || "-"}`, `Result: ${report?.result || "-"}`];
+  const lines = [
+    `Report from the thread "${title}" (${outcome}).`,
+    `Done: ${report?.done || "-"}`,
+    `Result: ${report?.result || "-"}`,
+  ];
   if (report?.unresolved) lines.push(`Unresolved: ${report.unresolved}`);
   return lines.join("\n");
 }

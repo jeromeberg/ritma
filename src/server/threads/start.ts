@@ -23,7 +23,13 @@ function pageNoteOf(app: App, { id }: StoredThread): string | undefined {
 export async function submitTask(app: App, thread: StoredThread) {
   const conversationId = await ensureConversation(app, thread);
   const note = pageNoteOf(app, thread);
-  await app.runtime.submit(conversationId, { text: thread.task, attachments: note ? [{ note }] : [], source: "user", requestId: `start:${thread.id}`, startsRun: true });
+  await app.runtime.submit(conversationId, {
+    text: thread.task,
+    attachments: note ? [{ note }] : [],
+    source: "user",
+    requestId: `start:${thread.id}`,
+    startsRun: true,
+  });
 }
 
 async function startThread(app: App, thread: StoredThread) {

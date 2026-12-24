@@ -54,9 +54,25 @@ export type ServerStatus = {
   toolCount: number;
 };
 
-export type RoutineSummary = { id: string; title: string; task: string; schedule: string | null; on: string | null; model: string | null; enabled: boolean; nextRun: number | null };
+export type RoutineSummary = {
+  id: string;
+  title: string;
+  task: string;
+  schedule: string | null;
+  on: string | null;
+  model: string | null;
+  enabled: boolean;
+  nextRun: number | null;
+};
 
-export type RoutineInput = { title: string; task: string; schedule: string | null; on: string | null; model: string | null; enabled: boolean };
+export type RoutineInput = {
+  title: string;
+  task: string;
+  schedule: string | null;
+  on: string | null;
+  model: string | null;
+  enabled: boolean;
+};
 
 type SkillSummary = { id: string; description: string };
 
@@ -84,7 +100,14 @@ export type AgentSummary = {
   workspaceChanges: number | null;
 };
 
-export type Bookmark = { id: number; threadId: string; messageId: number; messageAt: number | null; excerpt: string; createdAt: number };
+export type Bookmark = {
+  id: number;
+  threadId: string;
+  messageId: number;
+  messageAt: number | null;
+  excerpt: string;
+  createdAt: number;
+};
 
 export type AgentFiles = { "agent.yaml": string; "prompt.md": string; "memory.md": string; "routines.yaml": string };
 export type ConfigChange = { commit: string; author: string; at: number; message: string };
@@ -111,7 +134,11 @@ export type EndpointModel = {
 export type GeneralOptions = {
   timezone: string;
   night_window: { start: string; end: string };
-  limits: { running_threads: number; memory_characters: number; container: { memory: string; cpus: number; processes: number } };
+  limits: {
+    running_threads: number;
+    memory_characters: number;
+    container: { memory: string; cpus: number; processes: number };
+  };
 };
 
 export type McpTool = { name: string; title: string; description: string; readOnly: boolean };
@@ -172,5 +199,12 @@ export type Inspection = {
   systemPrompt: string;
   tools: OfferedTool[];
   events: ThreadEvent[];
-  usage: { model: string; input: number; output: number; cacheRead: number; cacheWrite: number; dollars: number | null }[];
+  usage: {
+    model: string;
+    input: number;
+    output: number;
+    cacheRead: number;
+    cacheWrite: number;
+    dollars: number | null;
+  }[];
 };

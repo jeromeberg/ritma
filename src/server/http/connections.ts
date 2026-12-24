@@ -2,13 +2,30 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { App } from "../app.ts";
 import { compatibleModel } from "../config/schema.ts";
-import { addEndpoint, describeConnections, removeConnection, setEndpointModels, setKey, useChatGPT } from "../connections.ts";
+import {
+  addEndpoint,
+  describeConnections,
+  removeConnection,
+  setEndpointModels,
+  setKey,
+  useChatGPT,
+} from "../connections.ts";
 
-const key = z.string().trim().regex(/^[^\s'"`\\]+$/, "The key contains a space, a quote or a backslash");
-const id = z.string().regex(/^[a-z][a-z0-9-]{0,29}$/, "Start the name with a letter and use lowercase letters, digits and dashes");
+const key = z
+  .string()
+  .trim()
+  .regex(/^[^\s'"`\\]+$/, "The key contains a space, a quote or a backslash");
+const id = z
+  .string()
+  .regex(/^[a-z][a-z0-9-]{0,29}$/, "Start the name with a letter and use lowercase letters, digits and dashes");
 const params = z.object({ id });
 const keyBody = z.object({ key });
-const endpointBody = z.object({ id, url: z.url({ protocol: /^https?$/ }), models: z.array(z.string().min(1)).min(1, "Name at least one model"), key: key.optional() });
+const endpointBody = z.object({
+  id,
+  url: z.url({ protocol: /^https?$/ }),
+  models: z.array(z.string().min(1)).min(1, "Name at least one model"),
+  key: key.optional(),
+});
 
 const modelsBody = z.object({ models: z.array(compatibleModel).min(1, "Name at least one model") });
 

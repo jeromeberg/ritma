@@ -7,16 +7,37 @@ import type { Script } from "../src/server/runtime/scripted.ts";
 import { sendMessage } from "../src/server/threads/control.ts";
 import { createThread } from "../src/server/threads/create.ts";
 import { rescheduleThread } from "../src/server/threads/postpone.ts";
-import { chatOf, createDataDirectory, finishCall, isWorkThread, lastMessage, openTestApp, textsOf, toolResults, until, writeFiles } from "./support/app.ts";
+import {
+  chatOf,
+  createDataDirectory,
+  finishCall,
+  isWorkThread,
+  lastMessage,
+  openTestApp,
+  textsOf,
+  toolResults,
+  until,
+  writeFiles,
+} from "./support/app.ts";
 
 const HOUR = 3_600_000;
 const parisWinter = (day: number, hour: number, minute = 0) => Date.UTC(2026, 0, day, hour - 1, minute);
-const request = (when: When, title = "Night work") => ({ agentId: "coder", title, task: "work", model: null, createdByThread: null, when });
-const threadTitled = (app: App, title: string) => app.store.threads.ofAgent("coder").filter((thread) => thread.title === title);
+const request = (when: When, title = "Night work") => ({
+  agentId: "coder",
+  title,
+  task: "work",
+  model: null,
+  createdByThread: null,
+  when,
+});
+const threadTitled = (app: App, title: string) =>
+  app.store.threads.ofAgent("coder").filter((thread) => thread.title === title);
 
 async function openWithClock(t: TestContext, start: number, script: Script = () => finishCall(), routines?: object) {
   const clock = { now: start };
-  const directory = createDataDirectory(t, { agents: { coder: { tools: ["web_fetch"], permissions: { web_fetch: "ask" } } } });
+  const directory = createDataDirectory(t, {
+    agents: { coder: { tools: ["web_fetch"], permissions: { web_fetch: "ask" } } },
+  });
   if (routines) writeFiles(directory, { "agents/coder/routines.yaml": stringify(routines) });
   const open = () => openTestApp(t, directory, script, { now: () => clock.now });
   return { clock, open, ...(await open()) };
@@ -52,7 +73,10 @@ test("a thread can wait for a chosen time, move to tonight, or run now", async (
 });
 
 test("a routine missed many times runs exactly once when the server returns", async (t) => {
-  const routines = { morning: { title: "Morning", schedule: "0 8 * * *", task: "say hello" }, off: { title: "Off", schedule: "0 8 * * *", task: "x", enabled: false } };
+  const routines = {
+    morning: { title: "Morning", schedule: "0 8 * * *", task: "say hello" },
+    off: { title: "Off", schedule: "0 8 * * *", task: "x", enabled: false },
+  };
   const { app, clock, close, open } = await openWithClock(t, parisWinter(10, 9), () => finishCall(), routines);
   assert.equal(threadTitled(app, "Morning").length, 0);
   assert.equal(app.store.threads.ofAgent("coder").length, 0);
@@ -75,10 +99,15 @@ test("a routine missed many times runs exactly once when the server returns", as
 test("a night thread that waits for approval does not hold up the others", async (t) => {
   const script: Script = (r) => {
     const asks = r.messages.some((message) => message.text === "ask first");
-    return asks && toolResults(r).length === 0 ? { calls: [{ name: "web_fetch", arguments: { url: "http://10.0.0.1/" } }] } : finishCall();
+    return asks && toolResults(r).length === 0
+      ? { calls: [{ name: "web_fetch", arguments: { url: "http://10.0.0.1/" } }] }
+      : finishCall();
   };
   const clock = { now: parisWinter(10, 15) };
-  const directory = createDataDirectory(t, { agents: { coder: { tools: ["web_fetch"], permissions: { web_fetch: "ask" } } }, config: { limits: { running_threads: 1 } } });
+  const directory = createDataDirectory(t, {
+    agents: { coder: { tools: ["web_fetch"], permissions: { web_fetch: "ask" } } },
+    config: { limits: { running_threads: 1 } },
+  });
   const { app } = await openTestApp(t, directory, script, { now: () => clock.now });
   const asking = createThread(app, { ...request({ kind: "tonight" }), task: "ask first" });
   const other = createThread(app, request({ kind: "tonight" }));
@@ -92,14 +121,18 @@ test("a night thread that waits for approval does not hold up the others", async
 test("the orchestrator delegates, sees statuses but not private reports, and gets the report", async (t) => {
   let listed = "";
   const script: Script = (r) => {
-    if (isWorkThread(r)) return finishCall(r.messages[0]!.text === "private task" ? "private result" : "delegated result");
+    if (isWorkThread(r))
+      return finishCall(r.messages[0]!.text === "private task" ? "private result" : "delegated result");
     const last = lastMessage(r);
     if (last.role === "toolResult") listed = last.text;
-    if (last.text === "delegate it") return { calls: [{ name: "delegate", arguments: { agent: "coder", title: "Delegated", task: "do it" } }] };
+    if (last.text === "delegate it")
+      return { calls: [{ name: "delegate", arguments: { agent: "coder", title: "Delegated", task: "do it" } }] };
     if (last.text === "who is there?") return { calls: [{ name: "list_agents", arguments: {} }] };
     return { text: last.text.startsWith("Report from") ? "Thanks." : "ok" };
   };
-  const directory = createDataDirectory(t, { agents: { ritma: {}, coder: { description: "Writes code", memory: "private memory" } } });
+  const directory = createDataDirectory(t, {
+    agents: { ritma: {}, coder: { description: "Writes code", memory: "private memory" } },
+  });
   const { app } = await openTestApp(t, directory, script);
   createThread(app, { ...request({ kind: "now" }, "Private"), task: "private task" });
   const chat = chatOf(app, "ritma");

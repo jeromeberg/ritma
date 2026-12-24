@@ -28,7 +28,10 @@ export function replaceFolder(directory: string, stateDirectory: string, write: 
   }
 }
 
-const pathsOf = (directory: string, folder: string) => (existsSync(join(directory, folder)) ? firstEntries(join(directory, folder)).map(({ path }) => `${folder}/${path}`) : []);
+const pathsOf = (directory: string, folder: string) =>
+  existsSync(join(directory, folder))
+    ? firstEntries(join(directory, folder)).map(({ path }) => `${folder}/${path}`)
+    : [];
 
 export async function changePluginFiles(directory: string, id: string, files: PluginFiles): Promise<string[]> {
   try {

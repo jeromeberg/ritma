@@ -19,8 +19,10 @@ const PRIVATE_MODE = 0o600;
 
 export const keyOf = ({ owner, id }: ServerOwner) => `${owner}/${id}`;
 
-const readSaved = (path: string) => new Map<string, SavedSignIn>(existsSync(path) ? Object.entries(JSON.parse(readFileSync(path, "utf8"))) : []);
-const writeSaved = (path: string, saved: Map<string, SavedSignIn>) => writeWhole(path, JSON.stringify(Object.fromEntries(saved)), PRIVATE_MODE);
+const readSaved = (path: string) =>
+  new Map<string, SavedSignIn>(existsSync(path) ? Object.entries(JSON.parse(readFileSync(path, "utf8"))) : []);
+const writeSaved = (path: string, saved: Map<string, SavedSignIn>) =>
+  writeWhole(path, JSON.stringify(Object.fromEntries(saved)), PRIVATE_MODE);
 
 export function openSignInStore(path: string): SignInStore {
   const saved = readSaved(path);
@@ -35,7 +37,8 @@ export function openSignInStore(path: string): SignInStore {
     write();
   };
   return {
-    get, save,
+    get,
+    save,
     updateTokens(owner, url, tokens) {
       const signIn = get(owner, url);
       if (signIn) save(owner, { ...signIn, tokens });
@@ -49,10 +52,13 @@ export function openSignInStore(path: string): SignInStore {
     remove(owner) {
       if (saved.delete(keyOf(owner))) write();
     },
-    ownersOf: (id) => [...saved.keys()].filter((key) => key.endsWith(`/${id}`)).map((key) => key.slice(0, -id.length - 1)),
+    ownersOf: (id) =>
+      [...saved.keys()].filter((key) => key.endsWith(`/${id}`)).map((key) => key.slice(0, -id.length - 1)),
     secretsOf(owner) {
       const { client, tokens } = saved.get(keyOf(owner)) ?? {};
-      return [client?.client_secret, tokens?.access_token, tokens?.refresh_token, tokens?.id_token].filter((value) => value !== undefined);
+      return [client?.client_secret, tokens?.access_token, tokens?.refresh_token, tokens?.id_token].filter(
+        (value) => value !== undefined,
+      );
     },
   };
 }

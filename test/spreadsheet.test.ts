@@ -7,7 +7,12 @@ import { UserModel } from "@ironcalc/nodejs";
 import initializeEngine, { Model } from "@ironcalc/wasm";
 import { fromBase64, toBase64 } from "../plugins/common/view/base64.ts";
 import { parseCsv } from "../plugins/spreadsheet/server/csv.ts";
-import type { ExportedFile, OpenedSpreadsheet, SpreadsheetEntry, Update } from "../plugins/spreadsheet/shared/protocol.ts";
+import type {
+  ExportedFile,
+  OpenedSpreadsheet,
+  SpreadsheetEntry,
+  Update,
+} from "../plugins/spreadsheet/shared/protocol.ts";
 import { type Remote, Sync, type SyncState } from "../plugins/spreadsheet/view/sync.ts";
 import { docker } from "./support/docker.ts";
 import { pluginHarness, type PluginServer } from "./support/pluginServer.ts";
@@ -16,17 +21,41 @@ const { inVolume, start } = pluginHarness("spreadsheet");
 const REGION = { locale: "en-US", timeZone: "Europe/Paris" };
 
 before(async () => {
-  await initializeEngine({ module_or_path: readFileSync(createRequire(import.meta.url).resolve("@ironcalc/wasm/wasm_bg.wasm")) });
+  await initializeEngine({
+    module_or_path: readFileSync(createRequire(import.meta.url).resolve("@ironcalc/wasm/wasm_bg.wasm")),
+  });
 });
 
 test("agents create, fill, read and calculate", async (t) => {
   const { text } = await start(t);
   assert.match(await text("list_spreadsheets", {}), /no spreadsheets yet/);
-  assert.match(await text("create_spreadsheet", { name: "Costs", rows: [["Month", "Cost"], ["October", 120.5], ["November", 95]] }), /Created "Costs" \(id [a-f0-9]{12}\)/);
-  assert.match(await text("set_cells", { spreadsheet: "costs", cells: { A4: "Total", B4: "=SUM(B2:B3)" } }), /B4 = 215\.5/);
-  assert.equal(await text("read_range", { spreadsheet: "Costs" }), "Costs / Sheet1\n\tA\tB\n1\tMonth\tCost\n2\tOctober\t120.5\n3\tNovember\t95\n4\tTotal\t215.5");
-  assert.match(await text("read_range", { spreadsheet: "Costs", range: "B4", formulas: true }), /4\t=SUM\(B2:B3\) -> 215\.5/);
-  assert.match(await text("set_cells", { spreadsheet: "Costs", cells: { C1: "=NOPE(1)", C2: "007", C3: null } }), /Errors in 1 formula: C1 = #NAME\?/);
+  assert.match(
+    await text("create_spreadsheet", {
+      name: "Costs",
+      rows: [
+        ["Month", "Cost"],
+        ["October", 120.5],
+        ["November", 95],
+      ],
+    }),
+    /Created "Costs" \(id [a-f0-9]{12}\)/,
+  );
+  assert.match(
+    await text("set_cells", { spreadsheet: "costs", cells: { A4: "Total", B4: "=SUM(B2:B3)" } }),
+    /B4 = 215\.5/,
+  );
+  assert.equal(
+    await text("read_range", { spreadsheet: "Costs" }),
+    "Costs / Sheet1\n\tA\tB\n1\tMonth\tCost\n2\tOctober\t120.5\n3\tNovember\t95\n4\tTotal\t215.5",
+  );
+  assert.match(
+    await text("read_range", { spreadsheet: "Costs", range: "B4", formulas: true }),
+    /4\t=SUM\(B2:B3\) -> 215\.5/,
+  );
+  assert.match(
+    await text("set_cells", { spreadsheet: "Costs", cells: { C1: "=NOPE(1)", C2: "007", C3: null } }),
+    /Errors in 1 formula: C1 = #NAME\?/,
+  );
   assert.match(await text("read_range", { spreadsheet: "Costs", range: "C2:C3" }), /2\t007\n3\t$/);
 });
 
@@ -34,17 +63,37 @@ test("worksheets can be added, renamed and logged to", async (t) => {
   const { text } = await start(t);
   await text("create_spreadsheet", { name: "Log" });
   await text("add_worksheet", { spreadsheet: "Log", name: "Runs" });
-  await text("append_rows", { spreadsheet: "Log", worksheet: "Runs", header: ["Date", "Note"], rows: [["2026-01-05", "first"]] });
-  await text("append_rows", { spreadsheet: "Log", worksheet: "Runs", header: ["Date", "Note"], rows: [["2026-01-06", "second"]] });
+  await text("append_rows", {
+    spreadsheet: "Log",
+    worksheet: "Runs",
+    header: ["Date", "Note"],
+    rows: [["2026-01-05", "first"]],
+  });
+  await text("append_rows", {
+    spreadsheet: "Log",
+    worksheet: "Runs",
+    header: ["Date", "Note"],
+    rows: [["2026-01-06", "second"]],
+  });
   await text("rename_worksheet", { spreadsheet: "Log", worksheet: "Runs", name: "All runs" });
-  assert.match(await text("list_spreadsheets", { spreadsheet: "Log" }), /- Sheet1: empty\n- All runs: used range A1:B3/);
-  assert.match(await text("read_range", { spreadsheet: "Log", worksheet: "all runs" }), /1\tDate\tNote\n2\t2026-01-05\tfirst\n3\t2026-01-06\tsecond$/);
+  assert.match(
+    await text("list_spreadsheets", { spreadsheet: "Log" }),
+    /- Sheet1: empty\n- All runs: used range A1:B3/,
+  );
+  assert.match(
+    await text("read_range", { spreadsheet: "Log", worksheet: "all runs" }),
+    /1\tDate\tNote\n2\t2026-01-05\tfirst\n3\t2026-01-06\tsecond$/,
+  );
 });
 
 test("rows added at the same time never overwrite each other", async (t) => {
   const { text } = await start(t);
   await text("create_spreadsheet", { name: "Log" });
-  await Promise.all(Array.from({ length: 40 }, (_, index) => text("append_rows", { spreadsheet: "Log", rows: [[`agent ${index}`, index]] })));
+  await Promise.all(
+    Array.from({ length: 40 }, (_, index) =>
+      text("append_rows", { spreadsheet: "Log", rows: [[`agent ${index}`, index]] }),
+    ),
+  );
   const lines = (await text("read_range", { spreadsheet: "Log" })).split("\n").slice(2);
   assert.equal(lines.length, 40);
   assert.equal(new Set(lines.map((line) => line.split("\t")[1])).size, 40);
@@ -53,7 +102,9 @@ test("rows added at the same time never overwrite each other", async (t) => {
 test("spreadsheets survive a killed server, and a damaged file does not stop the others", async (t) => {
   const first = await start(t);
   await first.text("create_spreadsheet", { name: "Good", rows: [["kept", 1]] });
-  const damaged = (await first.text("create_spreadsheet", { name: "Bad", rows: [["lost?", 2]] })).match(/id ([a-f0-9]{12})/)?.[1];
+  const damaged = (await first.text("create_spreadsheet", { name: "Bad", rows: [["lost?", 2]] })).match(
+    /id ([a-f0-9]{12})/,
+  )?.[1];
   await new Promise((done) => setTimeout(done, 2_500));
   await first.text("append_rows", { spreadsheet: "Good", rows: [["last", 3]] });
   docker("kill", ...docker("ps", "--quiet", "--filter", `volume=${first.volume}`).split("\n"));
@@ -61,7 +112,10 @@ test("spreadsheets survive a killed server, and a damaged file does not stop the
 
   const second = await start(t, { volume: first.volume });
   assert.match(await second.text("read_range", { spreadsheet: "Good" }), /1\tkept\t1\n2\tlast\t3$/);
-  assert.match(await second.failure("read_range", { spreadsheet: damaged ?? "" }), /damaged and cannot be opened\. Its last XLSX copy can still be exported/);
+  assert.match(
+    await second.failure("read_range", { spreadsheet: damaged ?? "" }),
+    /damaged and cannot be opened\. Its last XLSX copy can still be exported/,
+  );
   const exported = await second.call("export_spreadsheet", { spreadsheet: damaged, format: "xlsx" });
   assert.ok((exported.content[1]?.resource?.blob.length ?? 0) > 1_000);
   await new Promise((done) => setTimeout(done, 1_000));
@@ -71,8 +125,13 @@ test("spreadsheets survive a killed server, and a damaged file does not stop the
 
 test("files are imported and exported", async (t) => {
   const { text, call } = await start(t);
-  const file = (name: string, content: string | Uint8Array) => ({ name, data: Buffer.from(content).toString("base64") });
-  await text("import_spreadsheet", { file: file("prices.csv", 'Name;Price;Code\r\n"Tea; green";3,5;007\r\nWater;1,25;12\r\n') });
+  const file = (name: string, content: string | Uint8Array) => ({
+    name,
+    data: Buffer.from(content).toString("base64"),
+  });
+  await text("import_spreadsheet", {
+    file: file("prices.csv", 'Name;Price;Code\r\n"Tea; green";3,5;007\r\nWater;1,25;12\r\n'),
+  });
   assert.match(await text("read_range", { spreadsheet: "prices" }), /2\tTea; green\t3\.5\t007\n3\tWater\t1\.25\t12$/);
   await text("set_cells", { spreadsheet: "prices", cells: { D2: "=B2*2" } });
 
@@ -82,11 +141,17 @@ test("files are imported and exported", async (t) => {
   assert.match(await text("read_range", { spreadsheet: "prices (2)", range: "D2", formulas: true }), /=B2\*2 -> 7/);
 
   const csv = (await call("export_spreadsheet", { spreadsheet: "prices", format: "csv" })).content[1]?.resource;
-  assert.equal(Buffer.from(csv?.blob ?? "", "base64").toString(), "Name,Price,Code,\r\nTea; green,3.5,007,7\r\nWater,1.25,12,\r\n");
+  assert.equal(
+    Buffer.from(csv?.blob ?? "", "base64").toString(),
+    "Name,Price,Code,\r\nTea; green,3.5,007,7\r\nWater,1.25,12,\r\n",
+  );
 });
 
 test("CSV fields may contain quotes, delimiters and line breaks", () => {
-  assert.deepEqual(parseCsv('a,"b ""c"", d","e\nf"\n,2,\n'), [["a", 'b "c", d', "e\nf"], ["", "2", ""]]);
+  assert.deepEqual(parseCsv('a,"b ""c"", d","e\nf"\n,2,\n'), [
+    ["a", 'b "c", d', "e\nf"],
+    ["", "2", ""],
+  ]);
   assert.deepEqual(parseCsv(""), [[]]);
   assert.deepEqual(parseCsv('one\n"never closed'), [["one"], ['"never closed']]);
 });
@@ -99,14 +164,36 @@ test("bad input is refused, says why and changes nothing", async (t) => {
   assert.match(await running.failure("read_range", { spreadsheet: "../../etc/passwd" }), /There is no spreadsheet/);
   assert.match(await running.failure("read_range", { spreadsheet: "Data", range: "A1:B2:C3" }), /not a range/);
   assert.match(await running.failure("read_range", { spreadsheet: "Data", worksheet: "Nope" }), /Worksheets: Sheet1/);
-  assert.match(await running.failure("set_cells", { spreadsheet: "Data", cells: { A1: "changed", ZZZ1: 1 } }), /outside the worksheet/);
-  assert.match(await running.failure("set_cells", { spreadsheet: "Data", cells: { A1: "changed", A2: "x".repeat(40_000) } }), /at most 32767 characters/);
-  assert.match(await running.failure("set_cells", { spreadsheet: "Data", start: "A1", rows: Array.from({ length: 201 }, () => Array(100).fill(1)) }), /At most 20000 cells/);
+  assert.match(
+    await running.failure("set_cells", { spreadsheet: "Data", cells: { A1: "changed", ZZZ1: 1 } }),
+    /outside the worksheet/,
+  );
+  assert.match(
+    await running.failure("set_cells", { spreadsheet: "Data", cells: { A1: "changed", A2: "x".repeat(40_000) } }),
+    /at most 32767 characters/,
+  );
+  assert.match(
+    await running.failure("set_cells", {
+      spreadsheet: "Data",
+      start: "A1",
+      rows: Array.from({ length: 201 }, () => Array(100).fill(1)),
+    }),
+    /At most 20000 cells/,
+  );
   assert.match(await running.failure("add_worksheet", { spreadsheet: "Data", name: "a/b" }), /Invalid name/);
   assert.match(await running.failure("import_spreadsheet", { file: "notes.txt" }), /./);
-  assert.match(await running.failure("import_spreadsheet", { file: { name: "x.xlsx", data: "bm90IGEgemlw" } }), /could not be read as XLSX/);
-  assert.match(await running.failure("import_spreadsheet", { file: { name: "x.pdf", data: "bm8=" } }), /Only \.xlsx and \.csv/);
-  assert.match(await running.failure("import_spreadsheet", { file: { name: "x.csv", data: "A".repeat(15_000_000) } }), /at most 10 MB/);
+  assert.match(
+    await running.failure("import_spreadsheet", { file: { name: "x.xlsx", data: "bm90IGEgemlw" } }),
+    /could not be read as XLSX/,
+  );
+  assert.match(
+    await running.failure("import_spreadsheet", { file: { name: "x.pdf", data: "bm8=" } }),
+    /Only \.xlsx and \.csv/,
+  );
+  assert.match(
+    await running.failure("import_spreadsheet", { file: { name: "x.csv", data: "A".repeat(15_000_000) } }),
+    /at most 10 MB/,
+  );
   assert.match(await running.failure("screen_open", { id: "../index" }), /does not exist/);
   assert.equal(await text("read_range", { spreadsheet: "Data" }), "Data / Sheet1\n\tA\n1\tuntouched");
   assert.match(await text("list_spreadsheets", { spreadsheet: "Data" }), /- Sheet1: used range A1:A1$/);
@@ -125,8 +212,24 @@ test("agents see only their tools, with honest hints", async (t) => {
   const { client } = await start(t);
   const { tools } = await client.listTools();
   const forAgents = tools.filter(({ _meta }) => !(_meta?.ui as { visibility?: string[] } | undefined)?.visibility);
-  assert.deepEqual(forAgents.map(({ name }) => name).sort(), ["add_worksheet", "append_rows", "create_spreadsheet", "export_spreadsheet", "import_spreadsheet", "list_spreadsheets", "read_range", "rename_worksheet", "set_cells"]);
-  assert.deepEqual(tools.filter(({ annotations }) => annotations?.readOnlyHint).map(({ name }) => name).sort(), ["export_spreadsheet", "list_spreadsheets", "read_range", "screen_export", "screen_open", "screen_pull"]);
+  assert.deepEqual(forAgents.map(({ name }) => name).sort(), [
+    "add_worksheet",
+    "append_rows",
+    "create_spreadsheet",
+    "export_spreadsheet",
+    "import_spreadsheet",
+    "list_spreadsheets",
+    "read_range",
+    "rename_worksheet",
+    "set_cells",
+  ]);
+  assert.deepEqual(
+    tools
+      .filter(({ annotations }) => annotations?.readOnlyHint)
+      .map(({ name }) => name)
+      .sort(),
+    ["export_spreadsheet", "list_spreadsheets", "read_range", "screen_export", "screen_open", "screen_pull"],
+  );
   const importing = tools.find(({ name }) => name === "import_spreadsheet");
   assert.deepEqual(importing?._meta?.["ritma/files"], ["file"]);
   assert.equal((importing!.inputSchema.properties!.file as { type?: string }).type, "string");
@@ -141,7 +244,16 @@ test("the screen renames, duplicates, deletes, imports and exports", async (t) =
   assert.equal((await screen<SpreadsheetEntry>("screen_rename", { id, name: " Trip " })).name, "Trip");
   assert.equal((await screen<SpreadsheetEntry>("screen_duplicate", { id })).name, "Trip (2)");
   assert.equal((await screen<ExportedFile>("screen_export", { id, format: "xlsx" })).name, "Trip.xlsx");
-  assert.equal((await screen<SpreadsheetEntry>("screen_import", { name: "list.csv", data: Buffer.from("a,b").toString("base64"), ...REGION })).name, "list");
+  assert.equal(
+    (
+      await screen<SpreadsheetEntry>("screen_import", {
+        name: "list.csv",
+        data: Buffer.from("a,b").toString("base64"),
+        ...REGION,
+      })
+    ).name,
+    "list",
+  );
   await screen("screen_delete", { id });
   assert.equal((await screen<Update>("screen_pull", { id, revision: "x-0" })).isMissing, true);
   assert.equal((await screen<{ spreadsheets: SpreadsheetEntry[] }>("list_spreadsheets", {})).spreadsheets.length, 3);
@@ -149,7 +261,11 @@ test("the screen renames, duplicates, deletes, imports and exports", async (t) =
 
 type Screen = { sync: Sync<Model>; model: () => Model; states: SyncState[]; lost: () => number };
 
-async function openScreen(running: PluginServer, id: string, disturb: (work: () => Promise<Update>) => Promise<Update> = (work) => work()): Promise<Screen> {
+async function openScreen(
+  running: PluginServer,
+  id: string,
+  disturb: (work: () => Promise<Update>) => Promise<Update> = (work) => work(),
+): Promise<Screen> {
   const opened = await running.screen<OpenedSpreadsheet>("screen_open", { id });
   let model = Model.fromBytes(fromBase64(opened.copy), "en");
   let lost = 0;
@@ -158,19 +274,40 @@ async function openScreen(running: PluginServer, id: string, disturb: (work: () 
     pull: (revision) => disturb(() => running.screen("screen_pull", { id, revision })),
     push: (push) => disturb(() => running.screen("screen_push", { id, ...push })),
   };
-  const events = { onModel: (next: Model) => void (model = next), onState: (state: SyncState) => void states.push(state), onName: () => {}, onLostChange: () => void (lost += 1) };
-  const sync = new Sync({ model, revision: opened.revision, remote, load: (copy) => Model.fromBytes(copy, "en"), events });
+  const events = {
+    onModel: (next: Model) => void (model = next),
+    onState: (state: SyncState) => void states.push(state),
+    onName: () => {},
+    onLostChange: () => void (lost += 1),
+  };
+  const sync = new Sync({
+    model,
+    revision: opened.revision,
+    remote,
+    load: (copy) => Model.fromBytes(copy, "en"),
+    events,
+  });
   return { sync, model: () => model, states, lost: () => lost };
 }
 
-function contentsOf(model: Pick<UserModel, "getWorksheetsProperties" | "getCellContent" | "getFormattedCellValue" | "getColumnWidth"> & { getCellStyle(sheet: number, row: number, column: number): unknown }): string {
-  return JSON.stringify(model.getWorksheetsProperties().map(({ name }, sheet) => {
-    const cells = Array.from({ length: 30 * 8 }, (_, index) => {
-      const [row, column] = [Math.floor(index / 8) + 1, (index % 8) + 1];
-      return [model.getCellContent(sheet, row, column), model.getFormattedCellValue(sheet, row, column), styleOf(model.getCellStyle(sheet, row, column))];
-    });
-    return { name, cells, width: model.getColumnWidth(sheet, 1) };
-  }));
+function contentsOf(
+  model: Pick<UserModel, "getWorksheetsProperties" | "getCellContent" | "getFormattedCellValue" | "getColumnWidth"> & {
+    getCellStyle(sheet: number, row: number, column: number): unknown;
+  },
+): string {
+  return JSON.stringify(
+    model.getWorksheetsProperties().map(({ name }, sheet) => {
+      const cells = Array.from({ length: 30 * 8 }, (_, index) => {
+        const [row, column] = [Math.floor(index / 8) + 1, (index % 8) + 1];
+        return [
+          model.getCellContent(sheet, row, column),
+          model.getFormattedCellValue(sheet, row, column),
+          styleOf(model.getCellStyle(sheet, row, column)),
+        ];
+      });
+      return { name, cells, width: model.getColumnWidth(sheet, 1) };
+    }),
+  );
 }
 
 function styleOf(style: unknown): string {
@@ -178,7 +315,7 @@ function styleOf(style: unknown): string {
   return font.b ? "bold" : "";
 }
 
-const pick = <Item,>(items: Item[]) => items[randomInt(items.length)] as Item;
+const pick = <Item>(items: Item[]) => items[randomInt(items.length)] as Item;
 
 function editRandomly(model: Model): void {
   const [row, column] = [randomInt(1, 12), randomInt(1, 6)];
@@ -212,10 +349,16 @@ function slowUnreliableConnection(): (work: () => Promise<Update>) => Promise<Up
 async function openSharedSpreadsheet(t: TestContext) {
   const running = await start(t);
   const { id } = await running.screen<SpreadsheetEntry>("screen_create", { name: "Shared", ...REGION });
-  const screens = await Promise.all([openScreen(running, id, slowUnreliableConnection()), openScreen(running, id, slowUnreliableConnection())]);
+  const screens = await Promise.all([
+    openScreen(running, id, slowUnreliableConnection()),
+    openScreen(running, id, slowUnreliableConnection()),
+  ]);
   const checkCopies = async () => {
     for (let attempt = 0; attempt < 6; attempt += 1) for (const { sync } of screens) await sync.fetchRemoteChanges();
-    const server = UserModel.fromBytes(fromBase64((await running.screen<OpenedSpreadsheet>("screen_open", { id })).copy), "en");
+    const server = UserModel.fromBytes(
+      fromBase64((await running.screen<OpenedSpreadsheet>("screen_open", { id })).copy),
+      "en",
+    );
     for (const { model, sync } of screens) {
       assert.ok(sync.isSaved);
       assert.equal(contentsOf(model()), contentsOf(server));
@@ -225,7 +368,8 @@ async function openSharedSpreadsheet(t: TestContext) {
   return { running, id, screens, checkCopies };
 }
 
-const synchronizeSomehow = ({ sync }: Screen) => void pick([() => sync.run(), () => sync.sendLocalChanges(), () => sync.fetchRemoteChanges()])();
+const synchronizeSomehow = ({ sync }: Screen) =>
+  void pick([() => sync.run(), () => sync.sendLocalChanges(), () => sync.fetchRemoteChanges()])();
 
 test("the copies of two screens and the server converge after random simultaneous edits", async (t) => {
   const { running, id, screens, checkCopies } = await openSharedSpreadsheet(t);
@@ -253,7 +397,10 @@ test("no edit is lost when two screens and an agent write to different cells", a
   const server = await checkCopies();
   for (let row = 1; row <= 60; row += 1) {
     const expected = ["0", "1", ...(row % 3 === 0 ? ["agent"] : [])].map((writer) => `${writer}:${row}`);
-    assert.deepEqual(expected.map((_, index) => server.getCellContent(0, row, index + 1)), expected);
+    assert.deepEqual(
+      expected.map((_, index) => server.getCellContent(0, row, index + 1)),
+      expected,
+    );
   }
 });
 
@@ -283,7 +430,11 @@ test("an edit made during a conflict is kept, and a repeated push counts once", 
   await running.screen("screen_push", push);
   await running.screen("screen_push", push);
   assert.match(await running.text("list_spreadsheets", { spreadsheet: id }), /A2:B3/);
-  assert.equal((await running.screen<Update>("screen_push", { ...push, change: "anVuaw==", changeId: "damaged-push" })).wasRejected, true);
+  assert.equal(
+    (await running.screen<Update>("screen_push", { ...push, change: "anVuaw==", changeId: "damaged-push" }))
+      .wasRejected,
+    true,
+  );
 });
 
 test("a change that is too large is given up, and later changes are saved", async (t) => {
@@ -296,7 +447,10 @@ test("a change that is too large is given up, and later changes are saved", asyn
   fill(1, 200);
   await screen.sync.run();
   assert.equal(screen.lost(), 0);
-  for (const [last, note] of [[400, "after the server refused"], [600, "after the screen refused"]] as const) {
+  for (const [last, note] of [
+    [400, "after the server refused"],
+    [600, "after the screen refused"],
+  ] as const) {
     fill(201, last);
     await screen.sync.run();
     screen.model().setUserInput(0, 1, 2, note);
@@ -305,14 +459,24 @@ test("a change that is too large is given up, and later changes are saved", asyn
     assert.match(await running.text("read_range", { spreadsheet: id }), new RegExp(note));
   }
   assert.equal(screen.lost(), 2);
-  assert.deepEqual([screen.model().getCellContent(0, 200, 1).length, screen.model().getCellContent(0, 201, 1)], [32_000, ""]);
+  assert.deepEqual(
+    [screen.model().getCellContent(0, 200, 1).length, screen.model().getCellContent(0, 201, 1)],
+    [32_000, ""],
+  );
 });
 
 test("agents write numbers and formulas the same way in every locale", async (t) => {
   const { screen, text } = await start(t);
-  const { id } = await screen<SpreadsheetEntry>("screen_create", { name: "Budget", locale: "fr-FR", timeZone: "Europe/Paris" });
+  const { id } = await screen<SpreadsheetEntry>("screen_create", {
+    name: "Budget",
+    locale: "fr-FR",
+    timeZone: "Europe/Paris",
+  });
   await text("set_cells", { spreadsheet: id, cells: { A1: 1.5, A2: "=SUM(A1,2)" } });
   assert.match(await text("read_range", { spreadsheet: id, formulas: true }), /1\t1\.5\n2\t=SUM\(A1,2\) -> 3\.5$/);
   const model = Model.fromBytes(fromBase64((await screen<OpenedSpreadsheet>("screen_open", { id })).copy), "en");
-  assert.deepEqual([model.getLocale(), model.getFormattedCellValue(0, 2, 1), model.getCellContent(0, 2, 1)], ["fr", "3,5", "=SUM(A1;2)"]);
+  assert.deepEqual(
+    [model.getLocale(), model.getFormattedCellValue(0, 2, 1), model.getCellContent(0, 2, 1)],
+    ["fr", "3,5", "=SUM(A1;2)"],
+  );
 });

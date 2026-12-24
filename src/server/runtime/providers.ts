@@ -24,7 +24,11 @@ export function splitReference(reference: string): { provider: string; modelId: 
   return { provider: reference.slice(0, separator), modelId: reference.slice(separator + 1) };
 }
 
-function toCompatibleModel(providerId: string, provider: CompatibleProvider, model: CompatibleProvider["models"][number]): Model<"openai-completions"> {
+function toCompatibleModel(
+  providerId: string,
+  provider: CompatibleProvider,
+  model: CompatibleProvider["models"][number],
+): Model<"openai-completions"> {
   return {
     id: model.id,
     name: model.id,
@@ -66,7 +70,11 @@ function configuredProviders({ providers }: GlobalConfig): Provider[] {
   ];
 }
 
-export function createProviderCatalog(credentialsPath: string, secrets: Secrets, fixedProviders: Provider[]): ProviderCatalog {
+export function createProviderCatalog(
+  credentialsPath: string,
+  secrets: Secrets,
+  fixedProviders: Provider[],
+): ProviderCatalog {
   let current: GlobalConfig | undefined;
   const usesChatGPT = () => current?.providers.openai?.auth === "chatgpt";
   const apiKey = (providerId: string) => {
@@ -77,7 +85,10 @@ export function createProviderCatalog(credentialsPath: string, secrets: Secrets,
     usesSignIn: (providerId) => providerId === "openai" && usesChatGPT(),
     apiKey,
   });
-  const models = createModels({ credentials, authContext: { env: async () => undefined, fileExists: async () => false } });
+  const models = createModels({
+    credentials,
+    authContext: { env: async () => undefined, fileExists: async () => false },
+  });
 
   return {
     models,

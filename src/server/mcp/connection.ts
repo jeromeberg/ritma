@@ -41,10 +41,16 @@ export class CallFailure extends Error {
 
 export function connectionKey({ server, plugin }: ServerSource, secrets: ServerHost["secrets"]): string {
   const values = secretNamesOf(server).map((name) => secrets.get(name) ?? null);
-  return createHash("sha256").update(JSON.stringify([server, plugin?.manifest.data, plugin?.codeHash, values])).digest("hex");
+  return createHash("sha256")
+    .update(JSON.stringify([server, plugin?.manifest.data, plugin?.codeHash, values]))
+    .digest("hex");
 }
 
-export function connectServer(source: ServerSource, host: ServerHost, { onChange, onChanged, onEvent }: Listeners): ServerConnection {
+export function connectServer(
+  source: ServerSource,
+  host: ServerHost,
+  { onChange, onChanged, onEvent }: Listeners,
+): ServerConnection {
   const { kind, id, server } = source;
   let client: Client | undefined;
   let stopLatest = async () => {};
@@ -92,7 +98,9 @@ export function connectServer(source: ServerSource, host: ServerHost, { onChange
   const createClient = (): Client => {
     const next = new Client(
       { name: APP_NAME, version: "1.0.0" },
-      { listChanged: { tools: { autoRefresh: false, onChanged: () => void refreshTools(next).catch(() => undefined) } } },
+      {
+        listChanged: { tools: { autoRefresh: false, onChanged: () => void refreshTools(next).catch(() => undefined) } },
+      },
     );
     return next;
   };
@@ -163,17 +171,28 @@ export function connectServer(source: ServerSource, host: ServerHost, { onChange
     fail(error, "");
   };
 
-  const call = async (name: string, args: Record<string, unknown>, signal: AbortSignal, meta?: CallMeta): Promise<CallToolResult> => {
+  const call = async (
+    name: string,
+    args: Record<string, unknown>,
+    signal: AbortSignal,
+    meta?: CallMeta,
+  ): Promise<CallToolResult> => {
     const active = client;
     const tool = listed.find((each) => each.name === name);
     if (!active) throw new CallFailure(`The ${kind} ${id} is not connected.`, status.detail || status.status);
     if (!tool) throw new CallFailure(`The ${kind} ${id} has no tool with this name.`, "");
     try {
-      return (await active.callTool({ name, arguments: args, ...(meta ? { _meta: meta } : {}) }, undefined, { signal, timeout: CALL_TIMEOUT_MS })) as CallToolResult;
+      return (await active.callTool({ name, arguments: args, ...(meta ? { _meta: meta } : {}) }, undefined, {
+        signal,
+        timeout: CALL_TIMEOUT_MS,
+      })) as CallToolResult;
     } catch (error) {
       const explanation = explain(error);
       if (active === client) await recoverFrom(error);
-      throw new CallFailure(isSessionLost(error) ? "The server had ended the session, so this call did not run." : "", explanation);
+      throw new CallFailure(
+        isSessionLost(error) ? "The server had ended the session, so this call did not run." : "",
+        explanation,
+      );
     } finally {
       if (!isReadOnly(tool)) onChanged();
     }

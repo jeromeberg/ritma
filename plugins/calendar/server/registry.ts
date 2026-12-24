@@ -52,11 +52,22 @@ export function openRegistry(path: string) {
       save();
     },
     updateRemote(account: string, remote: RemoteCalendar[]) {
-      content.calendars = content.calendars.filter((each) => each.account !== account || remote.some(({ url }) => url === each.url));
+      content.calendars = content.calendars.filter(
+        (each) => each.account !== account || remote.some(({ url }) => url === each.url),
+      );
       for (const { url, name, color } of remote) {
         const known = content.calendars.find((each) => each.account === account && each.url === url);
         if (known) known.name = name;
-        else content.calendars.push({ id: newId(), account, url, name, color: color ?? nextColor(), access: {}, isHidden: false });
+        else
+          content.calendars.push({
+            id: newId(),
+            account,
+            url,
+            name,
+            color: color ?? nextColor(),
+            access: {},
+            isHidden: false,
+          });
       }
       save();
     },

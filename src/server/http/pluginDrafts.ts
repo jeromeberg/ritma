@@ -13,7 +13,9 @@ export function registerPluginDrafts(server: FastifyInstance, app: App) {
     return { ok: true };
   });
 
-  server.post("/api/plugin-drafts/:id/start", async (request) => ({ tools: await app.drafts.start(pluginIdOf(request)) }));
+  server.post("/api/plugin-drafts/:id/start", async (request) => ({
+    tools: await app.drafts.start(pluginIdOf(request)),
+  }));
 
   server.delete("/api/plugin-drafts/:id", async (request) => {
     await app.drafts.discard(pluginIdOf(request));

@@ -18,18 +18,33 @@ const DRAWINGS: Record<AgentIcon, string> = {
   heart: "M12 20C5 15 3 12 3 8.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 1.5C21 12 19 15 12 20",
   bolt: "M13 3L5 14h6l-1 7l8-11h-6z",
   cube: "M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500l8-4.500M12 12v9",
-  branch: "M7 7.500v9M7 3.500a2 2 0 1 0 0 4a2 2 0 1 0 0-4M7 16.500a2 2 0 1 0 0 4a2 2 0 1 0 0-4M17 5.500a2 2 0 1 0 0 4a2 2 0 1 0 0-4M17 9.500c0 4-10 2-10 6",
+  branch:
+    "M7 7.500v9M7 3.500a2 2 0 1 0 0 4a2 2 0 1 0 0-4M7 16.500a2 2 0 1 0 0 4a2 2 0 1 0 0-4M17 5.500a2 2 0 1 0 0 4a2 2 0 1 0 0-4M17 9.500c0 4-10 2-10 6",
 };
 
 export function Drawing({ icon, className }: { icon: AgentIcon; className: string }) {
-  return <svg viewBox="0 0 24 24" aria-hidden="true" className={`shrink-0 fill-none stroke-current stroke-[1.7] ${className}`} strokeLinecap="round" strokeLinejoin="round"><path d={DRAWINGS[icon]} /></svg>;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={`shrink-0 fill-none stroke-current stroke-[1.7] ${className}`}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={DRAWINGS[icon]} />
+    </svg>
+  );
 }
 
 const SIZES = { small: "size-6 rounded-lg", medium: "size-9 rounded-xl", large: "size-16 rounded-2xl" };
 
 export function Avatar({ icon, color, size = "medium" }: Appearance & { size?: keyof typeof SIZES }) {
   return (
-    <span data-color={color} aria-hidden="true" className={`grid shrink-0 place-items-center bg-tone-solid text-white ${SIZES[size]}`}>
+    <span
+      data-color={color}
+      aria-hidden="true"
+      className={`grid shrink-0 place-items-center bg-tone-solid text-white ${SIZES[size]}`}
+    >
       <Drawing icon={icon} className="size-[62%]" />
     </span>
   );

@@ -25,7 +25,7 @@ A plugin that keeps data runs once, and everyone who uses it shares that data: y
 A plugin is the directory `plugins/<id>/` in the data directory. The id has lowercase letters, digits and single dashes, up to 30 characters. A plugin and a connector cannot have the same id. `plugin.yaml` and `view.html` are required.
 
 | File | Holds |
-|---|---|
+| --- | --- |
 | `plugin.yaml` | Settings, below |
 | `server/` | An MCP server that offers the tools, with everything it needs. Nothing is installed later |
 | `view.html` | The screen: one file with its scripts, styles and images inside |
@@ -39,18 +39,18 @@ description: Read and send mail
 icon: mail
 version: 1.0.0
 author: Ada
-website: https://example.com/mail       # optional
+website: https://example.com/mail # optional
 server:
   type: local
   command: node
-  args: [server/index.mjs]             # the working directory contains server/
+  args: [server/index.mjs] # the working directory contains server/
   env: { PASSWORD: PLUGIN_MAIL__PASSWORD }
-  hosts: ["imap.example.com:993"]      # leave out for no network
-data: true                             # keeps files in /data
-page: true                             # view.html is a page
-opens: [eml]                           # file types it opens from the Files tab. Set page, opens or both
-confirm: [send]                        # calls from the page that you confirm first
-events: [received]                     # what it can report to wake agents. Needs data: true
+  hosts: ["imap.example.com:993"] # leave out for no network
+data: true # keeps files in /data
+page: true # view.html is a page
+opens: [eml] # file types it opens from the Files tab. Set page, opens or both
+confirm: [send] # calls from the page that you confirm first
+events: [received] # what it can report to wake agents. Needs data: true
 ```
 
 - **icon:** the same names as for agents.
@@ -102,10 +102,11 @@ A plugin may have up to 200 files and 20 MB, without links, and offer up to 200 
 ```js
 const pending = new Map();
 let lastId = 0;
-const request = (method, params) => new Promise((resolve, reject) => {
-  pending.set(++lastId, { resolve, reject });
-  parent.postMessage({ jsonrpc: "2.0", id: lastId, method, params }, "*");
-});
+const request = (method, params) =>
+  new Promise((resolve, reject) => {
+    pending.set(++lastId, { resolve, reject });
+    parent.postMessage({ jsonrpc: "2.0", id: lastId, method, params }, "*");
+  });
 addEventListener("message", ({ source, data }) => {
   if (source !== parent) return;
   if (data.method === "ritma/changed") return refresh();
@@ -114,13 +115,17 @@ addEventListener("message", ({ source, data }) => {
   if (data.error) reject?.(new Error(data.error.message));
   else resolve?.(data.result);
 });
-const { hostContext } = await request("ui/initialize", { protocolVersion: "2026-01-26", appInfo: { name: "Mail", version: "1.0.0" }, appCapabilities: {} });
+const { hostContext } = await request("ui/initialize", {
+  protocolVersion: "2026-01-26",
+  appInfo: { name: "Mail", version: "1.0.0" },
+  appCapabilities: {},
+});
 parent.postMessage({ jsonrpc: "2.0", method: "ui/notifications/initialized" }, "*");
 const { structuredContent } = await request("tools/call", { name: "list_messages", arguments: {} });
 ```
 
 | Message | Direction | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | `tools/call` | request | Call a tool of this plugin, by its own name |
 | `ritma/download` `{ name, data }` | request | Offer a file, `data` is an ArrayBuffer. Only right after a click |
 | `ritma/save-file` `{ name, data }` | request | Save a new file beside the workspace file that was opened |

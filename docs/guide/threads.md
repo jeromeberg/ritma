@@ -25,7 +25,7 @@ An approval covers exactly one call with the arguments shown. For a change to a 
 Type `/` in a chat:
 
 | Command | Does |
-|---|---|
+| --- | --- |
 | `/thread <task>` | Starts a thread |
 | `/routine <task>` | Creates a routine |
 | `/agent <name>` | Creates an agent |

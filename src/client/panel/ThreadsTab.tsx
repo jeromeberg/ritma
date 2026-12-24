@@ -5,7 +5,12 @@ import { Icon } from "../ui/Icon.tsx";
 import { EmptyNote } from "../ui/Notes.tsx";
 import { ThreadRow } from "./ThreadRow.tsx";
 
-type SectionProps = { label: string; threads: ThreadSummary[]; selectedThread: string | undefined; startsOpen: boolean };
+type SectionProps = {
+  label: string;
+  threads: ThreadSummary[];
+  selectedThread: string | undefined;
+  startsOpen: boolean;
+};
 
 const SECTIONS: { status: ThreadStatus; label: string }[] = [
   { status: "todo", label: "To do" },
@@ -23,21 +28,46 @@ function ThreadSection({ label, threads, selectedThread, startsOpen }: SectionPr
         <h3 className="text-sm">{label}</h3>
         <span className="text-xs">{threads.length}</span>
       </summary>
-      <ul className="mt-1 grid gap-0.5">{threads.map((thread) => <ThreadRow key={thread.id} thread={thread} selected={thread.id === selectedThread} />)}</ul>
+      <ul className="mt-1 grid gap-0.5">
+        {threads.map((thread) => (
+          <ThreadRow key={thread.id} thread={thread} selected={thread.id === selectedThread} />
+        ))}
+      </ul>
     </details>
   );
 }
 
-export function ThreadsTab({ threads, selectedThread, onNewThread }: { threads: ThreadSummary[]; selectedThread: string | undefined; onNewThread: () => void }) {
-  const newThread = <Button icon="plus" onClick={onNewThread}>New thread</Button>;
-  if (threads.length === 0) return <EmptyNote action={newThread}>Threads do longer work in the background, so the chat stays free.</EmptyNote>;
+export function ThreadsTab({
+  threads,
+  selectedThread,
+  onNewThread,
+}: {
+  threads: ThreadSummary[];
+  selectedThread: string | undefined;
+  onNewThread: () => void;
+}) {
+  const newThread = (
+    <Button icon="plus" onClick={onNewThread}>
+      New thread
+    </Button>
+  );
+  if (threads.length === 0)
+    return <EmptyNote action={newThread}>Threads do longer work in the background, so the chat stays free.</EmptyNote>;
   return (
     <div className="grid gap-4">
       <div>{newThread}</div>
       {SECTIONS.map(({ status, label }) => {
         const matching = threads.filter((thread) => thread.status === status);
         const startsOpen = status !== "done" || matching.some(({ id }) => id === selectedThread);
-        return <ThreadSection key={`${status}-${matching.length > 0}`} label={label} threads={matching} selectedThread={selectedThread} startsOpen={startsOpen} />;
+        return (
+          <ThreadSection
+            key={`${status}-${matching.length > 0}`}
+            label={label}
+            threads={matching}
+            selectedThread={selectedThread}
+            startsOpen={startsOpen}
+          />
+        );
       })}
     </div>
   );

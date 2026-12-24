@@ -7,7 +7,11 @@ export function FilePicker({ label, onFiles, children }: Props) {
   return (
     <>
       <input
-        ref={picker} type="file" multiple hidden aria-label={label}
+        ref={picker}
+        type="file"
+        multiple
+        hidden
+        aria-label={label}
         onChange={(event) => {
           onFiles([...(event.target.files ?? [])]);
           event.target.value = "";

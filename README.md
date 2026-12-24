@@ -2,7 +2,7 @@
 
 A small personal AI agent system (harness) with a lot of features to run on your own server or computer.
 
-## Features 
+## Features
 
 - **Permanent agents**: each has its own chat, prompt, memory, skills, files, tools and budget.
 - **Threads (sub-agents)**: agents can delegate tasks, longer work runs in the background, can be postponed.

@@ -4,13 +4,18 @@ import { inZone } from "./times.ts";
 
 export type CalendarFile = { root: ICAL.Component; master?: ICAL.Event; overrides: ICAL.Event[] };
 
-export const eventOf = (component: ICAL.Component) => new ICAL.Event(component, { exceptions: [], strictExceptions: true });
+export const eventOf = (component: ICAL.Component) =>
+  new ICAL.Event(component, { exceptions: [], strictExceptions: true });
 
 export function readFile(data: string): CalendarFile {
   const root = new ICAL.Component(ICAL.parse(data));
   addMissingZones(root);
   const events = root.getAllSubcomponents("vevent").map(eventOf);
-  return { root, master: events.find((event) => !event.isRecurrenceException()), overrides: events.filter((event) => event.isRecurrenceException()) };
+  return {
+    root,
+    master: events.find((event) => !event.isRecurrenceException()),
+    overrides: events.filter((event) => event.isRecurrenceException()),
+  };
 }
 
 export function newFile(): ICAL.Component {
@@ -26,5 +31,9 @@ export function writeFile(root: ICAL.Component): string {
 }
 
 export function occurrenceKey(time: ICAL.Time, { startDate }: ICAL.Event): string {
-  return (time.isDate || startDate.isDate || startDate.zone === ICAL.Timezone.localTimezone ? time : inZone(time, startDate.zone)).toICALString();
+  return (
+    time.isDate || startDate.isDate || startDate.zone === ICAL.Timezone.localTimezone
+      ? time
+      : inZone(time, startDate.zone)
+  ).toICALString();
 }

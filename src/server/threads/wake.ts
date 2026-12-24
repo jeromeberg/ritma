@@ -7,10 +7,19 @@ import { createThread } from "./create.ts";
 function startInTurn(app: App, agent: AgentConfig, id: string, { title, task, model }: Routine) {
   const queue = `routine:${agent.id}:${id}`;
   if (app.store.threads.hasWaitingIn(queue)) return;
-  createThread(app, { agentId: agent.id, title, task, model: model ?? null, createdByThread: null, queue, by: `routine ${id}` });
+  createThread(app, {
+    agentId: agent.id,
+    title,
+    task,
+    model: model ?? null,
+    createdByThread: null,
+    queue,
+    by: `routine ${id}`,
+  });
 }
 
-const isMeantFor = ({ id, plugins }: AgentConfig, pluginId: string, { agents }: PluginEvent) => plugins.includes(pluginId) && (agents?.includes(id) ?? true);
+const isMeantFor = ({ id, plugins }: AgentConfig, pluginId: string, { agents }: PluginEvent) =>
+  plugins.includes(pluginId) && (agents?.includes(id) ?? true);
 
 export function wakeAgents(app: App, pluginId: string, event: PluginEvent) {
   const trigger = eventTrigger(pluginId, event.event);

@@ -7,7 +7,8 @@ import { FILE_TOO_LARGE, type FileExchange, MAX_FILE_BYTES } from "../mcp/agentT
 import { agentOf, hasWorkspace, sandboxOf, threadOfConversation, workingDirectory } from "./lookup.ts";
 import { countWorkspaceChange } from "./workspaceChange.ts";
 
-const NO_WORKSPACE = "You have no workspace, so you cannot exchange files with a plugin or a connector. The user can give you the shell or files tool.";
+const NO_WORKSPACE =
+  "You have no workspace, so you cannot exchange files with a plugin or a connector. The user can give you the shell or files tool.";
 
 export function fileExchange(app: App): FileExchange {
   const placeOf = (conversationId: number) => {
@@ -20,7 +21,10 @@ export function fileExchange(app: App): FileExchange {
     async read(conversationId, path, signal) {
       const { directory, files } = placeOf(conversationId);
       const stopped = new AbortController();
-      const { size, content } = await files.open(posix.resolve(directory, path), AbortSignal.any([signal, stopped.signal]));
+      const { size, content } = await files.open(
+        posix.resolve(directory, path),
+        AbortSignal.any([signal, stopped.signal]),
+      );
       if (size <= MAX_FILE_BYTES) return buffer(content);
       stopped.abort();
       content.destroy();

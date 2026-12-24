@@ -28,15 +28,22 @@ export function createTerminalSessions(app: App, idleMs = IDLE_MS): TerminalSess
   };
 
   const endUnwanted = async () => {
-    await Promise.all([...sessions].map(([agentId, session]) => (agentWithShell(agentId) ? session.endWhenIdle() : session.end())));
+    await Promise.all(
+      [...sessions].map(([agentId, session]) => (agentWithShell(agentId) ? session.endWhenIdle() : session.end())),
+    );
   };
-  const timer = setInterval(() => endUnwanted().catch((error) => app.reportError(`A terminal could not be ended: ${error}`)), CHECK_MS).unref();
+  const timer = setInterval(
+    () => endUnwanted().catch((error) => app.reportError(`A terminal could not be ended: ${error}`)),
+    CHECK_MS,
+  ).unref();
 
   return {
     endUnwanted,
     of(agentId) {
       if (!agentWithShell(agentId)) throw new UserError("This agent has no shell");
-      const session = sessions.get(agentId) ?? createTerminalSession({ idleMs, changed: app.changed, startContainer: () => startContainer(agentId) });
+      const session =
+        sessions.get(agentId) ??
+        createTerminalSession({ idleMs, changed: app.changed, startContainer: () => startContainer(agentId) });
       sessions.set(agentId, session);
       return session;
     },

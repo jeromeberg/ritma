@@ -26,8 +26,12 @@ function messageOf(error: unknown): string {
 }
 
 export function withoutSecrets(text: string, secrets: string[]): string {
-  const parts = secrets.flatMap((secret) => [secret, ...secret.split(/\s+/)]).filter(({ length }) => length >= SHORTEST_HIDDEN);
-  return parts.sort((a, b) => b.length - a.length).reduce((cleaned, secret) => cleaned.replaceAll(secret, "[hidden]"), text);
+  const parts = secrets
+    .flatMap((secret) => [secret, ...secret.split(/\s+/)])
+    .filter(({ length }) => length >= SHORTEST_HIDDEN);
+  return parts
+    .sort((a, b) => b.length - a.length)
+    .reduce((cleaned, secret) => cleaned.replaceAll(secret, "[hidden]"), text);
 }
 
 export function describeFailure(error: unknown, errorOutput: string, secrets: string[]): string {

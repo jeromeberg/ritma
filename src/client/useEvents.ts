@@ -8,7 +8,11 @@ function append(current: Transcript | undefined, update: ThreadUpdate): Transcri
   if (current?.threadId !== update.threadId) return update;
   const newest = current.messages.at(-1)?.id ?? 0;
   const added = update.messages.filter((message) => message.id > newest);
-  return { ...current, live: update.live, messages: added.length > 0 ? [...current.messages, ...added] : current.messages };
+  return {
+    ...current,
+    live: update.live,
+    messages: added.length > 0 ? [...current.messages, ...added] : current.messages,
+  };
 }
 
 function prepend(earlier: Message[], current: Message[]): Message[] {
@@ -30,7 +34,10 @@ export function useEvents(threadId: string | undefined, onSignedOut: () => void)
     };
     source.onerror = () => {
       setConnected(false);
-      api.session().then(({ signedIn }) => signedIn || onSignedOut()).catch(() => undefined);
+      api
+        .session()
+        .then(({ signedIn }) => signedIn || onSignedOut())
+        .catch(() => undefined);
     };
     source.addEventListener("state", (event) => setState(JSON.parse(event.data)));
     source.addEventListener("thread", (event) => {
@@ -47,7 +54,9 @@ export function useEvents(threadId: string | undefined, onSignedOut: () => void)
     if (!transcript || oldest === undefined) return;
     const page = await api.earlier(transcript.threadId, oldest);
     setTranscript((current) =>
-      current?.threadId === transcript.threadId ? { ...current, hasEarlier: page.hasEarlier, messages: prepend(page.messages, current.messages) } : current,
+      current?.threadId === transcript.threadId
+        ? { ...current, hasEarlier: page.hasEarlier, messages: prepend(page.messages, current.messages) }
+        : current,
     );
   }, [transcript]);
 

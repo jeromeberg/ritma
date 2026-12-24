@@ -2,7 +2,11 @@ import type { App } from "../app.ts";
 import type { StoredThread } from "../store/threads.ts";
 
 export function currentMonth(app: App): string {
-  const parts = new Intl.DateTimeFormat("en", { timeZone: app.config.global.timezone, year: "numeric", month: "2-digit" }).formatToParts(app.now());
+  const parts = new Intl.DateTimeFormat("en", {
+    timeZone: app.config.global.timezone,
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(app.now());
   const valueOf = (type: string) => parts.find((part) => part.type === type)?.value;
   return `${valueOf("year")}-${valueOf("month")}`;
 }
@@ -20,8 +24,17 @@ export async function recordUsage(app: App, thread: StoredThread) {
     if (input + output + cacheRead + cacheWrite <= 0) continue;
     const estimate = dollars - before.estimate;
     app.store.usage.insert({
-      threadId: thread.id, agentId: thread.agentId, at: app.now(), month: currentMonth(app), model: total.model,
-      input, output, cacheRead, cacheWrite, estimate, dollars: priceKnown ? estimate : null,
+      threadId: thread.id,
+      agentId: thread.agentId,
+      at: app.now(),
+      month: currentMonth(app),
+      model: total.model,
+      input,
+      output,
+      cacheRead,
+      cacheWrite,
+      estimate,
+      dollars: priceKnown ? estimate : null,
     });
   }
 }

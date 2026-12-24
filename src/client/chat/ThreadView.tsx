@@ -10,7 +10,14 @@ export function ThreadView({ chatId, inspecting, left, right, ...body }: Props) 
   return (
     <main className="flex min-h-0 flex-1 flex-col">
       <ThreadHeader agent={agent} thread={thread} chatId={chatId} inspecting={inspecting} left={left} right={right} />
-      {inspecting ? <><Inspector thread={thread} transcript={transcript} /><ThreadFooter {...body} /></> : <ThreadBody {...body} />}
+      {inspecting ? (
+        <>
+          <Inspector thread={thread} transcript={transcript} />
+          <ThreadFooter {...body} />
+        </>
+      ) : (
+        <ThreadBody {...body} />
+      )}
     </main>
   );
 }

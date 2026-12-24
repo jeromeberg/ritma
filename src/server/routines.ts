@@ -31,7 +31,8 @@ function keyOf(document: Document, id: string): unknown {
 function freeId(document: Document, title: string): string {
   const base = slugFrom(title) || "routine";
   let id = base;
-  for (let number = 2; keyOf(document, id) !== undefined; number++) id = `${base.slice(0, SUFFIX_ROOM).replace(/-$/, "")}-${number}`;
+  for (let number = 2; keyOf(document, id) !== undefined; number++)
+    id = `${base.slice(0, SUFFIX_ROOM).replace(/-$/, "")}-${number}`;
   return id;
 }
 
@@ -51,23 +52,44 @@ function writeNewRoutine(document: Document, { title, schedule, on, task, model,
   return id;
 }
 
-export async function createRoutine(app: App, agentId: string, routine: RoutineInput, author = "user"): Promise<string> {
+export async function createRoutine(
+  app: App,
+  agentId: string,
+  routine: RoutineInput,
+  author = "user",
+): Promise<string> {
   requireModel(app, routine.model);
   let id = "";
-  await editRoutines(app, agentId, (document) => {
-    id = writeNewRoutine(document, routine);
-  }, author);
+  await editRoutines(
+    app,
+    agentId,
+    (document) => {
+      id = writeNewRoutine(document, routine);
+    },
+    author,
+  );
   return id;
 }
 
-export async function changeRoutine(app: App, agentId: string, id: string, changes: Partial<RoutineInput>, author = "user") {
+export async function changeRoutine(
+  app: App,
+  agentId: string,
+  id: string,
+  changes: Partial<RoutineInput>,
+  author = "user",
+) {
   routineOf(app, agentId, id);
   requireModel(app, changes.model);
-  await editRoutines(app, agentId, (document) => {
-    const key = keyOf(document, id);
-    if (key === undefined) throw new UserError(`The routine ${id} does not exist`);
-    writeFields(document, key, changes);
-  }, author);
+  await editRoutines(
+    app,
+    agentId,
+    (document) => {
+      const key = keyOf(document, id);
+      if (key === undefined) throw new UserError(`The routine ${id} does not exist`);
+      writeFields(document, key, changes);
+    },
+    author,
+  );
 }
 
 export async function removeRoutine(app: App, agentId: string, id: string) {

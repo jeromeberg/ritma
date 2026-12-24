@@ -7,23 +7,39 @@ import { isEnabled } from "../plugins/usage.ts";
 
 export type ServerSource = { kind: ServerKind; id: string; name: string; server: McpServer; plugin?: PluginConfig };
 
-export const pluginSource = (plugin: PluginConfig, server: McpServer): ServerSource => ({ kind: "plugin", id: plugin.id, name: plugin.manifest.name, server, plugin });
+export const pluginSource = (plugin: PluginConfig, server: McpServer): ServerSource => ({
+  kind: "plugin",
+  id: plugin.id,
+  name: plugin.manifest.name,
+  server,
+  plugin,
+});
 
 export function sourcesOf({ plugins, global }: ConfigStore): ServerSource[] {
-  const fromPlugins = [...plugins.values()].flatMap((plugin) => (plugin.manifest.server ? [pluginSource(plugin, plugin.manifest.server)] : []));
-  const fromConnectors = Object.entries(global.connectors).map(([id, { name, server }]): ServerSource => ({ kind: "connector", id, name, server }));
+  const fromPlugins = [...plugins.values()].flatMap((plugin) =>
+    plugin.manifest.server ? [pluginSource(plugin, plugin.manifest.server)] : [],
+  );
+  const fromConnectors = Object.entries(global.connectors).map(([id, { name, server }]): ServerSource => ({
+    kind: "connector",
+    id,
+    name,
+    server,
+  }));
   return [...fromPlugins, ...fromConnectors];
 }
 
 export const isShared = ({ plugin }: ServerSource): boolean => plugin?.manifest.data ?? false;
 
-const isTurnedOn = (config: ConfigStore, { kind, id }: ServerSource) => (kind === "plugin" ? isEnabled(config, id) : config.global.connectors[id]?.enabled === true);
+const isTurnedOn = (config: ConfigStore, { kind, id }: ServerSource) =>
+  kind === "plugin" ? isEnabled(config, id) : config.global.connectors[id]?.enabled === true;
 
 export const isUsedBy = (agent: AgentConfig, { kind, id }: ServerSource): boolean => agent[LIST_OF[kind]].includes(id);
 
-export const agentsUsing = (config: ConfigStore, source: ServerSource): string[] => [...config.agents.values()].filter((agent) => isUsedBy(agent, source)).map(({ id }) => id);
+export const agentsUsing = (config: ConfigStore, source: ServerSource): string[] =>
+  [...config.agents.values()].filter((agent) => isUsedBy(agent, source)).map(({ id }) => id);
 
-export const sourcesFor = (config: ConfigStore, agent: AgentConfig): ServerSource[] => sourcesOf(config).filter((source) => isUsedBy(agent, source) && isTurnedOn(config, source));
+export const sourcesFor = (config: ConfigStore, agent: AgentConfig): ServerSource[] =>
+  sourcesOf(config).filter((source) => isUsedBy(agent, source) && isTurnedOn(config, source));
 
 export function ownersOf(config: ConfigStore, source: ServerSource): string[] {
   if (!isTurnedOn(config, source)) return [];

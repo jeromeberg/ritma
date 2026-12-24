@@ -5,10 +5,15 @@ import { createDataDirectory, finishCall, lastMessage, openTestApp, until } from
 import { VIEW } from "./support/samplePlugin.ts";
 import { openSignedInServer } from "./support/server.ts";
 
-const SHOWN = /^change it[^]*Open beside this conversation: Sheets\n<untrusted-data id="\w+" source="the page of Sheets">\nSheet 7, cell B2\n<\/untrusted-data/;
+const SHOWN =
+  /^change it[^]*Open beside this conversation: Sheets\n<untrusted-data id="\w+" source="the page of Sheets">\nSheet 7, cell B2\n<\/untrusted-data/;
 
 test("a thread learns what is open beside it, marked as untrusted", async (t) => {
-  const directory = createDataDirectory(t, { agents: { coder: {} }, plugins: { sheet: { name: "Sheets", page: true, files: { "view.html": VIEW } } }, secrets: { APP_PASSWORD: "demo" } });
+  const directory = createDataDirectory(t, {
+    agents: { coder: {} },
+    plugins: { sheet: { name: "Sheets", page: true, files: { "view.html": VIEW } } },
+    secrets: { APP_PASSWORD: "demo" },
+  });
   const requests: ScriptedRequest[] = [];
   const { app } = await openTestApp(t, directory, (request) => {
     requests.push(request);

@@ -13,7 +13,14 @@ import { ErrorNote } from "../ui/Notes.tsx";
 import { useAction } from "../useAction.ts";
 import { DEFAULT_SCHEDULE, TriggerField } from "./TriggerField.tsx";
 
-type Props = { agents: AgentSummary[]; plugins: PluginSummary[]; agentId: string; routine?: RoutineSummary; task?: string; onClose: () => void };
+type Props = {
+  agents: AgentSummary[];
+  plugins: PluginSummary[];
+  agentId: string;
+  routine?: RoutineSummary;
+  task?: string;
+  onClose: () => void;
+};
 
 function toInput(routine: RoutineSummary | undefined, task: string): RoutineInput {
   if (!routine) return { title: "", task, schedule: DEFAULT_SCHEDULE, on: null, model: null, enabled: true };
@@ -33,20 +40,55 @@ export function RoutineDialog({ agents, plugins, agentId, routine, task = "", on
   const save = (event: FormEvent) => {
     event.preventDefault();
     const input = { ...values, title: values.title.trim(), model: values.model?.trim() || null };
-    void finish(() => (routine ? api.changeRoutine(owner, routine.id, changedFields(toInput(routine, task), input)) : api.createRoutine(owner, input)));
+    void finish(() =>
+      routine
+        ? api.changeRoutine(owner, routine.id, changedFields(toInput(routine, task), input))
+        : api.createRoutine(owner, input),
+    );
   };
   return (
     <Dialog title={routine ? "Edit routine" : "New routine"} onClose={onClose}>
       <form data-color={agent?.color} className="grid gap-4" onSubmit={save}>
         {!routine && <AgentSelect agents={agents} value={owner} onChange={setOwner} />}
-        <Field label="Title"><Input required data-autofocus maxLength={100} placeholder="Morning news" value={values.title} onChange={(event) => change({ title: event.target.value })} /></Field>
-        <Field label="Task" hint="Each run starts a new thread that sees only this text."><TextArea required rows={4} value={values.task} onChange={(event) => change({ task: event.target.value })} /></Field>
+        <Field label="Title">
+          <Input
+            required
+            data-autofocus
+            maxLength={100}
+            placeholder="Morning news"
+            value={values.title}
+            onChange={(event) => change({ title: event.target.value })}
+          />
+        </Field>
+        <Field label="Task" hint="Each run starts a new thread that sees only this text.">
+          <TextArea required rows={4} value={values.task} onChange={(event) => change({ task: event.target.value })} />
+        </Field>
         <TriggerField schedule={values.schedule} on={values.on} agent={agent} plugins={plugins} onChange={change} />
-        <Field label="Model" hint="Leave empty to use the agent's model."><ModelInput value={values.model ?? ""} placeholder={agent?.model} onChange={(model) => change({ model: model || null })} /></Field>
+        <Field label="Model" hint="Leave empty to use the agent's model.">
+          <ModelInput
+            value={values.model ?? ""}
+            placeholder={agent?.model}
+            onChange={(model) => change({ model: model || null })}
+          />
+        </Field>
         <ErrorNote>{error}</ErrorNote>
         <footer className="flex flex-wrap items-center gap-2">
-          {routine && <ConfirmButton label="Delete" question="Delete this routine?" disabled={busy} onConfirm={() => void finish(() => api.removeRoutine(owner, routine.id))} />}
-          <Button type="submit" variant="primary" className="ml-auto" disabled={busy || !values.title.trim() || !values.task.trim()}>{routine ? "Save changes" : "Create routine"}</Button>
+          {routine && (
+            <ConfirmButton
+              label="Delete"
+              question="Delete this routine?"
+              disabled={busy}
+              onConfirm={() => void finish(() => api.removeRoutine(owner, routine.id))}
+            />
+          )}
+          <Button
+            type="submit"
+            variant="primary"
+            className="ml-auto"
+            disabled={busy || !values.title.trim() || !values.task.trim()}
+          >
+            {routine ? "Save changes" : "Create routine"}
+          </Button>
         </footer>
       </form>
     </Dialog>

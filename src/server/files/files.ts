@@ -6,7 +6,13 @@ import type { FilePreview, Folder } from "../../shared/files.ts";
 import type { AgentSandbox, Containers } from "../containers/open.ts";
 import { UserError } from "../errors.ts";
 
-type Action = ["list", string, number] | ["preview", string] | ["read", string] | ["save", string, string, number] | ["remove", string] | ["collect", string, number, number];
+type Action =
+  | ["list", string, number]
+  | ["preview", string]
+  | ["read", string]
+  | ["save", string, string, number]
+  | ["remove", string]
+  | ["collect", string, number, number];
 type OpenedFile = { size: number; imageType: string | null; content: Readable };
 
 const collected = z.object({ files: z.array(z.object({ path: z.string(), data: z.base64() })) });
@@ -18,7 +24,10 @@ const TIMEOUT_SECONDS = 60;
 const TRANSFER_TIMEOUT_SECONDS = 3_600;
 const MAX_HEADER_BYTES = 1_000;
 
-const commandFor = (action: Action) => ({ directory: ROOT, argv: ["python3", "-I", "-c", SCRIPT, JSON.stringify(action)] });
+const commandFor = (action: Action) => ({
+  directory: ROOT,
+  argv: ["python3", "-I", "-c", SCRIPT, JSON.stringify(action)],
+});
 
 function parseAnswer<T>(text: string): T {
   try {
@@ -78,12 +87,19 @@ export function workspaceFiles(containers: Containers, sandbox: AgentSandbox) {
       return new Map(answer.data.files.map((file) => [file.path, Buffer.from(file.data, "base64")]));
     },
     remove: (path: string) => run(["remove", path]),
-    save: (folder: string, name: string, size: number, content: Readable) => run<{ name: string }>(["save", folder, name, size], TRANSFER_TIMEOUT_SECONDS, content),
+    save: (folder: string, name: string, size: number, content: Readable) =>
+      run<{ name: string }>(["save", folder, name, size], TRANSFER_TIMEOUT_SECONDS, content),
     async open(path: string, signal: AbortSignal): Promise<OpenedFile> {
-      const child = await containers.open(sandbox, { ...commandFor(["read", path]), timeoutSeconds: TRANSFER_TIMEOUT_SECONDS, signal });
+      const child = await containers.open(sandbox, {
+        ...commandFor(["read", path]),
+        timeoutSeconds: TRANSFER_TIMEOUT_SECONDS,
+        signal,
+      });
       let problem = "";
       child.stdin.on("error", () => undefined).end();
-      child.stderr.setEncoding("utf8").on("data", (text: string) => void (problem = (problem + text).slice(0, MAX_HEADER_BYTES)));
+      child.stderr
+        .setEncoding("utf8")
+        .on("data", (text: string) => void (problem = (problem + text).slice(0, MAX_HEADER_BYTES)));
       const closed = once(child, "close");
       closed.catch(() => undefined);
       const header = await readHeader(child.stdout);

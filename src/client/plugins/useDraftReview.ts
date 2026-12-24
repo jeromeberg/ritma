@@ -34,7 +34,10 @@ export function useDraftReview(id: string) {
     run(async () => {
       if (!review) return;
       const { hash } = review.draft;
-      const failure = await api.installDraft(id, hash).then(() => undefined, (reason: unknown) => errorText(reason));
+      const failure = await api.installDraft(id, hash).then(
+        () => undefined,
+        (reason: unknown) => errorText(reason),
+      );
       if (failure === undefined) return go(PLUGINS_LINK);
       const latest = await loadReview(id);
       if (latest.draft.hash === hash) throw new Error(failure);

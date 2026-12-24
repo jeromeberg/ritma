@@ -25,13 +25,20 @@ test("an OpenAI-compatible endpoint receives the key, the prompt and the memory"
   assert.match(request!.body.messages[0]!.content, /You speak French\.[\s\S]*Likes tea\./);
   const { conversationId } = app.store.threads.get(chat.id)!;
   assert.equal((await app.runtime.inspect(conversationId!)).systemPrompt, request!.body.messages[0]!.content);
-  await until("the cost is known", () => app.store.usage.ofThread(chat.id).dollars > 0 && !app.store.usage.ofThread(chat.id).hasUnknown);
+  await until(
+    "the cost is known",
+    () => app.store.usage.ofThread(chat.id).dollars > 0 && !app.store.usage.ofThread(chat.id).hasUnknown,
+  );
 });
 
 test("a Claude subscription token is sent as a bearer token and has no known price", async (t) => {
   const model = "claude-haiku-5-5";
   let key = "sk-ant-api03-key";
-  const catalog = createProviderCatalog(join(createDataDirectory(t, { agents: {} }), "credentials.json"), { get: () => key, set: () => undefined }, []);
+  const catalog = createProviderCatalog(
+    join(createDataDirectory(t, { agents: {} }), "credentials.json"),
+    { get: () => key, set: () => undefined },
+    [],
+  );
   catalog.configure(configSchema.parse({ providers: { anthropic: { api_key_env: "CLAUDE_KEY" } } }));
   assert.equal(catalog.isPriceKnown(`anthropic/${model}`), true);
   key = "sk-ant-oat01-token";
@@ -42,7 +49,9 @@ test("a Claude subscription token is sent as a bearer token and has no known pri
     sent.push(new Headers(options.headers));
     return new Response("{}", { status: 400 });
   });
-  await catalog.models.completeSimple(catalog.models.getModel("anthropic", model)!, { messages: [{ role: "user", content: "hello", timestamp: 0 }] });
+  await catalog.models.completeSimple(catalog.models.getModel("anthropic", model)!, {
+    messages: [{ role: "user", content: "hello", timestamp: 0 }],
+  });
   assert.equal(sent[0]?.get("authorization"), `Bearer ${key}`);
   assert.equal(sent[0]?.get("x-api-key"), null);
 });

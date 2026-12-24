@@ -11,14 +11,17 @@ function describeKeys(server: LocalServer | undefined): string {
   return names.length === 0 ? "Needs no keys" : `Needs ${listOf(names)}`;
 }
 
-const describeProgram = (server: LocalServer | undefined) => (server ? [server.command, ...server.args].join(" ") : "Runs nothing in the background");
+const describeProgram = (server: LocalServer | undefined) =>
+  server ? [server.command, ...server.args].join(" ") : "Runs nothing in the background";
 
 export const imageOf = (server: LocalServer | undefined): string | undefined => server?.image;
 
 function imageFacts(server: LocalServer | undefined): Fact[] {
   if (!server) return [];
   const image = imageOf(server);
-  return [{ label: "Docker image", text: image ? `Its own, ${image}` : "The app's own", isNotable: image !== undefined }];
+  return [
+    { label: "Docker image", text: image ? `Its own, ${image}` : "The app's own", isNotable: image !== undefined },
+  ];
 }
 
 function describeScreen({ page, opens }: PluginManifest): string {
@@ -35,11 +38,20 @@ export function factsOf(manifest: PluginManifest): Fact[] {
     { label: "Program", text: describeProgram(server) },
     ...imageFacts(server),
     { label: "Screen", text: describeScreen(manifest) },
-    { label: "Wakes agents", text: events.length > 0 ? `When it reports ${listOf(events)}, for routines that wait for it` : "Never" },
+    {
+      label: "Wakes agents",
+      text: events.length > 0 ? `When it reports ${listOf(events)}, for routines that wait for it` : "Never",
+    },
     { label: "Asks you before", text: confirm.length > 0 ? listOf(confirm) : "Nothing its page does" },
   ];
 }
 
 export function summarizeAccess({ server, data, opens }: PluginManifest): string {
-  return [describeNetwork(server), ...(data ? ["Keeps data"] : []), ...(opens.length > 0 ? [`Opens ${fileTypes(opens)} files`] : [])].join(". ") + ".";
+  return (
+    [
+      describeNetwork(server),
+      ...(data ? ["Keeps data"] : []),
+      ...(opens.length > 0 ? [`Opens ${fileTypes(opens)} files`] : []),
+    ].join(". ") + "."
+  );
 }

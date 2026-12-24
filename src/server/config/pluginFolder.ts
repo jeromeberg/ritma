@@ -22,12 +22,18 @@ const comparable = (path: string) => path.normalize("NFC").toLowerCase();
 
 export function checkPluginPaths(files: Pick<FolderEntry, "path" | "size">[]) {
   if (files.length > MAX_PLUGIN_FILES) throw new Error(`A plugin can have at most ${MAX_PLUGIN_FILES} files`);
-  if (files.reduce((total, { size }) => total + size, 0) > MAX_PLUGIN_BYTES) throw new Error(`A plugin can have at most ${MAX_PLUGIN_BYTES / 1024 / 1024} MB`);
-  if (new Set(files.map(({ path }) => comparable(path))).size < files.length) throw new Error("Two files have the same name");
+  if (files.reduce((total, { size }) => total + size, 0) > MAX_PLUGIN_BYTES)
+    throw new Error(`A plugin can have at most ${MAX_PLUGIN_BYTES / 1024 / 1024} MB`);
+  if (new Set(files.map(({ path }) => comparable(path))).size < files.length)
+    throw new Error("Two files have the same name");
   for (const { path } of files) {
     const isExpected = OWN_FILES.includes(path) || path.startsWith(CODE_FOLDER) || isImage(path);
-    if (!isExpected) throw new Error(`${path} does not belong in a plugin. It can have ${OWN_FILES.join(", ")}, PNG, JPG, GIF and WebP pictures in ${PLUGIN_IMAGES} and files in ${CODE_FOLDER}`);
-    if (path.length > MAX_PATH_CHARACTERS || path.split("/").some((name) => UNSAFE_NAME.test(name))) throw new Error(`The file name ${JSON.stringify(path)} cannot be used`);
+    if (!isExpected)
+      throw new Error(
+        `${path} does not belong in a plugin. It can have ${OWN_FILES.join(", ")}, PNG, JPG, GIF and WebP pictures in ${PLUGIN_IMAGES} and files in ${CODE_FOLDER}`,
+      );
+    if (path.length > MAX_PATH_CHARACTERS || path.split("/").some((name) => UNSAFE_NAME.test(name)))
+      throw new Error(`The file name ${JSON.stringify(path)} cannot be used`);
   }
 }
 
@@ -48,7 +54,13 @@ function* walkFolder(directory: string, inside = ""): Generator<FolderEntry> {
       continue;
     }
     const stats = lstatSync(join(directory, path), { throwIfNoEntry: false });
-    if (stats) yield { path, size: stats.size, isFile: stats.isFile(), stamp: `${stats.ino}:${stats.size}:${stats.mtimeMs}:${stats.ctimeMs}` };
+    if (stats)
+      yield {
+        path,
+        size: stats.size,
+        isFile: stats.isFile(),
+        stamp: `${stats.ino}:${stats.size}:${stats.mtimeMs}:${stats.ctimeMs}`,
+      };
   }
 }
 
@@ -92,6 +104,8 @@ export async function readPluginFiles(folder: PluginFolder): Promise<PluginFiles
 
 export const hashOf = (content: Uint8Array | string): string => createHash("sha256").update(content).digest("hex");
 
-export const combinedHash = (hashes: [string, string][]): string => hashOf(JSON.stringify(hashes.toSorted(([a], [b]) => (a < b ? -1 : 1))));
+export const combinedHash = (hashes: [string, string][]): string =>
+  hashOf(JSON.stringify(hashes.toSorted(([a], [b]) => (a < b ? -1 : 1))));
 
-export const hashOfFiles = (files: PluginFiles): string => combinedHash([...files].map(([path, content]) => [path, hashOf(content)]));
+export const hashOfFiles = (files: PluginFiles): string =>
+  combinedHash([...files].map(([path, content]) => [path, hashOf(content)]));

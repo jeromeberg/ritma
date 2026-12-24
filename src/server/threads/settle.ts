@@ -8,7 +8,8 @@ import { startWaitingThreads } from "./start.ts";
 import { recordUsage } from "./usage.ts";
 
 function reasonToAsk(thread: StoredThread, { failure, lastText }: ConversationStatus): NeedsYou | undefined {
-  if (failure?.reason === "turn_limit") return { kind: "budget", detail: `The run reached its limit of ${failure.detail}.` };
+  if (failure?.reason === "turn_limit")
+    return { kind: "budget", detail: `The run reached its limit of ${failure.detail}.` };
   if (failure?.reason === "aborted") return undefined;
   if (failure) return { kind: "error", detail: failure.detail || failure.reason };
   return thread.kind === "work" ? { kind: "question", detail: lastText } : undefined;

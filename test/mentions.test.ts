@@ -20,8 +20,16 @@ test("the list closes once the message begins", () => {
 });
 
 test("a mention carries the whole message, also over several lines", () => {
-  assert.deepEqual(parseMention("@coder fix the build", contacts), { id: "coder", message: "fix the build", contact: coder });
-  assert.deepEqual(parseMention("@Coder\nfirst\n\nsecond @web", contacts), { id: "coder", message: "first\n\nsecond @web", contact: coder });
+  assert.deepEqual(parseMention("@coder fix the build", contacts), {
+    id: "coder",
+    message: "fix the build",
+    contact: coder,
+  });
+  assert.deepEqual(parseMention("@Coder\nfirst\n\nsecond @web", contacts), {
+    id: "coder",
+    message: "first\n\nsecond @web",
+    contact: coder,
+  });
 });
 
 test("a mention without a message or of an unknown agent is recognised as such", () => {

@@ -20,9 +20,12 @@ export function useUploads(agentId: string, folder: string, onUploaded: () => vo
           setNote("");
           throw new Error(`${file.name}: ${failure.message}`);
         });
-        if (name !== file.name) renamed.push(`${visibleName(file.name)} already exists, so the new file is ${visibleName(name)}.`);
+        if (name !== file.name)
+          renamed.push(`${visibleName(file.name)} already exists, so the new file is ${visibleName(name)}.`);
       }
-      setNote([`${files.length === 1 ? "The file was" : `${files.length} files were`} uploaded.`, ...renamed].join(" "));
+      setNote(
+        [`${files.length === 1 ? "The file was" : `${files.length} files were`} uploaded.`, ...renamed].join(" "),
+      );
     }).finally(onUploaded);
 
   const onDrag = (event: DragEvent) => {
@@ -31,7 +34,8 @@ export function useUploads(agentId: string, folder: string, onUploaded: () => vo
     event.stopPropagation();
     const isLeaving = event.type === "dragleave" && !event.currentTarget.contains(event.relatedTarget as Node | null);
     if (event.type !== "dragleave" || isLeaving) setDragging(event.type === "dragover");
-    if (event.type === "drop" && !busy) void upload([...event.dataTransfer.files], [...event.dataTransfer.items].some(isFolder));
+    if (event.type === "drop" && !busy)
+      void upload([...event.dataTransfer.files], [...event.dataTransfer.items].some(isFolder));
   };
   return { upload, note, busy, error, dragging, dropArea: { onDragOver: onDrag, onDragLeave: onDrag, onDrop: onDrag } };
 }

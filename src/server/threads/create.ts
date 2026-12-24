@@ -35,7 +35,8 @@ export function createThread(app: App, request: ThreadRequest): StoredThread {
   requireModel(app, request.model);
   const id = randomUUID();
   app.store.threads.insert({
-    id, origin,
+    id,
+    origin,
     queue: request.queue ?? null,
     agentId: agent.id,
     kind: "work",
@@ -48,7 +49,10 @@ export function createThread(app: App, request: ThreadRequest): StoredThread {
     costAllowance: agent.budget.cost_per_thread,
     createdAt: app.now(),
   });
-  app.store.events.record(id, app.now(), "created", { by: request.by ?? (request.createdByThread ? "agent" : "you"), ...(request.pageNote ? { pageNote: request.pageNote } : {}) });
+  app.store.events.record(id, app.now(), "created", {
+    by: request.by ?? (request.createdByThread ? "agent" : "you"),
+    ...(request.pageNote ? { pageNote: request.pageNote } : {}),
+  });
   app.changed();
   void startWaitingThreads(app);
   return app.store.threads.get(id)!;
@@ -62,8 +66,18 @@ export function ensureChat(app: App, agentId: string): StoredThread {
   if (existing) return existing;
   const id = randomUUID();
   app.store.threads.insert({
-    id, origin, agentId,
-    queue: null, kind: "chat", title: "Chat", task: "", model: null, createdByThread: null, notBefore: null, night: false, status: "doing",
+    id,
+    origin,
+    agentId,
+    queue: null,
+    kind: "chat",
+    title: "Chat",
+    task: "",
+    model: null,
+    createdByThread: null,
+    notBefore: null,
+    night: false,
+    status: "doing",
     costAllowance: Number.MAX_VALUE,
     createdAt: app.now(),
   });

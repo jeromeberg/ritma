@@ -6,7 +6,14 @@ import { approveNext } from "./support/approve.ts";
 import { chatOf, createDataDirectory, lastMessage, openTestApp, textsOf, until } from "./support/app.ts";
 
 const ALLOW_ALL = { permissions: { "*": "allow" } };
-const TOOLS = ["list_configuration", "read_configuration", "read_agent_memory", "change_configuration", "delete_agent_skill", "create_agent"];
+const TOOLS = [
+  "list_configuration",
+  "read_configuration",
+  "read_agent_memory",
+  "change_configuration",
+  "delete_agent_skill",
+  "create_agent",
+];
 
 const script: Script = (r) => {
   const last = lastMessage(r);
@@ -16,13 +23,19 @@ const script: Script = (r) => {
 };
 
 async function openConfigurable(t: TestContext) {
-  const directory = createDataDirectory(t, { agents: { ritma: ALLOW_ALL, coder: { ...ALLOW_ALL, memory: "private fact", prompt: "Write code." } }, secrets: { APP_PASSWORD: "hidden" } });
+  const directory = createDataDirectory(t, {
+    agents: { ritma: ALLOW_ALL, coder: { ...ALLOW_ALL, memory: "private fact", prompt: "Write code." } },
+    secrets: { APP_PASSWORD: "hidden" },
+  });
   const { app } = await openTestApp(t, directory, script);
   const chat = chatOf(app, "ritma");
   const use = async (tool: string, args: object) => {
     const before = (await textsOf(app, chat.id)).length;
     await sendMessage(app, chat.id, `${tool} ${JSON.stringify(args)}`);
-    return () => until(`${tool} answers`, async () => (await textsOf(app, chat.id)).slice(before).find((text) => /^(result|failed): /.test(text)));
+    return () =>
+      until(`${tool} answers`, async () =>
+        (await textsOf(app, chat.id)).slice(before).find((text) => /^(result|failed): /.test(text)),
+      );
   };
   return { app, use };
 }
@@ -31,7 +44,8 @@ test("only the orchestrator's chat can configure the application", async (t) => 
   const { app } = await openConfigurable(t);
   for (const tool of TOOLS) {
     assert.ok(app.runtime.toolIn("agent:ritma:chat", tool), tool);
-    for (const toolset of ["agent:ritma:work", "agent:coder:chat", "agent:coder:work"]) assert.equal(app.runtime.toolIn(toolset, tool), undefined);
+    for (const toolset of ["agent:ritma:work", "agent:coder:chat", "agent:coder:work"])
+      assert.equal(app.runtime.toolIn(toolset, tool), undefined);
   }
 });
 
@@ -40,7 +54,15 @@ test("reading stays inside the configuration, and another agent's memory asks fi
   const listed = await (await use("list_configuration", {}))();
   assert.match(listed, /config\.yaml\n[^]*agents\/coder\/routines\.yaml/);
   assert.match(await (await use("read_configuration", { path: "agents/coder/prompt.md" }))(), /Write code/);
-  for (const path of ["secrets.env", "state/ritma.sqlite", "agents/coder/../../secrets.env", "agents/coder/skills/../../../secrets.env", "agents/nobody/agent.yaml", "/etc/passwd", "agents/coder/memory.md"]) {
+  for (const path of [
+    "secrets.env",
+    "state/ritma.sqlite",
+    "agents/coder/../../secrets.env",
+    "agents/coder/skills/../../../secrets.env",
+    "agents/nobody/agent.yaml",
+    "/etc/passwd",
+    "agents/coder/memory.md",
+  ]) {
     const answer = await (await use("read_configuration", { path }))();
     assert.match(answer, /^failed: /, path);
     assert.doesNotMatch(answer, /private fact|hidden/);
@@ -52,7 +74,11 @@ test("reading stays inside the configuration, and another agent's memory asks fi
 
 test("changes wait for approval even when every tool is allowed, and name their author", async (t) => {
   const { app, use } = await openConfigurable(t);
-  const change = await use("change_configuration", { path: "agents/coder/skills/release.md", old_text: "", new_text: "Run the tests." });
+  const change = await use("change_configuration", {
+    path: "agents/coder/skills/release.md",
+    old_text: "",
+    new_text: "Run the tests.",
+  });
   assert.match((await approveNext(app)).detail, /^--- agents\/coder\/skills\/release\.md\n[^]*\n\+Run the tests\.$/);
   assert.match(await change(), /^result/);
   assert.equal(app.config.agents.get("coder")?.skills.release?.instructions, "Run the tests.");

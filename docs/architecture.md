@@ -7,7 +7,7 @@ One Node.js process serves the API, the live event stream and the built web clie
 Text files hold configuration, SQLite holds activity.
 
 | Where | What | Written by |
-|---|---|---|
+| --- | --- | --- |
 | `<data dir>/config.yaml`, `agents/<id>/*`, `plugins/<id>/*` | Configuration and installed plugins, versioned in the data directory's own Git repository | You, in the interface or an editor; agents, through the self-edit tools |
 | `<data dir>/secrets.env` | Provider keys, plugin and connector keys, the login password | You, in the interface or an editor |
 | `<data dir>/state/ritma.sqlite` | Threads, approvals, usage ledger, events, routine checks, bookmarks | `src/server/store` |

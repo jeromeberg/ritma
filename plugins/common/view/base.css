@@ -18,67 +18,235 @@
   --tone: light-dark(#2558c7, #8fb2ff);
 }
 
-* { box-sizing: border-box; }
-html, body, #app { height: 100%; margin: 0; }
-body { background: var(--sheet); color: var(--ink); font: 14px/1.5 "Instrument Sans Variable", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--sheet);
+  color: var(--ink);
+  font:
+    14px/1.5 "Instrument Sans Variable",
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
 
-.ui, dialog, .toast {
-  & :is(h1, h2, p) { margin: 0; }
-  & button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); color: inherit; font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.ui,
+dialog,
+.toast {
+  & :is(h1, h2, p) {
+    margin: 0;
+  }
+  & button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--sheet);
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+  }
 }
 :is(.controls, .message, .menu, dialog) button {
-  &:hover { background: var(--sunken); }
-  &:disabled { opacity: 0.45; cursor: default; }
-  &:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
-  &.primary { background: var(--tone-solid); border-color: transparent; color: #fff; }
-  &.primary:hover { filter: brightness(1.1); }
-  &.quiet { border-color: transparent; background: none; color: var(--muted); }
-  &.quiet:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
-  &.square { width: 32px; height: 32px; padding: 0; }
-  &.destructive { color: var(--danger); }
-  &.destructive:hover { background: var(--danger-soft); }
+  &:hover {
+    background: var(--sunken);
+  }
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--tone);
+    outline-offset: 2px;
+  }
+  &.primary {
+    background: var(--tone-solid);
+    border-color: transparent;
+    color: #fff;
+  }
+  &.primary:hover {
+    filter: brightness(1.1);
+  }
+  &.quiet {
+    border-color: transparent;
+    background: none;
+    color: var(--muted);
+  }
+  &.quiet:hover {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    color: var(--ink);
+  }
+  &.square {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+  }
+  &.destructive {
+    color: var(--danger);
+  }
+  &.destructive:hover {
+    background: var(--danger-soft);
+  }
 }
 
-.icon { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
 .empty {
-  display: grid; justify-items: center; gap: 6px; padding: 56px 24px; border: 1px dashed var(--line); border-radius: 12px; text-align: center;
-  & .icon { width: 32px; height: 32px; color: var(--muted); }
-  & h2 { font-size: 16px; font-weight: 600; }
-  & p { max-width: 40ch; color: var(--muted); }
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 56px 24px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  text-align: center;
+  & .icon {
+    width: 32px;
+    height: 32px;
+    color: var(--muted);
+  }
+  & h2 {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  & p {
+    max-width: 40ch;
+    color: var(--muted);
+  }
 }
 
-.menu { position: relative; }
-.menu > button .icon { stroke-width: 3; }
+.menu {
+  position: relative;
+}
+.menu > button .icon {
+  stroke-width: 3;
+}
 .menu-items {
-  position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; display: grid; min-width: 180px; padding: 4px;
-  border: 1px solid var(--line); border-radius: 10px; background: var(--sheet); box-shadow: 0 8px 24px rgb(12 15 24 / 0.18);
-  & button { justify-content: flex-start; border: 0; border-radius: 7px; background: none; font-weight: 400; }
-  & button:focus { background: var(--sunken); outline: none; }
-  & button.dangerous { color: var(--danger); }
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  right: 0;
+  display: grid;
+  min-width: 180px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--sheet);
+  box-shadow: 0 8px 24px rgb(12 15 24 / 0.18);
+  & button {
+    justify-content: flex-start;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    font-weight: 400;
+  }
+  & button:focus {
+    background: var(--sunken);
+    outline: none;
+  }
+  & button.dangerous {
+    color: var(--danger);
+  }
 }
 
 .message {
-  display: flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--sheet);
-  & > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  &.problem { border-color: transparent; background: var(--danger-soft); color: var(--danger); }
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--sheet);
+  & > span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  &.problem {
+    border-color: transparent;
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
 }
 .toast {
-  position: fixed; z-index: 30; bottom: 48px; left: 50%; width: max-content; max-width: calc(100vw - 24px); translate: -50% 0;
-  & .message { margin: 0; box-shadow: 0 8px 24px rgb(12 15 24 / 0.18); }
+  position: fixed;
+  z-index: 30;
+  bottom: 48px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  translate: -50% 0;
+  & .message {
+    margin: 0;
+    box-shadow: 0 8px 24px rgb(12 15 24 / 0.18);
+  }
 }
 
-:is(dialog, .form) :is(input:not([type=checkbox]), select, textarea) {
-  width: 100%; min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); color: inherit; font: inherit;
-  &:focus-visible { outline: 2px solid var(--tone); outline-offset: 1px; }
+:is(dialog, .form) :is(input:not([type="checkbox"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--sheet);
+  color: inherit;
+  font: inherit;
+  &:focus-visible {
+    outline: 2px solid var(--tone);
+    outline-offset: 1px;
+  }
 }
 
 dialog {
-  width: min(420px, calc(100vw - 24px)); padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--sheet); color: var(--ink);
-  &::backdrop { background: rgb(12 15 24 / 0.45); }
-  & .content { display: grid; gap: 16px; }
-  & h2 { font-size: 16px; font-weight: 600; }
-  & label { display: grid; gap: 4px; font-weight: 500; }
-  & .error { color: var(--danger); }
-  & footer { display: flex; justify-content: flex-end; gap: 8px; }
+  width: min(420px, calc(100vw - 24px));
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--sheet);
+  color: var(--ink);
+  &::backdrop {
+    background: rgb(12 15 24 / 0.45);
+  }
+  & .content {
+    display: grid;
+    gap: 16px;
+  }
+  & h2 {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  & label {
+    display: grid;
+    gap: 4px;
+    font-weight: 500;
+  }
+  & .error {
+    color: var(--danger);
+  }
+  & footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
 }

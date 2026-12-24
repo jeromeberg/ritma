@@ -1,6 +1,7 @@
 ---
 description: Look up, plan and move events in the user's calendars
 ---
+
 Use the calendar tools for the calendars the user gave you. Call `list_calendars` first: it shows which ones you may change, the time zone and the current time. All times you read and write are in that time zone.
 
 - **Look:** `list_events` with the first and last day. It also searches titles, places and notes. Ask only for the days you need.

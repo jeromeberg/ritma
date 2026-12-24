@@ -36,7 +36,8 @@ async function ensureBase(base: string, isTrial: boolean): Promise<string> {
   const found = await imageId(base);
   if (found) return found;
   if (base === AGENT_IMAGE) throw new Error(await imageProblem(base));
-  if (isTrial) throw new Error(`The image ${base} is not on this machine. It is only downloaded when the plugin is installed.`);
+  if (isTrial)
+    throw new Error(`The image ${base} is not on this machine. It is only downloaded when the plugin is installed.`);
   await dockerOrThrow(["pull", "--quiet", base]);
   return (await imageId(base)) ?? base;
 }
@@ -50,33 +51,47 @@ export function openPluginImages(instance: string): PluginImages {
     const directory = mkdtempSync(join(tmpdir(), `${APP_NAME}-plugin-`));
     try {
       writeFolder(directory, await codeOf(plugin));
-      await dockerOrThrow(["build", "--quiet", "--network", "none", "--tag", tag, "--label", label, "--file", "-", directory], { input: instructionsFor(base) });
+      await dockerOrThrow(
+        ["build", "--quiet", "--network", "none", "--tag", tag, "--label", label, "--file", "-", directory],
+        { input: instructionsFor(base) },
+      );
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
   };
 
   return {
-    prepare: (plugin, base = AGENT_IMAGE, isTrial) => lock("images", async () => {
-      const baseId = await ensureBase(base, isTrial);
-      if (!plugin?.codeHash) return base;
-      const owner = `${plugin.id}${isTrial ? TRIAL : ""}`;
-      const version = hashOf(`${baseId} ${plugin.codeHash}`).slice(0, HASH_LENGTH);
-      const tag = `${REPOSITORY}:${instance}-${owner}.${version}`;
-      if (!(await imageId(tag))) await build(plugin, base, tag);
-      current.set(owner, tag);
-      return tag;
-    }),
+    prepare: (plugin, base = AGENT_IMAGE, isTrial) =>
+      lock("images", async () => {
+        const baseId = await ensureBase(base, isTrial);
+        if (!plugin?.codeHash) return base;
+        const owner = `${plugin.id}${isTrial ? TRIAL : ""}`;
+        const version = hashOf(`${baseId} ${plugin.codeHash}`).slice(0, HASH_LENGTH);
+        const tag = `${REPOSITORY}:${instance}-${owner}.${version}`;
+        if (!(await imageId(tag))) await build(plugin, base, tag);
+        current.set(owner, tag);
+        return tag;
+      }),
     forgetTrial: (pluginId) => void current.delete(pluginId + TRIAL),
-    removeUnused: (isInstalled) => lock("images", async () => {
-      const listed = await dockerOrThrow(["image", "ls", "--filter", `label=${label}`, "--format", "{{.Repository}}:{{.Tag}}"]);
-      const isUsed = (tag: string) => {
-        const owner = tag.slice(`${REPOSITORY}:${instance}-`.length, tag.lastIndexOf("."));
-        const latest = current.get(owner);
-        return latest === undefined ? isInstalled(owner) : latest === tag && (owner.endsWith(TRIAL) || isInstalled(owner));
-      };
-      const unused = listed.split("\n").filter((tag) => tag !== "" && !isUsed(tag));
-      for (const tag of unused) await docker(["image", "rm", tag]);
-    }),
+    removeUnused: (isInstalled) =>
+      lock("images", async () => {
+        const listed = await dockerOrThrow([
+          "image",
+          "ls",
+          "--filter",
+          `label=${label}`,
+          "--format",
+          "{{.Repository}}:{{.Tag}}",
+        ]);
+        const isUsed = (tag: string) => {
+          const owner = tag.slice(`${REPOSITORY}:${instance}-`.length, tag.lastIndexOf("."));
+          const latest = current.get(owner);
+          return latest === undefined
+            ? isInstalled(owner)
+            : latest === tag && (owner.endsWith(TRIAL) || isInstalled(owner));
+        };
+        const unused = listed.split("\n").filter((tag) => tag !== "" && !isUsed(tag));
+        for (const tag of unused) await docker(["image", "rm", tag]);
+      }),
   };
 }

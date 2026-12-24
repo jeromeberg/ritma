@@ -4,31 +4,31 @@
 
 ```yaml
 timezone: Europe/Paris
-night_window: { start: "01:00", end: "07:00" }   # when threads postponed to tonight start
+night_window: { start: "01:00", end: "07:00" } # when threads postponed to tonight start
 
 providers:
   anthropic:
     api_key_env: ANTHROPIC_API_KEY
   openai:
-    auth: api_key              # or: auth: chatgpt, without api_key_env
+    auth: api_key # or: auth: chatgpt, without api_key_env
     api_key_env: OPENAI_API_KEY
-  compatible:                  # any OpenAI-compatible service
+  compatible: # any OpenAI-compatible service
     ollama:
       base_url: http://127.0.0.1:11434/v1
       models:
         - id: qwen3.5:4b
           context_window: 32768
           max_tokens: 8192
-          images: true         # the model can read images
+          images: true # the model can read images
           reasoning: false
-          price: { input: 0, output: 0 }   # dollars per million tokens, leave out if unknown
+          price: { input: 0, output: 0 } # dollars per million tokens, leave out if unknown
 
 web_search:
   backend: tavily
   api_key_env: TAVILY_API_KEY
 
-connectors: {}                 # links to outside services and programs, see connectors
-disabled_plugins: []           # installed plugins that are turned off, see plugins
+connectors: {} # links to outside services and programs, see connectors
+disabled_plugins: [] # installed plugins that are turned off, see plugins
 
 limits:
   running_threads: 3

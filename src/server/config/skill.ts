@@ -8,7 +8,10 @@ const FRONTMATTER = /^---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/;
 const frontmatterSchema = z.looseObject({ description: z.string().trim().min(1).optional() });
 
 function firstLine(instructions: string): string | undefined {
-  return instructions.split("\n").map((line) => line.replace(/^#+\s*/, "").trim()).find(Boolean);
+  return instructions
+    .split("\n")
+    .map((line) => line.replace(/^#+\s*/, "").trim())
+    .find(Boolean);
 }
 
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, MAX_DESCRIPTION);

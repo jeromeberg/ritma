@@ -35,7 +35,8 @@ import { registerTerminal } from "./terminal.ts";
 import { registerWorkspaceFiles } from "./workspaceFiles.ts";
 
 const CLIENT_DIRECTORY = fileURLToPath(new URL("../../../dist", import.meta.url));
-const CONTENT_POLICY = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+const CONTENT_POLICY =
+  "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 
 function refusalOf(error: unknown): { status: number; message: string } | undefined {
   if (!(error instanceof Error) || !("statusCode" in error)) return undefined;

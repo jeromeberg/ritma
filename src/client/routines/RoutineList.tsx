@@ -26,23 +26,39 @@ function RoutineRow({ agent, routine, plugins, showsAgent, onEdit }: Entry & Sha
   const { busy, error, run } = useAction();
   const { id, title, task, schedule, on, enabled, model } = routine;
   const setEnabled = (value: boolean) => run(() => api.changeRoutine(agent.id, id, { enabled: value }));
-  const runNow = () => run(async () => {
-    go(threadLink((await api.runRoutine(agent.id, id)).id));
-  });
+  const runNow = () =>
+    run(async () => {
+      go(threadLink((await api.runRoutine(agent.id, id)).id));
+    });
   return (
     <li data-color={agent.color} className="flex gap-3 py-4 first:pt-0">
       {showsAgent && <Avatar {...agent} />}
       <div className="grid min-w-0 flex-1 gap-1">
         <div className="flex items-start justify-between gap-3">
           <h3 className="min-w-0 wrap-anywhere">{title}</h3>
-          <Switch label={enabled ? `Pause ${title}` : `Resume ${title}`} checked={enabled} disabled={busy} onChange={setEnabled} />
+          <Switch
+            label={enabled ? `Pause ${title}` : `Resume ${title}`}
+            checked={enabled}
+            disabled={busy}
+            onChange={setEnabled}
+          />
         </div>
-        <p className={enabled ? "text-tone" : "text-muted"}>{on ? describeTrigger(on, plugins) : describeSchedule(schedule ?? "")}</p>
-        <p className="text-xs text-muted">{showsAgent && `${agent.name}. `}{describeNextRun(routine)}{model && `. Uses ${model}`}</p>
+        <p className={enabled ? "text-tone" : "text-muted"}>
+          {on ? describeTrigger(on, plugins) : describeSchedule(schedule ?? "")}
+        </p>
+        <p className="text-xs text-muted">
+          {showsAgent && `${agent.name}. `}
+          {describeNextRun(routine)}
+          {model && `. Uses ${model}`}
+        </p>
         <p className="line-clamp-3 whitespace-pre-line text-muted wrap-anywhere">{task}</p>
         <div className="-ml-3 flex gap-1">
-          <Button variant="quiet" icon="play" disabled={busy} aria-label={`Run ${title} now`} onClick={runNow}>Run now</Button>
-          <Button variant="quiet" icon="edit" aria-label={`Edit ${title}`} onClick={onEdit}>Edit</Button>
+          <Button variant="quiet" icon="play" disabled={busy} aria-label={`Run ${title} now`} onClick={runNow}>
+            Run now
+          </Button>
+          <Button variant="quiet" icon="edit" aria-label={`Edit ${title}`} onClick={onEdit}>
+            Edit
+          </Button>
         </div>
         <ErrorNote>{error}</ErrorNote>
       </div>
@@ -50,13 +66,27 @@ function RoutineRow({ agent, routine, plugins, showsAgent, onEdit }: Entry & Sha
   );
 }
 
-function RoutineGroup({ label, entries, onEdit, ...shared }: Shared & { label: string; entries: Entry[]; onEdit: (entry: Entry) => void }) {
+function RoutineGroup({
+  label,
+  entries,
+  onEdit,
+  ...shared
+}: Shared & { label: string; entries: Entry[]; onEdit: (entry: Entry) => void }) {
   if (entries.length === 0) return null;
   return (
     <section>
-      <h2 className="mb-3 text-muted">{label} <span className="font-normal">{entries.length}</span></h2>
+      <h2 className="mb-3 text-muted">
+        {label} <span className="font-normal">{entries.length}</span>
+      </h2>
       <ul className="divide-y divide-line">
-        {entries.map((entry) => <RoutineRow key={`${entry.agent.id}/${entry.routine.id}`} {...entry} {...shared} onEdit={() => onEdit(entry)} />)}
+        {entries.map((entry) => (
+          <RoutineRow
+            key={`${entry.agent.id}/${entry.routine.id}`}
+            {...entry}
+            {...shared}
+            onEdit={() => onEdit(entry)}
+          />
+        ))}
       </ul>
     </section>
   );
@@ -70,7 +100,15 @@ export function RoutineList({ agents, plugins, showsAgent }: Shared & { agents: 
     <div className="grid gap-6">
       <RoutineGroup label="Active" entries={entries.filter(({ routine }) => routine.enabled)} {...group} />
       <RoutineGroup label="Paused" entries={entries.filter(({ routine }) => !routine.enabled)} {...group} />
-      {editing && <RoutineDialog agents={agents} plugins={plugins} agentId={editing.agent.id} routine={editing.routine} onClose={() => setEditing(undefined)} />}
+      {editing && (
+        <RoutineDialog
+          agents={agents}
+          plugins={plugins}
+          agentId={editing.agent.id}
+          routine={editing.routine}
+          onClose={() => setEditing(undefined)}
+        />
+      )}
     </div>
   );
 }

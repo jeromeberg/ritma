@@ -13,11 +13,30 @@ function usableModels({ anthropic, openai, endpoints }: Connections): string[] {
 export function ModelInput({ value, onChange, placeholder, required }: Props) {
   const [models, setModels] = useState<string[]>([]);
   const listId = useId();
-  useEffect(() => void api.connections().then((connections) => setModels(usableModels(connections))).catch(() => undefined), []);
+  useEffect(
+    () =>
+      void api
+        .connections()
+        .then((connections) => setModels(usableModels(connections)))
+        .catch(() => undefined),
+    [],
+  );
   return (
     <>
-      <Input list={listId} required={required} placeholder={placeholder} value={value} autoComplete="off" spellCheck={false} onChange={(event) => onChange(event.target.value)} />
-      <datalist id={listId}>{models.map((model) => <option key={model} value={model} />)}</datalist>
+      <Input
+        list={listId}
+        required={required}
+        placeholder={placeholder}
+        value={value}
+        autoComplete="off"
+        spellCheck={false}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <datalist id={listId}>
+        {models.map((model) => (
+          <option key={model} value={model} />
+        ))}
+      </datalist>
     </>
   );
 }

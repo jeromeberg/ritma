@@ -2,7 +2,15 @@ import type { DatabaseSync } from "node:sqlite";
 import type { Cost, Inspection } from "../../shared/types.ts";
 
 type TokenCounts = { input: number; output: number; cacheRead: number; cacheWrite: number };
-type UsageRecord = TokenCounts & { threadId: string; agentId: string; at: number; month: string; model: string; dollars: number | null; estimate: number };
+type UsageRecord = TokenCounts & {
+  threadId: string;
+  agentId: string;
+  at: number;
+  month: string;
+  model: string;
+  dollars: number | null;
+  estimate: number;
+};
 
 const COST = `SELECT COALESCE(SUM(dollars), 0) AS dollars, COALESCE(MAX(dollars IS NULL), 0) AS has_unknown,
   COALESCE(SUM(input + output + cache_read + cache_write), 0) AS tokens FROM usage`;
@@ -20,8 +28,17 @@ export function createUsageStore(database: DatabaseSync) {
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
-          record.threadId, record.agentId, record.at, record.month, record.model,
-          record.input, record.output, record.cacheRead, record.cacheWrite, record.dollars, record.estimate,
+          record.threadId,
+          record.agentId,
+          record.at,
+          record.month,
+          record.model,
+          record.input,
+          record.output,
+          record.cacheRead,
+          record.cacheWrite,
+          record.dollars,
+          record.estimate,
         );
     },
     ofThread: (threadId: string) => cost("thread_id = ?", threadId),

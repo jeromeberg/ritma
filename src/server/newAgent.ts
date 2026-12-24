@@ -25,14 +25,28 @@ export type NewAgent = z.infer<typeof newAgentSchema>;
 
 function idFrom(name: string): string {
   const id = slugFrom(name);
-  if (!agentIdentifier.safeParse(id).success) throw new UserError("Use a name with at least one letter from a to z or a digit");
+  if (!agentIdentifier.safeParse(id).success)
+    throw new UserError("Use a name with at least one letter from a to z or a digit");
   return id;
 }
 
-export async function createAgent(app: App, { prompt, ...settings }: NewAgent, author = "user"): Promise<{ id: string; chatId: string }> {
+export async function createAgent(
+  app: App,
+  { prompt, ...settings }: NewAgent,
+  author = "user",
+): Promise<{ id: string; chatId: string }> {
   const id = idFrom(settings.name);
-  if (app.store.threads.byOrigin(chatOrigin(id))) throw new UserError(`The id ${id} belongs to an agent you have or had. Choose another name.`);
+  if (app.store.threads.byOrigin(chatOrigin(id)))
+    throw new UserError(`The id ${id} belongs to an agent you have or had. Choose another name.`);
   requireModel(app, settings.model);
-  await app.config.createAgent(id, new Map([["agent.yaml", stringify(settings)], ["prompt.md", prompt && `${prompt}\n`], ["memory.md", ""]]), author);
+  await app.config.createAgent(
+    id,
+    new Map([
+      ["agent.yaml", stringify(settings)],
+      ["prompt.md", prompt && `${prompt}\n`],
+      ["memory.md", ""],
+    ]),
+    author,
+  );
   return { id, chatId: app.store.threads.byOrigin(chatOrigin(id))!.id };
 }

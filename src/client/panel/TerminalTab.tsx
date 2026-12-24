@@ -21,15 +21,31 @@ export function TerminalTab({ agent, startFolder }: Props) {
   return (
     <div className="flex h-full flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        {isRunning
-          ? <ConfirmButton label="End terminal" question="End it? Everything that runs in it stops." disabled={busy} onConfirm={() => void run(() => api.endTerminal(agent.id))} />
-          : <Button variant="primary" icon="terminal" disabled={busy} onClick={open}>{busy ? "Opening" : "Open terminal"}</Button>}
+        {isRunning ? (
+          <ConfirmButton
+            label="End terminal"
+            question="End it? Everything that runs in it stops."
+            disabled={busy}
+            onConfirm={() => void run(() => api.endTerminal(agent.id))}
+          />
+        ) : (
+          <Button variant="primary" icon="terminal" disabled={busy} onClick={open}>
+            {busy ? "Opening" : "Open terminal"}
+          </Button>
+        )}
       </div>
       <ErrorNote>{error || (isRunning && inputError)}</ErrorNote>
-      {isRunning && <Suspense fallback={<p className="text-muted">Loading</p>}><TerminalScreen agentId={agent.id} onError={setInputError} /></Suspense>}
+      {isRunning && (
+        <Suspense fallback={<p className="text-muted">Loading</p>}>
+          <TerminalScreen agentId={agent.id} onError={setInputError} />
+        </Suspense>
+      )}
       <p className="text-xs text-muted">
-        {isRunning ? "" : `A shell on ${agent.computer ? "the agent's computer" : "the agent's container"}, in /workspace/${startFolder}. Your commands need no approval. `}
-        Do not type secrets here: the agent works on the same machine and can see running programs, files and the shell history.
+        {isRunning
+          ? ""
+          : `A shell on ${agent.computer ? "the agent's computer" : "the agent's container"}, in /workspace/${startFolder}. Your commands need no approval. `}
+        Do not type secrets here: the agent works on the same machine and can see running programs, files and the shell
+        history.
       </p>
     </div>
   );

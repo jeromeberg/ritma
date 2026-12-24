@@ -55,46 +55,98 @@ export function App({ api, context, listen }: Props) {
     show(undefined);
   };
 
-  if (!accounts) return <main className="ui controls page">{error ? <Notice text={error} action={{ label: "Try again", run: reload }} /> : <p className="hint">Loading</p>}</main>;
+  if (!accounts)
+    return (
+      <main className="ui controls page">
+        {error ? <Notice text={error} action={{ label: "Try again", run: reload }} /> : <p className="hint">Loading</p>}
+      </main>
+    );
 
   if (settingsOf) {
     const close = () => {
       setSettingsOf(undefined);
       refresh();
     };
-    return <>
-      <AccountForm key={settingsOf} api={api} account={accounts.find(({ id }) => id === settingsOf)} say={say} onClose={close} />
-      {toast}
-    </>;
+    return (
+      <>
+        <AccountForm
+          key={settingsOf}
+          api={api}
+          account={accounts.find(({ id }) => id === settingsOf)}
+          say={say}
+          onClose={close}
+        />
+        {toast}
+      </>
+    );
   }
 
-  if (!account || !place) return (
-    <main className="ui controls page">
-      <h1>Mail</h1>
-      <div className="empty">
-        <Icon drawing={ENVELOPE} />
-        <h2>No mailbox yet</h2>
-        <p>Read your mail here, and work on it with the agents you choose.</p>
-        <button type="button" className="primary" onClick={() => setSettingsOf("new")}><Icon drawing={PLUS} />Add a mailbox</button>
-      </div>
-      {toast}
-    </main>
-  );
+  if (!account || !place)
+    return (
+      <main className="ui controls page">
+        <h1>Mail</h1>
+        <div className="empty">
+          <Icon drawing={ENVELOPE} />
+          <h2>No mailbox yet</h2>
+          <p>Read your mail here, and work on it with the agents you choose.</p>
+          <button type="button" className="primary" onClick={() => setSettingsOf("new")}>
+            <Icon drawing={PLUS} />
+            Add a mailbox
+          </button>
+        </div>
+        {toast}
+      </main>
+    );
 
   const askAgent = () => {
-    if (account.agents.length > 0) return void api.host.suggestThread("Read this e-mail and tell me what to do about it.").catch((error) => say(messageOf(error)));
+    if (account.agents.length > 0)
+      return void api.host
+        .suggestThread("Read this e-mail and tell me what to do about it.")
+        .catch((error) => say(messageOf(error)));
     setSettingsOf(account.id);
     say("First choose which agents may use this mailbox.");
   };
   return (
     <main className="ui controls mail" data-pane={pane}>
-      <FolderList api={api} accounts={accounts} place={place} changes={changes} onOpen={openPlace} onAdd={() => setSettingsOf("new")} onSettings={setSettingsOf} />
-      <MessageList key={`${place.account}/${place.folder}`} api={api} account={account} place={place} changes={changes} locale={context.locale} nameOf={nameOf}
-        selected={openId} onOpen={show} onBack={() => setPane("folders")} />
+      <FolderList
+        api={api}
+        accounts={accounts}
+        place={place}
+        changes={changes}
+        onOpen={openPlace}
+        onAdd={() => setSettingsOf("new")}
+        onSettings={setSettingsOf}
+      />
+      <MessageList
+        key={`${place.account}/${place.folder}`}
+        api={api}
+        account={account}
+        place={place}
+        changes={changes}
+        locale={context.locale}
+        nameOf={nameOf}
+        selected={openId}
+        onOpen={show}
+        onBack={() => setPane("folders")}
+      />
       <section className="detail" aria-label="Message">
-        {openId
-          ? <MessageView key={openId} api={api} account={account} id={openId} changes={changes} locale={context.locale} nameOf={nameOf} say={say} onAsk={askAgent} onChanged={refresh} onClose={() => show(undefined)} />
-          : <p className="hint">Choose a message to read it.</p>}
+        {openId ? (
+          <MessageView
+            key={openId}
+            api={api}
+            account={account}
+            id={openId}
+            changes={changes}
+            locale={context.locale}
+            nameOf={nameOf}
+            say={say}
+            onAsk={askAgent}
+            onChanged={refresh}
+            onClose={() => show(undefined)}
+          />
+        ) : (
+          <p className="hint">Choose a message to read it.</p>
+        )}
       </section>
       {toast}
     </main>

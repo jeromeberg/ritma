@@ -11,7 +11,15 @@ for (const status of [401, 403]) {
     t.after(() => server.close());
     await once(server, "listening");
     const address = `http://localhost:${(server.address() as AddressInfo).port}`;
-    const connection = openConnection({ id: "a", kind: "caldav", user: "ada", server: address, password: "secret-word" });
-    await assert.rejects(connection.calendars(), { message: "localhost refused the sign-in for ada. Check the user name and the password." });
+    const connection = openConnection({
+      id: "a",
+      kind: "caldav",
+      user: "ada",
+      server: address,
+      password: "secret-word",
+    });
+    await assert.rejects(connection.calendars(), {
+      message: "localhost refused the sign-in for ada. Check the user name and the password.",
+    });
   });
 }

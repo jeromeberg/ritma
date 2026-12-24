@@ -10,7 +10,13 @@ import { ToolCall, type ToolResult } from "./ToolCall.tsx";
 import { UserMessage } from "./UserMessage.tsx";
 import { useStickToBottom, useTargetMessage } from "./useScrolling.ts";
 
-type Props = { transcript: Transcript; approvals: Approval[]; bookmarks: Bookmark[]; targetMessage: number | null; onLoadEarlier: () => Promise<void> };
+type Props = {
+  transcript: Transcript;
+  approvals: Approval[];
+  bookmarks: Bookmark[];
+  targetMessage: number | null;
+  onLoadEarlier: () => Promise<void>;
+};
 type RenderCall = (call: ToolRequest) => ReactNode;
 
 const ASSISTANT = "grid min-w-0 flex-1 gap-2.5 *:min-w-0";
@@ -29,12 +35,24 @@ function ErrorText({ children }: { children: ReactNode }) {
   return <p className="text-danger wrap-anywhere">{children}</p>;
 }
 
-function MessageItem({ threadId, message, renderCall }: { threadId: string; message: Message; renderCall: RenderCall }) {
+function MessageItem({
+  threadId,
+  message,
+  renderCall,
+}: {
+  threadId: string;
+  message: Message;
+  renderCall: RenderCall;
+}) {
   const time = message.at === null ? "" : formatTime(message.at);
   switch (message.type) {
     case "user":
       if (message.source === "user") return <UserMessage threadId={threadId} message={message} time={time} />;
-      return <article title={time} className="min-w-0 flex-1 rounded-xl bg-sunken px-4 py-3"><Markdown text={message.text} /></article>;
+      return (
+        <article title={time} className="min-w-0 flex-1 rounded-xl bg-sunken px-4 py-3">
+          <Markdown text={message.text} />
+        </article>
+      );
     case "assistant":
       return (
         <article title={`${time} ${message.model}`} className={ASSISTANT}>
@@ -45,7 +63,11 @@ function MessageItem({ threadId, message, renderCall }: { threadId: string; mess
         </article>
       );
     case "cleared":
-      return <p role="separator" className="flex-1 text-center text-xs text-muted">Context cleared. The agent no longer sees the messages above.</p>;
+      return (
+        <p role="separator" className="flex-1 text-center text-xs text-muted">
+          Context cleared. The agent no longer sees the messages above.
+        </p>
+      );
     case "summary":
       return <Folded title="Earlier messages were condensed for the model" text={message.text} />;
     default:
@@ -67,11 +89,26 @@ function LiveItem({ live, renderCall }: { live: LiveState; renderCall: RenderCal
 
 const isShown = ({ type }: Message) => type !== "tool" && type !== "prompt";
 
-function Entry({ message, isTarget, bookmark, threadId, renderCall }: { message: Message; isTarget: boolean; bookmark: Bookmark | undefined; threadId: string; renderCall: RenderCall }) {
+function Entry({
+  message,
+  isTarget,
+  bookmark,
+  threadId,
+  renderCall,
+}: {
+  message: Message;
+  isTarget: boolean;
+  bookmark: Bookmark | undefined;
+  threadId: string;
+  renderCall: RenderCall;
+}) {
   const canBookmark = (message.type === "user" || message.type === "assistant") && message.text !== "";
   const isYours = message.type === "user" && message.source === "user";
   return (
-    <div id={`message-${message.id}`} className={`group flex items-start gap-1 rounded-xl ${isYours ? "flex-row-reverse" : ""} ${isTarget ? "outline-2 outline-offset-8 outline-tone" : ""}`}>
+    <div
+      id={`message-${message.id}`}
+      className={`group flex items-start gap-1 rounded-xl ${isYours ? "flex-row-reverse" : ""} ${isTarget ? "outline-2 outline-offset-8 outline-tone" : ""}`}
+    >
       <MessageItem threadId={threadId} message={message} renderCall={renderCall} />
       {canBookmark && <BookmarkButton threadId={threadId} messageId={message.id} bookmark={bookmark} />}
     </div>
@@ -83,7 +120,11 @@ export function Conversation({ transcript, approvals, bookmarks, targetMessage, 
   const { container, onScroll } = useStickToBottom(transcript, targetMessage);
   const earlier = useAction();
   useTargetMessage(targetMessage, transcript, () => void earlier.run(onLoadEarlier));
-  const results = new Map(messages.filter((message): message is ToolResult => message.type === "tool").map((result) => [result.callId, result]));
+  const results = new Map(
+    messages
+      .filter((message): message is ToolResult => message.type === "tool")
+      .map((result) => [result.callId, result]),
+  );
   const renderCall: RenderCall = (call) => (
     <ToolCall
       key={call.callId}
@@ -94,15 +135,42 @@ export function Conversation({ transcript, approvals, bookmarks, targetMessage, 
     />
   );
   return (
-    <div ref={container} onScroll={onScroll} tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto outline-none">
+    <div
+      ref={container}
+      onScroll={onScroll}
+      tabIndex={-1}
+      className="relative min-h-0 flex-1 overflow-y-auto outline-none"
+    >
       <div className="mx-auto grid w-full max-w-184 gap-5 px-4 py-6">
-        {hasEarlier && <Button variant="quiet" disabled={earlier.busy} onClick={() => earlier.run(onLoadEarlier)} className="justify-self-center">Load earlier messages</Button>}
+        {hasEarlier && (
+          <Button
+            variant="quiet"
+            disabled={earlier.busy}
+            onClick={() => earlier.run(onLoadEarlier)}
+            className="justify-self-center"
+          >
+            Load earlier messages
+          </Button>
+        )}
         {messages.filter(isShown).map((message) => (
-          <Entry key={message.id} message={message} threadId={threadId} isTarget={message.id === targetMessage} bookmark={bookmarks.find((bookmark) => bookmark.messageId === message.id)} renderCall={renderCall} />
+          <Entry
+            key={message.id}
+            message={message}
+            threadId={threadId}
+            isTarget={message.id === targetMessage}
+            bookmark={bookmarks.find((bookmark) => bookmark.messageId === message.id)}
+            renderCall={renderCall}
+          />
         ))}
         {live.busy && <LiveItem live={live} renderCall={renderCall} />}
         {live.queued.map((text, index) => (
-          <article key={index} title="Waiting to be read" className="max-w-[85%] justify-self-end rounded-2xl border border-dashed border-tone px-4 py-2.5 whitespace-pre-wrap text-muted wrap-anywhere">{text}</article>
+          <article
+            key={index}
+            title="Waiting to be read"
+            className="max-w-[85%] justify-self-end rounded-2xl border border-dashed border-tone px-4 py-2.5 whitespace-pre-wrap text-muted wrap-anywhere"
+          >
+            {text}
+          </article>
         ))}
       </div>
     </div>

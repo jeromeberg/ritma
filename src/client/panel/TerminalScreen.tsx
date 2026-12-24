@@ -62,7 +62,8 @@ export default function TerminalScreen({ agentId, onError }: Props) {
   const isReplaying = useRef(false);
   const queue = useQueue<string>(async (parts) => {
     const text = parts.join("");
-    for (let start = 0; start < text.length; start += MAX_INPUT_CHARACTERS) await api.terminalInput(agentId, text.slice(start, start + MAX_INPUT_CHARACTERS));
+    for (let start = 0; start < text.length; start += MAX_INPUT_CHARACTERS)
+      await api.terminalInput(agentId, text.slice(start, start + MAX_INPUT_CHARACTERS));
   }, onError);
   const enter = useRef((_data: string) => undefined as void);
   enter.current = (data) => {
@@ -72,11 +73,21 @@ export default function TerminalScreen({ agentId, onError }: Props) {
   };
 
   useEffect(() => {
-    const created = new Terminal({ fontSize: 13, cursorBlink: true, scrollback: 5_000, theme: THEME, fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" });
+    const created = new Terminal({
+      fontSize: 13,
+      cursorBlink: true,
+      scrollback: 5_000,
+      theme: THEME,
+      fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace",
+    });
     created.attachCustomKeyEventHandler(handleCopyAndPaste);
     created.open(area.current!);
     created.onData((data) => enter.current(data));
-    const stopFitting = fitTo(area.current!, created, (columns, rows) => void api.terminalSize(agentId, columns, rows).catch(() => undefined));
+    const stopFitting = fitTo(
+      area.current!,
+      created,
+      (columns, rows) => void api.terminalSize(agentId, columns, rows).catch(() => undefined),
+    );
     const stopOutput = showOutput(agentId, created, (replaying) => void (isReplaying.current = replaying));
     created.focus();
     setTerminal(created);
@@ -89,7 +100,10 @@ export default function TerminalScreen({ agentId, onError }: Props) {
 
   return (
     <>
-      <div onKeyDown={(event) => event.stopPropagation()} className="min-h-0 flex-1 overflow-hidden rounded-xl bg-[#15161b] p-2">
+      <div
+        onKeyDown={(event) => event.stopPropagation()}
+        className="min-h-0 flex-1 overflow-hidden rounded-xl bg-[#15161b] p-2"
+      >
         <div ref={area} className="h-full" />
       </div>
       {terminal && <TerminalKeys terminal={terminal} holdsControl={holdsControl} onHoldControl={setHoldsControl} />}

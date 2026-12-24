@@ -1,6 +1,7 @@
 ---
 description: Keep data, logs and calculations in spreadsheets that the user sees and edits too
 ---
+
 Use the spreadsheet tools when data has rows and columns and should stay: logs, measurements, budgets, lists to compare. The user sees the same spreadsheets on the Spreadsheets page and may edit them while you work. Use a file in your workspace instead for data that only you need for a moment.
 
 - **Log:** `append_rows` with a `header`. It finds the first free row itself, so do not read before. The first time, create the spreadsheet with `create_spreadsheet`, with the title row and first data in `rows`.

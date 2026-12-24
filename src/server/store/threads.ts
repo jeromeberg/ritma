@@ -23,7 +23,8 @@ export type NewThread = {
 type Row = Record<string, SQLOutputValue>;
 
 const VISIBLE_DONE_THREADS = 200;
-const IS_NEXT_IN_QUEUE = "(queue IS NULL OR NOT EXISTS (SELECT 1 FROM threads AS earlier WHERE earlier.queue = threads.queue AND earlier.status = 'doing'))";
+const IS_NEXT_IN_QUEUE =
+  "(queue IS NULL OR NOT EXISTS (SELECT 1 FROM threads AS earlier WHERE earlier.queue = threads.queue AND earlier.status = 'doing'))";
 const HAS_PENDING_APPROVAL = "EXISTS (SELECT 1 FROM approvals WHERE thread_id = threads.id AND status = 'pending')";
 
 function parseJson<T>(value: SQLOutputValue | undefined): T | null {
@@ -59,7 +60,10 @@ export function createThreadStore(database: DatabaseSync) {
     return row && toThread(row);
   };
   const findMany = (clause: string, ...values: (string | number)[]) =>
-    database.prepare(`SELECT * FROM threads ${clause}`).all(...values).map(toThread);
+    database
+      .prepare(`SELECT * FROM threads ${clause}`)
+      .all(...values)
+      .map(toThread);
 
   return {
     insert(thread: NewThread) {
@@ -69,8 +73,20 @@ export function createThreadStore(database: DatabaseSync) {
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
-          thread.id, thread.agentId, thread.kind, thread.title, thread.task, thread.origin, thread.queue,
-          thread.createdByThread, thread.model, thread.notBefore, Number(thread.night), thread.status, thread.costAllowance, thread.createdAt,
+          thread.id,
+          thread.agentId,
+          thread.kind,
+          thread.title,
+          thread.task,
+          thread.origin,
+          thread.queue,
+          thread.createdByThread,
+          thread.model,
+          thread.notBefore,
+          Number(thread.night),
+          thread.status,
+          thread.costAllowance,
+          thread.createdAt,
         );
     },
     get: (id: string) => findOne("id = ?", id),
@@ -79,18 +95,22 @@ export function createThreadStore(database: DatabaseSync) {
     nextWaiting: (now: number, isNight: boolean) =>
       findMany(
         `WHERE status = 'todo' AND needs_you IS NULL AND (not_before IS NULL OR not_before <= ?) AND (night = 0 OR ?) AND ${IS_NEXT_IN_QUEUE} ORDER BY created_at, rowid LIMIT 1`,
-        now, Number(isNight),
+        now,
+        Number(isNight),
       )[0],
     hasWaitingIn: (queue: string) => findOne("status = 'todo' AND queue = ?", queue) !== undefined,
     unfinished: () => findMany("WHERE status = 'doing' ORDER BY created_at, rowid"),
-    ofAgent: (agentId: string) => findMany("WHERE agent_id = ? AND kind = 'work' ORDER BY created_at DESC, rowid DESC LIMIT 50", agentId),
+    ofAgent: (agentId: string) =>
+      findMany("WHERE agent_id = ? AND kind = 'work' ORDER BY created_at DESC, rowid DESC LIMIT 50", agentId),
     visible: () => [
       ...findMany("WHERE status != 'done' ORDER BY created_at DESC, rowid DESC"),
       ...findMany("WHERE status = 'done' ORDER BY finished_at DESC LIMIT ?", VISIBLE_DONE_THREADS),
     ],
     countRunning(): number {
       const row = database
-        .prepare(`SELECT COUNT(*) AS running FROM threads WHERE kind = 'work' AND status = 'doing' AND needs_you IS NULL AND NOT ${HAS_PENDING_APPROVAL}`)
+        .prepare(
+          `SELECT COUNT(*) AS running FROM threads WHERE kind = 'work' AND status = 'doing' AND needs_you IS NULL AND NOT ${HAS_PENDING_APPROVAL}`,
+        )
         .get();
       return row?.running as number;
     },
@@ -101,7 +121,9 @@ export function createThreadStore(database: DatabaseSync) {
       database.prepare("UPDATE threads SET not_before = ?, night = ? WHERE id = ?").run(notBefore, Number(night), id);
     },
     markDoing(id: string, at: number) {
-      database.prepare("UPDATE threads SET status = 'doing', started_at = COALESCE(started_at, ?) WHERE id = ?").run(at, id);
+      database
+        .prepare("UPDATE threads SET status = 'doing', started_at = COALESCE(started_at, ?) WHERE id = ?")
+        .run(at, id);
     },
     setNeedsYou(id: string, needsYou: NeedsYou | null) {
       database.prepare("UPDATE threads SET needs_you = ? WHERE id = ?").run(needsYou && JSON.stringify(needsYou), id);
@@ -110,13 +132,19 @@ export function createThreadStore(database: DatabaseSync) {
       database.prepare("UPDATE threads SET cost_allowance = ? WHERE id = ?").run(dollars, id);
     },
     setOutcome(id: string, outcome: Outcome, report: Report) {
-      database.prepare("UPDATE threads SET outcome = ?, report = ? WHERE id = ? AND outcome IS NULL").run(outcome, JSON.stringify(report), id);
+      database
+        .prepare("UPDATE threads SET outcome = ?, report = ? WHERE id = ? AND outcome IS NULL")
+        .run(outcome, JSON.stringify(report), id);
     },
     markDone(id: string, at: number) {
-      database.prepare("UPDATE threads SET status = 'done', needs_you = NULL, finished_at = ? WHERE id = ?").run(at, id);
+      database
+        .prepare("UPDATE threads SET status = 'done', needs_you = NULL, finished_at = ? WHERE id = ?")
+        .run(at, id);
     },
     reopen(id: string) {
-      database.prepare("UPDATE threads SET status = 'doing', outcome = NULL, report = NULL, finished_at = NULL WHERE id = ?").run(id);
+      database
+        .prepare("UPDATE threads SET status = 'doing', outcome = NULL, report = NULL, finished_at = NULL WHERE id = ?")
+        .run(id);
     },
   };
 }

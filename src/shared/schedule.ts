@@ -47,7 +47,11 @@ function toRanges(days: number[]): string {
     if (last && last[1] === day - 1) last[1] = day;
     else ranges.push([day, day]);
   }
-  return ranges.map(([first, last]) => (first === last ? `${first}` : last === first + 1 ? `${first},${last}` : `${first}-${last}`)).join(",");
+  return ranges
+    .map(([first, last]) =>
+      first === last ? `${first}` : last === first + 1 ? `${first},${last}` : `${first}-${last}`,
+    )
+    .join(",");
 }
 
 export function toCron({ days, time }: Schedule): string {

@@ -22,9 +22,18 @@ function AnswerForm({ threadId }: { threadId: string }) {
   };
   return (
     <form className="grid gap-2" onSubmit={send}>
-      <TextArea aria-label="Your answer" placeholder="Write your answer" rows={2} value={text} onChange={(event) => setText(event.target.value)} onKeyDown={sendWithEnter} />
+      <TextArea
+        aria-label="Your answer"
+        placeholder="Write your answer"
+        rows={2}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={sendWithEnter}
+      />
       <ErrorNote>{error}</ErrorNote>
-      <Button type="submit" variant="primary" className="justify-self-start" disabled={busy || !text.trim()}>Send answer</Button>
+      <Button type="submit" variant="primary" className="justify-self-start" disabled={busy || !text.trim()}>
+        Send answer
+      </Button>
     </form>
   );
 }
@@ -36,7 +45,11 @@ function ContinueActions({ thread, kind }: { thread: ThreadSummary; kind: NeedsY
       <ErrorNote>{action.error}</ErrorNote>
       <div className="flex flex-wrap items-center gap-3">
         <ContinueButton thread={thread} kind={kind} action={action} variant="primary" />
-        {kind === "budget" && <a className="text-tone hover:underline" href={detailsLink(thread.agentId, "limits")}>Change the limits</a>}
+        {kind === "budget" && (
+          <a className="text-tone hover:underline" href={detailsLink(thread.agentId, "limits")}>
+            Change the limits
+          </a>
+        )}
       </div>
     </>
   );
@@ -54,7 +67,9 @@ type Props = { thread: ThreadSummary; agent: AgentSummary | undefined; needsYou:
 export function ThreadRequest({ thread, agent, needsYou: { kind, detail } }: Props) {
   return (
     <section className="grid min-w-0 gap-3">
-      <p className="font-medium">{agent?.name ?? thread.agentId} {HEADINGS[kind]}</p>
+      <p className="font-medium">
+        {agent?.name ?? thread.agentId} {HEADINGS[kind]}
+      </p>
       {kind === "question" ? <Markdown text={detail} /> : <p className="whitespace-pre-wrap wrap-anywhere">{detail}</p>}
       {canContinue(kind) ? <ContinueActions thread={thread} kind={kind} /> : <AnswerForm threadId={thread.id} />}
     </section>

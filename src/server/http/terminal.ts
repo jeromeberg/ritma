@@ -14,7 +14,8 @@ export function registerTerminal(server: FastifyInstance, app: App) {
   const sessionOf = (params: unknown) => app.terminals.of(knownAgent(app, params).id);
   const action = (method: "POST" | "DELETE", path: string, work: (params: unknown, body: unknown) => unknown) =>
     server.route({
-      method, url: `/api/agents/:id/terminal${path}`,
+      method,
+      url: `/api/agents/:id/terminal${path}`,
       handler: async ({ params, body }) => {
         await work(params, body);
         return { ok: true };
@@ -32,7 +33,8 @@ export function registerTerminal(server: FastifyInstance, app: App) {
     reply.hijack();
     const { send, response } = openEventStream(reply.raw);
     const leave = session.watch({
-      onOutput: (output, isReplay, delivered) => send("output", { data: output.toString("base64"), isReplay } satisfies TerminalOutput, delivered),
+      onOutput: (output, isReplay, delivered) =>
+        send("output", { data: output.toString("base64"), isReplay } satisfies TerminalOutput, delivered),
       onEnd: () => response.end(),
     });
     response.on("close", leave);

@@ -7,9 +7,12 @@ export type PluginChatState = ReturnType<typeof usePluginChat>;
 
 export function usePluginChat(place: Place) {
   const pluginId = place.view === "plugin" ? place.id : undefined;
-  const [opened, setOpened] = useState<Chat | undefined>(place.view === "plugin" && place.threadId ? { pluginId: place.id, task: "", attempt: 0 } : undefined);
+  const [opened, setOpened] = useState<Chat | undefined>(
+    place.view === "plugin" && place.threadId ? { pluginId: place.id, task: "", attempt: 0 } : undefined,
+  );
   const [page, setPage] = useState<OpenPage>();
-  const open = (task = "") => pluginId && setOpened((previous) => ({ pluginId, task, attempt: (previous?.attempt ?? 0) + 1 }));
+  const open = (task = "") =>
+    pluginId && setOpened((previous) => ({ pluginId, task, attempt: (previous?.attempt ?? 0) + 1 }));
   return {
     chat: opened?.pluginId === pluginId ? opened : undefined,
     open: () => open(),

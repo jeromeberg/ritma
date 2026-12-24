@@ -26,7 +26,8 @@ export function useStickToBottom(transcript: Transcript, targetMessage: number |
   }, [transcript]);
   const onScroll = () => {
     const element = container.current;
-    if (element) sticking.current = element.scrollHeight - element.scrollTop - element.clientHeight < NEAR_BOTTOM_PIXELS;
+    if (element)
+      sticking.current = element.scrollHeight - element.scrollTop - element.clientHeight < NEAR_BOTTOM_PIXELS;
   };
   return { container, onScroll };
 }

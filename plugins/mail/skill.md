@@ -1,6 +1,7 @@
 ---
 description: Read, sort, answer and pass on the user's e-mail
 ---
+
 Use the mail tools for the mailboxes the user gave you. `list_mailboxes` shows them, with their folders and the agents that share them.
 
 **When the user asks about an e-mail that is open:** the note about the page gives its message id. Use it with `read_message`. Without an open e-mail, find the message with `list_messages`.

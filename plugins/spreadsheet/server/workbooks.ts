@@ -4,7 +4,13 @@ import { UserModel } from "@ironcalc/nodejs";
 import { applyChanges, calculateOnce, hasChanges } from "../shared/changes.ts";
 import type { OpenedSpreadsheet, SpreadsheetEntry, Update } from "../shared/protocol.ts";
 import { checkName, type Library } from "./library.ts";
-import { MAX_OPEN_WORKBOOKS, MAX_REMEMBERED_CHANGES, MAX_REMEMBERED_CHANGE_BYTES, MAX_WORKBOOK_BYTES, MEGABYTE } from "../shared/limits.ts";
+import {
+  MAX_OPEN_WORKBOOKS,
+  MAX_REMEMBERED_CHANGES,
+  MAX_REMEMBERED_CHANGE_BYTES,
+  MAX_WORKBOOK_BYTES,
+  MEGABYTE,
+} from "../shared/limits.ts";
 
 type OpenWorkbook = { model: UserModel; session: string; version: number; changes: Uint8Array[] };
 type Push = { revision: string; change: Uint8Array; changeId: string };
@@ -18,13 +24,17 @@ class TooLargeError extends Error {}
 
 export function serialize(model: UserModel): Uint8Array {
   const bytes = model.toBytes();
-  if (bytes.length > MAX_WORKBOOK_BYTES) throw new TooLargeError(`A spreadsheet can take at most ${MAX_WORKBOOK_BYTES / MEGABYTE} MB. This change would exceed that and was not saved.`);
+  if (bytes.length > MAX_WORKBOOK_BYTES)
+    throw new TooLargeError(
+      `A spreadsheet can take at most ${MAX_WORKBOOK_BYTES / MEGABYTE} MB. This change would exceed that and was not saved.`,
+    );
   return bytes;
 }
 
 function forgetOldChanges(changes: Uint8Array[]): void {
   let size = changes.reduce((sum, change) => sum + change.length, 0);
-  while (changes.length > MAX_REMEMBERED_CHANGES || size > MAX_REMEMBERED_CHANGE_BYTES) size -= changes.shift()?.length ?? 0;
+  while (changes.length > MAX_REMEMBERED_CHANGES || size > MAX_REMEMBERED_CHANGE_BYTES)
+    size -= changes.shift()?.length ?? 0;
 }
 
 function changesSince(workbook: OpenWorkbook, revision: string): Uint8Array[] | null {
@@ -71,7 +81,8 @@ export class Workbooks {
   rename(id: string, wanted: string): SpreadsheetEntry {
     const name = checkName(wanted);
     const current = this.#library.entry(id);
-    if (name.toLowerCase() !== current.name.toLowerCase() && this.#library.isTaken(name)) throw new Error(`There is already a spreadsheet named "${name}".`);
+    if (name.toLowerCase() !== current.name.toLowerCase() && this.#library.isTaken(name))
+      throw new Error(`There is already a spreadsheet named "${name}".`);
     this.change(id, (model) => model.setName(name));
     this.#library.setName(id, name);
     return this.#library.entry(id);
@@ -86,7 +97,12 @@ export class Workbooks {
 
   opened(id: string): OpenedSpreadsheet {
     const workbook = this.#opened(id);
-    return { id, name: this.#library.entry(id).name, revision: revisionOf(workbook), copy: base64(workbook.model.toBytes()) };
+    return {
+      id,
+      name: this.#library.entry(id).name,
+      revision: revisionOf(workbook),
+      copy: base64(workbook.model.toBytes()),
+    };
   }
 
   pull(id: string, revision: string): Update {
@@ -180,7 +196,11 @@ export class Workbooks {
   }
 
   #scheduleCopy(id: string, delay = COPY_DELAY_MS): void {
-    if (!this.#copies.has(id)) this.#copies.set(id, setTimeout(() => this.#finishCopy(id), delay));
+    if (!this.#copies.has(id))
+      this.#copies.set(
+        id,
+        setTimeout(() => this.#finishCopy(id), delay),
+      );
   }
 
   #finishCopy(id: string): void {

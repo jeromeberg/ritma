@@ -30,13 +30,19 @@ export async function sendMessage(app: App, id: string, text: string, files: Att
     const attachments = [...(pageNote ? [{ note: pageNote }] : []), ...(await attachFiles(app, thread, files))];
     const conversationId = await prepareRun(app, thread);
     app.store.events.record(id, app.now(), "message from you");
-    await app.runtime.submit(conversationId, { text: text || ONLY_FILES, attachments, source: "user", startsRun: true });
+    await app.runtime.submit(conversationId, {
+      text: text || ONLY_FILES,
+      attachments,
+      source: "user",
+      startsRun: true,
+    });
   });
   app.changed();
 }
 
 function checkAnswerable(app: App, thread: StoredThread) {
-  if (thread.status !== "doing" || thread.needsYou?.kind !== "question") throw new UserError("This thread is not waiting for an answer");
+  if (thread.status !== "doing" || thread.needsYou?.kind !== "question")
+    throw new UserError("This thread is not waiting for an answer");
   const limit = budgetProblem(app, thread);
   if (limit) throw new UserError(`${limit} Only the user can let it continue.`);
 }
@@ -59,7 +65,8 @@ export async function continueThread(app: App, id: string) {
     const thread = requireThread(app, id);
     if (thread.status === "todo") return app.store.threads.setNeedsYou(id, null);
     const { conversationId } = thread;
-    const canContinue = thread.status === "doing" && conversationId !== null && !(await app.runtime.status(conversationId)).busy;
+    const canContinue =
+      thread.status === "doing" && conversationId !== null && !(await app.runtime.status(conversationId)).busy;
     if (!canContinue) throw new UserError("There is nothing to continue");
     checkMonthlyLimit(app, thread);
     await prepareRun(app, thread);
@@ -81,7 +88,8 @@ export async function stopChat(app: App, id: string) {
 export async function cancelThread(app: App, id: string, by = "the user") {
   await app.lock(id, async () => {
     const thread = requireThread(app, id);
-    if (thread.kind === "chat" || thread.status === "done") throw new UserError("Only an unfinished thread can be cancelled");
+    if (thread.kind === "chat" || thread.status === "done")
+      throw new UserError("Only an unfinished thread can be cancelled");
     app.store.threads.setOutcome(id, "cancelled", { done: "", result: `Cancelled by ${by}.`, unresolved: "" });
     if (thread.conversationId !== null) await app.runtime.abort(thread.conversationId);
     await finishThread(app, requireThread(app, id));

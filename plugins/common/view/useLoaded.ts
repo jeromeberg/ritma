@@ -12,12 +12,18 @@ export function useLoaded<Data>(load: () => Promise<Data>, key: string, changes:
       const data = await latest.current.load();
       if (isCurrent()) setState({ key, data });
     } catch (error) {
-      if (isCurrent()) setState((previous) => ({ key, ...(previous.key === key ? { data: previous.data } : {}), error: messageOf(error) }));
+      if (isCurrent())
+        setState((previous) => ({
+          key,
+          ...(previous.key === key ? { data: previous.data } : {}),
+          error: messageOf(error),
+        }));
     }
   }, [key]);
   useEffect(() => void reload(), [reload, changes]);
 
   const isCurrent = state.key === key;
-  const change = (update: (data: Data) => Data) => setState((previous) => (previous.data === undefined ? previous : { ...previous, data: update(previous.data) }));
+  const change = (update: (data: Data) => Data) =>
+    setState((previous) => (previous.data === undefined ? previous : { ...previous, data: update(previous.data) }));
   return { data: isCurrent ? state.data : undefined, error: isCurrent ? state.error : undefined, reload, change };
 }

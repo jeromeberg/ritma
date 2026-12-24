@@ -21,17 +21,25 @@ require("node:http").createServer((request, response) => {
 }).listen(8080);`;
 
 function refOf(request: ScriptedRequest, role: string, name: string): string {
-  const views = request.messages.map((message) => message.text).filter((text) => text.includes("[ref=") || text.includes("ref=e"));
+  const views = request.messages
+    .map((message) => message.text)
+    .filter((text) => text.includes("[ref=") || text.includes("ref=e"));
   return new RegExp(`${role} "${name}" \\[.*?ref=(e\\d+)`).exec(views.at(-1) ?? "")?.[1] ?? "e999";
 }
 
 const actOn = (request: ScriptedRequest, action: string, role: string, name: string, text?: string) => ({
-  calls: [{ name: "browser_act", arguments: { action, ref: refOf(request, role, name), ...(text === undefined ? {} : { text }) } }],
+  calls: [
+    {
+      name: "browser_act",
+      arguments: { action, ref: refOf(request, role, name), ...(text === undefined ? {} : { text }) },
+    },
+  ],
 });
 
 const script: Script = (request) => {
   const last = lastMessage(request);
-  if (last.text === "open the form") return { calls: [{ name: "browser_open", arguments: { url: "http://form:8080/" } }] };
+  if (last.text === "open the form")
+    return { calls: [{ name: "browser_open", arguments: { url: "http://form:8080/" } }] };
   if (last.text === "fill the city") return actOn(request, "fill", "textbox", "City", "Paris");
   if (last.text === "go on") return actOn(request, "click", "link", "Continue");
   if (last.text === "look") return { calls: [{ name: "browser_screenshot", arguments: {} }] };
@@ -46,7 +54,19 @@ async function openBrowserApp(t: TestContext, requests: ScriptedRequest[]) {
   };
   const { app, close } = await openTestApp(t, directory, recording);
   const network = await app.containers.startBrowser("surfer", app.config.global.limits.container);
-  const form = docker("run", "--detach", "--rm", "--network", network, "--network-alias", "form", "ritma-agent", "node", "-e", FORM_SERVER);
+  const form = docker(
+    "run",
+    "--detach",
+    "--rm",
+    "--network",
+    network,
+    "--network-alias",
+    "form",
+    "ritma-agent",
+    "node",
+    "-e",
+    FORM_SERVER,
+  );
   const closeAll = async () => {
     execFileSync("docker", ["rm", "--force", form], { stdio: "ignore" });
     await close();
@@ -61,11 +81,23 @@ async function openBrowserApp(t: TestContext, requests: ScriptedRequest[]) {
 function typing(text: string): UserInput[] {
   return [...text].map((key) => ({ type: "key", key, code: "", keyCode: 0, text: key, modifiers: 0 }));
 }
-const special = (key: string, keyCode: number, text?: string): UserInput => ({ type: "key", key, code: key, keyCode, modifiers: 0, ...(text ? { text } : {}) });
+const special = (key: string, keyCode: number, text?: string): UserInput => ({
+  type: "key",
+  key,
+  code: key,
+  keyCode,
+  modifiers: 0,
+  ...(text ? { text } : {}),
+});
 
 function ask(app: App) {
   const chat = chatOf(app, "surfer");
-  const waitForReply = (from: number) => until("the agent answers", async () => (await textsOf(app, chat.id)).slice(from).find((text) => text.startsWith("saw: ")), 60_000);
+  const waitForReply = (from: number) =>
+    until(
+      "the agent answers",
+      async () => (await textsOf(app, chat.id)).slice(from).find((text) => text.startsWith("saw: ")),
+      60_000,
+    );
   return async (text: string, whileWaiting?: () => Promise<void>) => {
     const from = (await textsOf(app, chat.id)).length;
     await sendMessage(app, chat.id, text);
@@ -84,19 +116,35 @@ test("I take over a form the agent started, finish it, and nothing I typed leave
   const browser = app.browsers.of("surfer");
 
   assert.match(await say("open the form"), /textbox "Name"/);
-  assert.match(await say("fill the city", approve(app, /^fill "Paris" textbox "City" on http:\/\/form:8080\/$/)), /textbox "City" .*: Paris/);
+  assert.match(
+    await say("fill the city", approve(app, /^fill "Paris" textbox "City" on http:\/\/form:8080\/$/)),
+    /textbox "City" .*: Paris/,
+  );
   assert.throws(() => browser.enter(typing("x")), /Take control/);
 
   await browser.takeControl();
   let frames = 0;
-  const view = await browser.watch({ onFrame: (_frame, shown) => { frames++; shown(); }, onUrl: () => undefined, onClose: () => undefined });
+  const view = await browser.watch({
+    onFrame: (_frame, shown) => {
+      frames++;
+      shown();
+    },
+    onUrl: () => undefined,
+    onClose: () => undefined,
+  });
   await until("I see the page", () => frames > 0);
   let answered = false;
   const blocked = say("go on", async () => undefined).then((reply) => {
     answered = true;
     return reply;
   });
-  browser.enter([special("Tab", 9), ...typing(NAME), special("Tab", 9), ...typing(PASSWORD), special("Enter", 13, "\r")]);
+  browser.enter([
+    special("Tab", 9),
+    ...typing(NAME),
+    special("Tab", 9),
+    ...typing(PASSWORD),
+    special("Enter", 13, "\r"),
+  ]);
   await new Promise((resolve) => setTimeout(resolve, 1_500));
   assert.equal(answered, false);
   view.close();
@@ -120,10 +168,14 @@ test("I take over a form the agent started, finish it, and nothing I typed leave
   assert.match(await say("look"), /user controlled/);
 
   await app.config.editFile("surfer", "agent.yaml", (text) => text.replace("- browser", "- web_fetch"), "user");
-  await until("the browser ends with its tool", () => docker("ps", "--all", "--quiet", "--filter", `name=${container}`) === "");
+  await until(
+    "the browser ends with its tool",
+    () => docker("ps", "--all", "--quiet", "--filter", `name=${container}`) === "",
+  );
 
   await close();
   const everything = [...readState(directory), JSON.stringify(requests), ...logged].join("\n");
   assert.match(everything, /Paris/);
-  for (const secret of [NAME, PASSWORD, "Zebulon", "Zebulon+Quartz", "Zebulon%20Quartz", "hunter2"]) assert.ok(!everything.includes(secret), secret);
+  for (const secret of [NAME, PASSWORD, "Zebulon", "Zebulon+Quartz", "Zebulon%20Quartz", "hunter2"])
+    assert.ok(!everything.includes(secret), secret);
 });

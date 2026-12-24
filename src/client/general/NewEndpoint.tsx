@@ -20,7 +20,10 @@ export function NewEndpoint({ onChange }: { onChange: OnConnections }) {
   const add = (event: FormEvent) => {
     event.preventDefault();
     const { id, url, key } = values;
-    const models = values.models.split(",").map((model) => model.trim()).filter(Boolean);
+    const models = values.models
+      .split(",")
+      .map((model) => model.trim())
+      .filter(Boolean);
     void run(async () => {
       onChange(await api.addEndpoint({ id, url, models, ...(key ? { key } : {}) }));
       setValues(EMPTY);
@@ -34,11 +37,22 @@ export function NewEndpoint({ onChange }: { onChange: OnConnections }) {
       </div>
       <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
         {FIELDS.map(({ name, label, placeholder, type }) => (
-          <Field key={name} label={label}><Input type={type} autoComplete="off" required={name !== "key"} placeholder={placeholder} value={values[name]} onChange={(event) => setValues({ ...values, [name]: event.target.value })} /></Field>
+          <Field key={name} label={label}>
+            <Input
+              type={type}
+              autoComplete="off"
+              required={name !== "key"}
+              placeholder={placeholder}
+              value={values[name]}
+              onChange={(event) => setValues({ ...values, [name]: event.target.value })}
+            />
+          </Field>
         ))}
       </div>
       <ErrorNote>{error}</ErrorNote>
-      <Button type="submit" variant="primary" className="justify-self-start" disabled={busy}>Add provider</Button>
+      <Button type="submit" variant="primary" className="justify-self-start" disabled={busy}>
+        Add provider
+      </Button>
     </form>
   );
 }

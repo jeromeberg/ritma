@@ -1,15 +1,53 @@
 import type { UserInput } from "../live/userInput.ts";
 
-export type DesktopStep = ["move", number, number] | ["down" | "up", number] | ["wheel", number, number] | ["keys", string] | ["text", string] | ["wait", number];
+export type DesktopStep =
+  | ["move", number, number]
+  | ["down" | "up", number]
+  | ["wheel", number, number]
+  | ["keys", string]
+  | ["text", string]
+  | ["wait", number];
 
 const BUTTONS = { none: 1, left: 1, middle: 2, right: 3 };
 const KEY_NAMES: Record<string, string> = {
-  enter: "Return", return: "Return", backspace: "BackSpace", escape: "Escape", esc: "Escape", tab: "Tab", delete: "Delete", insert: "Insert",
-  home: "Home", end: "End", pageup: "Prior", pagedown: "Next", arrowleft: "Left", arrowright: "Right", arrowup: "Up", arrowdown: "Down",
-  left: "Left", right: "Right", up: "Up", down: "Down", space: "space", " ": "space", contextmenu: "Menu",
+  enter: "Return",
+  return: "Return",
+  backspace: "BackSpace",
+  escape: "Escape",
+  esc: "Escape",
+  tab: "Tab",
+  delete: "Delete",
+  insert: "Insert",
+  home: "Home",
+  end: "End",
+  pageup: "Prior",
+  pagedown: "Next",
+  arrowleft: "Left",
+  arrowright: "Right",
+  arrowup: "Up",
+  arrowdown: "Down",
+  left: "Left",
+  right: "Right",
+  up: "Up",
+  down: "Down",
+  space: "space",
+  " ": "space",
+  contextmenu: "Menu",
 };
-const HELD_KEYS: Record<string, string> = { ctrl: "ctrl", control: "ctrl", alt: "alt", shift: "shift", super: "super", meta: "super", cmd: "super" };
-const MODIFIER_BITS = [[1, "alt"], [2, "ctrl"], [8, "shift"]] as const;
+const HELD_KEYS: Record<string, string> = {
+  ctrl: "ctrl",
+  control: "ctrl",
+  alt: "alt",
+  shift: "shift",
+  super: "super",
+  meta: "super",
+  cmd: "super",
+};
+const MODIFIER_BITS = [
+  [1, "alt"],
+  [2, "ctrl"],
+  [8, "shift"],
+] as const;
 
 function keyName(key: string): string | undefined {
   if ([...key].length === 1 && key !== " ") return `U${key.codePointAt(0)!.toString(16).padStart(4, "0")}`;
@@ -20,7 +58,9 @@ function pressedKey({ key, modifiers }: Extract<UserInput, { type: "key" }>): De
   const name = keyName(key);
   if (!name) return [];
   const isCharacter = [...key].length === 1;
-  const held = MODIFIER_BITS.filter(([bit, modifier]) => modifiers & bit && !(isCharacter && modifier === "shift")).map(([, modifier]) => modifier);
+  const held = MODIFIER_BITS.filter(([bit, modifier]) => modifiers & bit && !(isCharacter && modifier === "shift")).map(
+    ([, modifier]) => modifier,
+  );
   return [["keys", [...held, name].join("+")]];
 }
 

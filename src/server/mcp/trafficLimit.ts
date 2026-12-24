@@ -14,7 +14,8 @@ export function createTrafficLimit(now = Date.now): TrafficLimit {
       if (now() - since > WINDOW_MS) [since, messages, bytes] = [now(), 0, 0];
       messages += moreMessages;
       bytes += moreBytes;
-      if (messages > MAX_MESSAGES || bytes > MAX_BYTES) throw new Error("The server sent too much at once, so it was disconnected");
+      if (messages > MAX_MESSAGES || bytes > MAX_BYTES)
+        throw new Error("The server sent too much at once, so it was disconnected");
     },
   };
 }

@@ -12,14 +12,22 @@ export function mailServer() {
   before(async () => {
     docker("build", "--quiet", "--tag", IMAGE, resolve(import.meta.dirname, "mail"));
     docker("run", "--detach", "--rm", "--name", name, IMAGE);
-    await until("the mail server listens", () => ["993", "465"].every((port) => docker("exec", name, "netstat", "-ltn").includes(`:${port} `)));
+    await until("the mail server listens", () =>
+      ["993", "465"].every((port) => docker("exec", name, "netstat", "-ltn").includes(`:${port} `)),
+    );
   });
   after(() => quietly(() => docker("rm", "--force", name)));
 
-  const inServer = (command: string, input = "") => execFileSync("docker", ["exec", "--interactive", "--user", "mail", name, "sh", "-c", command], { input, encoding: "utf8", stdio: ["pipe", "pipe", "ignore"] });
+  const inServer = (command: string, input = "") =>
+    execFileSync("docker", ["exec", "--interactive", "--user", "mail", name, "sh", "-c", command], {
+      input,
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "ignore"],
+    });
   return {
     connection: { network: `container:${name}`, flags: ["--env", "NODE_TLS_REJECT_UNAUTHORIZED=0"] },
-    deliver: (address: string, message: string) => void inServer(`/usr/libexec/dovecot/dovecot-lda -d ${address}`, message.replaceAll("\n", "\r\n")),
+    deliver: (address: string, message: string) =>
+      void inServer(`/usr/libexec/dovecot/dovecot-lda -d ${address}`, message.replaceAll("\n", "\r\n")),
     received: (address: string) => inServer(`doveadm fetch -u ${address} text all`).replaceAll("\r\n", "\n"),
   };
 }

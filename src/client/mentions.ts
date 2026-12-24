@@ -4,7 +4,9 @@ export type Mention = { id: string; message: string; contact: Contact | undefine
 
 export function matchingContacts(text: string, contacts: Contact[]): Contact[] {
   const typed = /^@(\S*)$/.exec(text)?.[1]?.toLowerCase();
-  return typed === undefined ? [] : contacts.filter(({ id, name }) => id.toLowerCase().startsWith(typed) || name.toLowerCase().startsWith(typed));
+  return typed === undefined
+    ? []
+    : contacts.filter(({ id, name }) => id.toLowerCase().startsWith(typed) || name.toLowerCase().startsWith(typed));
 }
 
 export function parseMention(text: string, contacts: Contact[]): Mention | undefined {

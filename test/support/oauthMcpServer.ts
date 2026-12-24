@@ -14,7 +14,11 @@ const sendJson = (response: ServerResponse, status: number, body: object) => {
 
 async function serveTools(request: IncomingMessage, response: ServerResponse) {
   const server = new McpServer({ name: "private", version: "1.0.0" });
-  server.registerTool("whoami", { title: "Who am I", description: "Name the user", annotations: { readOnlyHint: true } }, async () => ({ content: [{ type: "text", text: "the user" }] }));
+  server.registerTool(
+    "whoami",
+    { title: "Who am I", description: "Name the user", annotations: { readOnlyHint: true } },
+    async () => ({ content: [{ type: "text", text: "the user" }] }),
+  );
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   await server.connect(transport);
   await transport.handleRequest(request, response);
@@ -37,20 +41,29 @@ export async function startOAuthMcpServer(t: TestContext) {
   };
 
   const exchange = (form: URLSearchParams, response: ServerResponse) => {
-    if (form.get("grant_type") === "refresh_token" && refreshable.delete(form.get("refresh_token") ?? "")) return issue(response);
+    if (form.get("grant_type") === "refresh_token" && refreshable.delete(form.get("refresh_token") ?? ""))
+      return issue(response);
     const grant = grants.get(form.get("code") ?? "");
     grants.delete(form.get("code") ?? "");
-    const challenge = createHash("sha256").update(form.get("code_verifier") ?? "").digest("base64url");
+    const challenge = createHash("sha256")
+      .update(form.get("code_verifier") ?? "")
+      .digest("base64url");
     if (grant?.challenge === challenge && grant.redirectUri === form.get("redirect_uri")) return issue(response);
     sendJson(response, 400, { error: "invalid_grant" });
   };
 
   const routes: Record<string, (request: IncomingMessage, response: ServerResponse) => unknown> = {
-    "/.well-known/oauth-protected-resource/mcp": (_request, response) => sendJson(response, 200, { resource: `${origin}/mcp`, authorization_servers: [origin] }),
+    "/.well-known/oauth-protected-resource/mcp": (_request, response) =>
+      sendJson(response, 200, { resource: `${origin}/mcp`, authorization_servers: [origin] }),
     "/.well-known/oauth-authorization-server": (_request, response) =>
       sendJson(response, 200, {
-        issuer: origin, authorization_endpoint: `${origin}/authorize`, token_endpoint: `${origin}/token`, registration_endpoint: `${origin}/register`,
-        response_types_supported: ["code"], code_challenge_methods_supported: ["S256"], token_endpoint_auth_methods_supported: ["none"],
+        issuer: origin,
+        authorization_endpoint: `${origin}/authorize`,
+        token_endpoint: `${origin}/token`,
+        registration_endpoint: `${origin}/register`,
+        response_types_supported: ["code"],
+        code_challenge_methods_supported: ["S256"],
+        token_endpoint_auth_methods_supported: ["none"],
       }),
     "/register": async (request, response) => {
       const client = JSON.parse(await text(request));
@@ -60,7 +73,11 @@ export async function startOAuthMcpServer(t: TestContext) {
     "/token": async (request, response) => exchange(new URLSearchParams(await text(request)), response),
     "/mcp": (request, response) => {
       if (valid.has(request.headers.authorization?.replace("Bearer ", "") ?? "")) return serveTools(request, response);
-      response.writeHead(401, { "www-authenticate": `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"` }).end();
+      response
+        .writeHead(401, {
+          "www-authenticate": `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"`,
+        })
+        .end();
     },
   };
 
@@ -76,5 +93,13 @@ export async function startOAuthMcpServer(t: TestContext) {
     grants.set(code, { challenge: query.get("code_challenge")!, redirectUri: query.get("redirect_uri")! });
     return { code, state: query.get("state")!, callback: `/api/mcp/callback?code=${code}&state=${query.get("state")}` };
   };
-  return { url: `${origin}/mcp`, origin, issued, registrations, approve, expireAccess: () => valid.clear(), revokeAll: () => (valid.clear(), refreshable.clear()) };
+  return {
+    url: `${origin}/mcp`,
+    origin,
+    issued,
+    registrations,
+    approve,
+    expireAccess: () => valid.clear(),
+    revokeAll: () => (valid.clear(), refreshable.clear()),
+  };
 }

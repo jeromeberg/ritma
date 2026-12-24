@@ -15,7 +15,13 @@ function ModalDrawer({ side, label, onClose, children }: Omit<Props, "open" | "i
     if (event.target === element.current) onClose();
   };
   return (
-    <dialog ref={element} aria-label={label} onClick={closeOnBackdrop} onCancel={onClose} className={`fixed inset-y-0 m-0 h-dvh max-h-none max-w-[calc(100vw-2.5rem)] bg-chrome text-ink shadow-2xl ${side === "left" ? "right-auto left-0" : "right-0 left-auto"}`}>
+    <dialog
+      ref={element}
+      aria-label={label}
+      onClick={closeOnBackdrop}
+      onCancel={onClose}
+      className={`fixed inset-y-0 m-0 h-dvh max-h-none max-w-[calc(100vw-2.5rem)] bg-chrome text-ink shadow-2xl ${side === "left" ? "right-auto left-0" : "right-0 left-auto"}`}
+    >
       {children}
     </dialog>
   );

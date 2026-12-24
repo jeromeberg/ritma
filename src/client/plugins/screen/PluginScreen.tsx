@@ -17,7 +17,9 @@ function ScreenProblem({ kind, onReload }: { kind: keyof typeof PROBLEMS; onRelo
   return (
     <div role="alert" className="flex flex-wrap items-center gap-3 px-4 py-3">
       <p className="min-w-0 flex-1 basis-60 text-attention">{PROBLEMS[kind]}</p>
-      <Button icon="refresh" onClick={onReload}>Load again</Button>
+      <Button icon="refresh" onClick={onReload}>
+        Load again
+      </Button>
     </div>
   );
 }
@@ -28,21 +30,44 @@ function Screen({ name, onReload, ...source }: Props & { onReload: () => void })
   const { status, error, onLoad } = useScreen(frame, source, ask);
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      {error && <div className="p-3"><ErrorNote>{error}</ErrorNote></div>}
+      {error && (
+        <div className="p-3">
+          <ErrorNote>{error}</ErrorNote>
+        </div>
+      )}
       {(status === "slow" || status === "left") && <ScreenProblem kind={status} onReload={onReload} />}
-      {status === "starting" && <p role="status" className="absolute inset-x-0 top-0 px-4 py-3 text-muted">Loading</p>}
+      {status === "starting" && (
+        <p role="status" className="absolute inset-x-0 top-0 px-4 py-3 text-muted">
+          Loading
+        </p>
+      )}
       {status !== "left" && (
         <iframe
-          ref={frame} title={name} src={viewUrl(source.base)} sandbox="allow-scripts" referrerPolicy="no-referrer" onLoad={onLoad}
+          ref={frame}
+          title={name}
+          src={viewUrl(source.base)}
+          sandbox="allow-scripts"
+          referrerPolicy="no-referrer"
+          onLoad={onLoad}
           className={`min-h-0 w-full flex-1 ${status === "starting" ? "opacity-0" : ""}`}
         />
       )}
-      {pending && <AnswerQuestion plugin={name} agents={source.agents} question={pending} page={source.page} onClosed={() => frame.current?.focus()} />}
+      {pending && (
+        <AnswerQuestion
+          plugin={name}
+          agents={source.agents}
+          question={pending}
+          page={source.page}
+          onClosed={() => frame.current?.focus()}
+        />
+      )}
     </div>
   );
 }
 
 export function PluginScreen(props: Props) {
   const [attempt, setAttempt] = useState(0);
-  return <Screen key={`${props.base}/${props.version}/${attempt}`} {...props} onReload={() => setAttempt(attempt + 1)} />;
+  return (
+    <Screen key={`${props.base}/${props.version}/${attempt}`} {...props} onReload={() => setAttempt(attempt + 1)} />
+  );
 }

@@ -30,7 +30,8 @@ export function createDesktopSessions(app: App, idleMs = IDLE_MS): DesktopSessio
 
   const open = (agentId: string) =>
     createDesktopSession({
-      idleMs, memoryProblem,
+      idleMs,
+      memoryProblem,
       startComputer: () => app.containers.computers.start(agentId),
       isBusy: async (conversationId) => (await app.runtime.status(conversationId)).busy,
       changed: app.changed,
@@ -44,13 +45,19 @@ export function createDesktopSessions(app: App, idleMs = IDLE_MS): DesktopSessio
   };
 
   const stopIdle = async () => {
-    await Promise.all([...sessions].map(([agentId, session]) => (agentWithDesktop(agentId) ? session.stopWhenIdle() : session.end())));
+    await Promise.all(
+      [...sessions].map(([agentId, session]) => (agentWithDesktop(agentId) ? session.stopWhenIdle() : session.end())),
+    );
   };
-  const timer = setInterval(() => stopIdle().catch((error) => app.reportError(`The desktop could not be stopped: ${error}`)), CHECK_MS).unref();
+  const timer = setInterval(
+    () => stopIdle().catch((error) => app.reportError(`The desktop could not be stopped: ${error}`)),
+    CHECK_MS,
+  ).unref();
   app.containers.computers.onStop((agentId) => sessions.get(agentId)?.forget());
 
   return {
-    of, stopIdle,
+    of,
+    stopIdle,
     state(agentId) {
       const agent = agentWithDesktop(agentId);
       if (!agent) return null;

@@ -8,5 +8,8 @@ export const extensionOf = (name: string) => /\.([^.]+)$/.exec(name)?.[1]?.toLow
 export const parentOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
 
 export function visibleName(name: string): string {
-  return name.replace(CONTROL_CHARACTERS, (character) => String.fromCharCode(CONTROL_PICTURES + character.charCodeAt(0))).replace(INVISIBLE_CHARACTERS, "\ufffd").toWellFormed();
+  return name
+    .replace(CONTROL_CHARACTERS, (character) => String.fromCharCode(CONTROL_PICTURES + character.charCodeAt(0)))
+    .replace(INVISIBLE_CHARACTERS, "\ufffd")
+    .toWellFormed();
 }

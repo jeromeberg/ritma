@@ -1,7 +1,14 @@
 import { type KeyboardEvent, useState } from "react";
 import type { OpenPage } from "../../shared/plugins.ts";
 import { api } from "../api.ts";
-import { type Command, type CommandContext, type Confirmation, matchingCommands, type ParsedCommand, parseCommand } from "../commands.ts";
+import {
+  type Command,
+  type CommandContext,
+  type Confirmation,
+  matchingCommands,
+  type ParsedCommand,
+  parseCommand,
+} from "../commands.ts";
 import { type Contact, matchingContacts, type Mention, parseMention } from "../mentions.ts";
 import { isSubmitKey } from "../submitKey.ts";
 import { useAction } from "../useAction.ts";
@@ -51,7 +58,12 @@ export function useComposer(context: CommandContext, contacts: Contact[], page?:
   };
   const deliver = async (threadId: string, message: string, delivered?: Confirmation) => {
     const { files } = attachments;
-    if (!(await action.run(() => api.send(threadId, message, files.map(toAttachment), threadId === context.threadId ? page : undefined)))) return;
+    if (
+      !(await action.run(() =>
+        api.send(threadId, message, files.map(toAttachment), threadId === context.threadId ? page : undefined),
+      ))
+    )
+      return;
     clearIfUnchanged();
     setConfirmation(delivered);
     attachments.removeAll(files);
@@ -68,14 +80,23 @@ export function useComposer(context: CommandContext, contacts: Contact[], page?:
     const problem = problemWithMention(mentioned, hasFiles);
     if (problem) return refuse(problem);
     const { name, chatId } = mentioned.contact!;
-    return deliver(chatId, mentioned.message, { text: `Sent to ${name}.`, link: { href: threadLink(chatId), label: "Open the chat" } });
+    return deliver(chatId, mentioned.message, {
+      text: `Sent to ${name}.`,
+      link: { href: threadLink(chatId), label: "Open the chat" },
+    });
   };
 
   const commandSuggestions = matchingCommands(text, context.isChat).map((command): Suggestion => ({
-    label: `/${command.name}`, argument: command.argument, description: command.description, choose: () => void runCommand(command),
+    label: `/${command.name}`,
+    argument: command.argument,
+    description: command.description,
+    choose: () => void runCommand(command),
   }));
   const contactSuggestions = matchingContacts(text, contacts).map(({ id, name, description }): Suggestion => ({
-    label: `@${id}`, argument: name, description, choose: () => write(`@${id} `),
+    label: `@${id}`,
+    argument: name,
+    description,
+    choose: () => write(`@${id} `),
   }));
   const menu = dismissed ? [] : [...commandSuggestions, ...contactSuggestions];
 

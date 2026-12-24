@@ -18,11 +18,25 @@ function SkillFields({ text, onChange }: { text: string; onChange: (text: string
   const { description, instructions } = readSkill(text);
   return (
     <>
-      <Field label="When to use it" hint="The agent always sees this line and decides from it whether to open the skill.">
-        <Input required maxLength={500} placeholder="Use when asked to write release notes" value={description} onChange={(event) => onChange(withDescription(text, event.target.value))} />
+      <Field
+        label="When to use it"
+        hint="The agent always sees this line and decides from it whether to open the skill."
+      >
+        <Input
+          required
+          maxLength={500}
+          placeholder="Use when asked to write release notes"
+          value={description}
+          onChange={(event) => onChange(withDescription(text, event.target.value))}
+        />
       </Field>
       <Field label="Instructions" hint="Markdown. Read only when the skill is used, so it can be long.">
-        <TextArea required className={TEXT_STYLE} value={instructions} onChange={(event) => onChange(withInstructions(text, event.target.value))} />
+        <TextArea
+          required
+          className={TEXT_STYLE}
+          value={instructions}
+          onChange={(event) => onChange(withInstructions(text, event.target.value))}
+        />
       </Field>
     </>
   );
@@ -73,16 +87,58 @@ export function SkillEditor({ agentId, skillId }: { agentId: string; skillId?: s
   };
   if (!isLoaded) return <LoadingNote error={error} />;
   return (
-    <Section title={isNew ? "New skill" : skillId} action={<Button aria-pressed={showsMarkdown} onClick={() => setAsMarkdown(!asMarkdown)}>{showsMarkdown ? "Show as a form" : "Edit as Markdown"}</Button>}>
+    <Section
+      title={isNew ? "New skill" : skillId}
+      action={
+        <Button aria-pressed={showsMarkdown} onClick={() => setAsMarkdown(!asMarkdown)}>
+          {showsMarkdown ? "Show as a form" : "Edit as Markdown"}
+        </Button>
+      }
+    >
       <form onSubmit={submit} className="grid gap-5">
-        {isNew && <Field label="Name" hint="Lowercase letters, digits and dashes."><Input required autoFocus placeholder="release-notes" value={name} onChange={(event) => setName(slugWhileTyping(event.target.value))} /></Field>}
-        {showsMarkdown ? <TextArea aria-label="Skill file" className={TEXT_STYLE} value={text} onChange={(event) => write(event.target.value)} /> : <SkillFields text={text} onChange={write} />}
+        {isNew && (
+          <Field label="Name" hint="Lowercase letters, digits and dashes.">
+            <Input
+              required
+              autoFocus
+              placeholder="release-notes"
+              value={name}
+              onChange={(event) => setName(slugWhileTyping(event.target.value))}
+            />
+          </Field>
+        )}
+        {showsMarkdown ? (
+          <TextArea
+            aria-label="Skill file"
+            className={TEXT_STYLE}
+            value={text}
+            onChange={(event) => write(event.target.value)}
+          />
+        ) : (
+          <SkillFields text={text} onChange={write} />
+        )}
         <ErrorNote>{error}</ErrorNote>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {!isNew && <span className="mr-auto"><ConfirmButton label="Delete skill" question="Delete this skill?" icon="trash" disabled={busy} onConfirm={remove} /></span>}
-          <span role="status" className="text-xs text-muted">{note}</span>
-          <a href={detailsLink(agentId, "skills")} className={buttonClass()}>Back to skills</a>
-          <Button type="submit" variant="primary" disabled={busy || !isChanged || !name}>{isNew ? "Create skill" : "Save changes"}</Button>
+          {!isNew && (
+            <span className="mr-auto">
+              <ConfirmButton
+                label="Delete skill"
+                question="Delete this skill?"
+                icon="trash"
+                disabled={busy}
+                onConfirm={remove}
+              />
+            </span>
+          )}
+          <span role="status" className="text-xs text-muted">
+            {note}
+          </span>
+          <a href={detailsLink(agentId, "skills")} className={buttonClass()}>
+            Back to skills
+          </a>
+          <Button type="submit" variant="primary" disabled={busy || !isChanged || !name}>
+            {isNew ? "Create skill" : "Save changes"}
+          </Button>
         </div>
       </form>
     </Section>

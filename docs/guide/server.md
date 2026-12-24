@@ -2,11 +2,11 @@
 
 `npm start` runs the app at http://localhost:4310.
 
-| Variable | Default | Sets |
-|---|---|---|
-| `DATA_DIR` | `~/.ritma` | Where configuration, secrets and state are |
-| `PORT` | `4310` | The port |
-| `HOST` | `127.0.0.1` | The address it listens on |
+| Variable   | Default     | Sets                                       |
+| ---------- | ----------- | ------------------------------------------ |
+| `DATA_DIR` | `~/.ritma`  | Where configuration, secrets and state are |
+| `PORT`     | `4310`      | The port                                   |
+| `HOST`     | `127.0.0.1` | The address it listens on                  |
 
 ## Keep it running on Linux
 
@@ -43,7 +43,7 @@ The server listens only on its own machine and does not encrypt traffic. Do not 
 Back up the data directory and the Docker volumes. `docker volume ls --filter name=ritma-` lists them:
 
 | Volume | Holds |
-|---|---|
+| --- | --- |
 | `ritma-<instance>-<agent>` | An agent's files |
 | `ritma-<instance>-<agent>_browser` | Its browser profile, including sign-ins |
 | `ritma-<instance>-plugin_<id>_data` | What a plugin saved. For spreadsheets, one `.ic` file and one `.xlsx` copy of each |

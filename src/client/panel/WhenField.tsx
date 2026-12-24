@@ -13,12 +13,25 @@ export function toWhen({ kind, time }: WhenChoice): When {
 export function WhenField({ value, onChange }: { value: WhenChoice; onChange: (value: WhenChoice) => void }) {
   return (
     <div className="flex flex-wrap gap-2">
-      <Select aria-label="When" value={value.kind} onChange={(event) => onChange({ ...value, kind: event.target.value as WhenChoice["kind"] })} className="flex-1">
+      <Select
+        aria-label="When"
+        value={value.kind}
+        onChange={(event) => onChange({ ...value, kind: event.target.value as WhenChoice["kind"] })}
+        className="flex-1"
+      >
         <option value="now">Now</option>
         <option value="tonight">Tonight</option>
         <option value="at">At a time</option>
       </Select>
-      {value.kind === "at" && <Input type="datetime-local" aria-label="Time" value={value.time} onChange={(event) => onChange({ ...value, time: event.target.value })} className="flex-1" />}
+      {value.kind === "at" && (
+        <Input
+          type="datetime-local"
+          aria-label="Time"
+          value={value.time}
+          onChange={(event) => onChange({ ...value, time: event.target.value })}
+          className="flex-1"
+        />
+      )}
     </div>
   );
 }

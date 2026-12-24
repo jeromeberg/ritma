@@ -3,7 +3,8 @@ import type { ToolCall } from "./readParams.ts";
 
 const QUIET_AFTER_CANCEL = 3_000;
 
-export type Question = { kind: "call"; call: ToolCall } | { kind: "link"; address: string } | { kind: "thread"; task: string };
+export type Question =
+  { kind: "call"; call: ToolCall } | { kind: "link"; address: string } | { kind: "thread"; task: string };
 export type PendingQuestion = Question & { decide: (isAllowed: boolean) => void };
 
 export function useQuestion() {

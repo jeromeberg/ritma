@@ -14,7 +14,11 @@ function WaitingDrafts({ state: { pluginDrafts, agents } }: { state: AppState })
   if (pluginDrafts.length === 0) return null;
   return (
     <ul aria-label="Waiting for your review" className="grid gap-3">
-      {pluginDrafts.map((draft) => <li key={draft.id} className="rounded-xl bg-attention-soft p-4"><DraftNotice draft={draft} agent={agents.find(({ id }) => id === draft.agentId)} /></li>)}
+      {pluginDrafts.map((draft) => (
+        <li key={draft.id} className="rounded-xl bg-attention-soft p-4">
+          <DraftNotice draft={draft} agent={agents.find(({ id }) => id === draft.agentId)} />
+        </li>
+      ))}
     </ul>
   );
 }
@@ -37,8 +41,14 @@ export function PluginsView({ state }: { state: AppState }) {
           <ul aria-label="Installed plugins" className="divide-y divide-line">
             {plugins.map((plugin) => (
               <PluginRow
-                key={plugin.id} plugin={plugin} users={agents.filter((agent) => agent.plugins.includes(plugin.id))} secrets={secrets.data ?? []} bundled={bundled.data?.find(({ id }) => id === plugin.id)}
-                onKeySaved={secrets.refresh} onUpdated={bundled.refresh} onRemoved={() => setRemoved(plugin.data ? plugin : undefined)}
+                key={plugin.id}
+                plugin={plugin}
+                users={agents.filter((agent) => agent.plugins.includes(plugin.id))}
+                secrets={secrets.data ?? []}
+                bundled={bundled.data?.find(({ id }) => id === plugin.id)}
+                onKeySaved={secrets.refresh}
+                onUpdated={bundled.refresh}
+                onRemoved={() => setRemoved(plugin.data ? plugin : undefined)}
               />
             ))}
           </ul>

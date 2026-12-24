@@ -6,7 +6,8 @@ export type TextEdit = { old_text: string; new_text: string };
 export function replaceOnce(content: string, oldText: string, newText: string): string {
   const first = content.indexOf(oldText);
   if (first === -1) throw new UserError("old_text was not found in the file");
-  if (content.indexOf(oldText, first + 1) !== -1) throw new UserError("old_text occurs more than once; include more surrounding text");
+  if (content.indexOf(oldText, first + 1) !== -1)
+    throw new UserError("old_text occurs more than once; include more surrounding text");
   return content.slice(0, first) + newText + content.slice(first + oldText.length);
 }
 

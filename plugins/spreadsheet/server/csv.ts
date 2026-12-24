@@ -16,7 +16,10 @@ function guessDelimiter(text: string): string {
 }
 
 function fieldPattern(delimiter: string): RegExp {
-  return new RegExp(`(?:"((?:[^"]|"")*)"([^${delimiter}\\r\\n]*)|([^${delimiter}\\r\\n]*))(${delimiter}|\\r\\n|\\n|\\r|$)`, "y");
+  return new RegExp(
+    `(?:"((?:[^"]|"")*)"([^${delimiter}\\r\\n]*)|([^${delimiter}\\r\\n]*))(${delimiter}|\\r\\n|\\n|\\r|$)`,
+    "y",
+  );
 }
 
 export function parseCsv(text: string, delimiter = guessDelimiter(text)): string[][] {
@@ -52,7 +55,8 @@ export function importCsv(model: UserModel, bytes: Uint8Array): void {
   const delimiter = guessDelimiter(text);
   const rows = parseCsv(text, delimiter);
   const width = rows.reduce((widest, row) => Math.max(widest, row.length), 0);
-  if (rows.length > MAX_ROW || width > MAX_COLUMN) throw new Error("This CSV file has more rows or columns than a worksheet can hold.");
+  if (rows.length > MAX_ROW || width > MAX_COLUMN)
+    throw new Error("This CSV file has more rows or columns than a worksheet can hold.");
   const usesDecimalComma = delimiter !== "," && rows.some((row) => row.some((field) => DECIMAL_COMMA.test(field)));
   withLocale(model, usesDecimalComma ? "fr" : "en", () => writeImported(model, rowsAt({ row: 1, column: 1 }, rows)));
 }
@@ -62,11 +66,13 @@ const quoteField = (field: string) => (/[",\r\n]/.test(field) ? `"${field.replac
 export function exportCsv(model: UserModel, worksheet: number): string {
   const used = usedRange(model, worksheet);
   if (!used) return "";
-  if (used.to.row * used.to.column > MAX_CELLS_EXPORTED) throw new Error("This worksheet is spread too widely for a CSV file. Export it as XLSX.");
+  if (used.to.row * used.to.column > MAX_CELLS_EXPORTED)
+    throw new Error("This worksheet is spread too widely for a CSV file. Export it as XLSX.");
   const lines: string[] = [];
   for (let row = 1; row <= used.to.row; row += 1) {
     const fields: string[] = [];
-    for (let column = 1; column <= used.to.column; column += 1) fields.push(quoteField(model.getFormattedCellValue(worksheet, row, column)));
+    for (let column = 1; column <= used.to.column; column += 1)
+      fields.push(quoteField(model.getFormattedCellValue(worksheet, row, column)));
     lines.push(fields.join(","));
   }
   return `${lines.join("\r\n")}\r\n`;

@@ -7,7 +7,10 @@ import { registerScreenTools } from "./screenTools.ts";
 
 const server = new McpServer({ name: "mail", version: "1.0.0" });
 const transport = new StdioServerTransport(undefined, undefined, { maxBufferSize: MAX_MESSAGE_BYTES });
-const office = openPostOffice("/data", (event, agents) => void transport.send({ jsonrpc: "2.0", method: "ritma/event", params: { event, agents } }));
+const office = openPostOffice(
+  "/data",
+  (event, agents) => void transport.send({ jsonrpc: "2.0", method: "ritma/event", params: { event, agents } }),
+);
 
 function stop(): void {
   office.stop();

@@ -22,13 +22,32 @@ function BookmarkRow({ bookmark, origin: { agent, place } }: { bookmark: Bookmar
   const { busy, error, run } = useAction();
   return (
     <li data-color={agent?.color} className="flex items-start gap-3 py-4 first:pt-0">
-      {agent ? <Avatar {...agent} /> : <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sunken text-muted"><Icon name="bookmark" /></span>}
+      {agent ? (
+        <Avatar {...agent} />
+      ) : (
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sunken text-muted">
+          <Icon name="bookmark" />
+        </span>
+      )}
       <div className="grid min-w-0 flex-1 gap-1">
-        <a className="wrap-anywhere hover:text-tone hover:underline" href={messageLink(bookmark.threadId, bookmark.messageId)}>{bookmark.excerpt}</a>
-        <p className="text-xs text-muted">{place}{bookmark.messageAt !== null && `, ${formatTime(bookmark.messageAt)}`}</p>
+        <a
+          className="wrap-anywhere hover:text-tone hover:underline"
+          href={messageLink(bookmark.threadId, bookmark.messageId)}
+        >
+          {bookmark.excerpt}
+        </a>
+        <p className="text-xs text-muted">
+          {place}
+          {bookmark.messageAt !== null && `, ${formatTime(bookmark.messageAt)}`}
+        </p>
         <ErrorNote>{error}</ErrorNote>
       </div>
-      <IconButton icon="trash" label="Remove bookmark" disabled={busy} onClick={() => run(() => api.removeBookmark(bookmark.id))} />
+      <IconButton
+        icon="trash"
+        label="Remove bookmark"
+        disabled={busy}
+        onClick={() => run(() => api.removeBookmark(bookmark.id))}
+      />
     </li>
   );
 }
@@ -36,9 +55,15 @@ function BookmarkRow({ bookmark, origin: { agent, place } }: { bookmark: Bookmar
 export function BookmarksView({ state }: { state: AppState }) {
   return (
     <Page title="Bookmarks">
-      {state.bookmarks.length === 0
-        ? <EmptyNote>Bookmark a message in a chat to find it here again.</EmptyNote>
-        : <ul className="divide-y divide-line">{state.bookmarks.map((bookmark) => <BookmarkRow key={bookmark.id} bookmark={bookmark} origin={originOf(state, bookmark)} />)}</ul>}
+      {state.bookmarks.length === 0 ? (
+        <EmptyNote>Bookmark a message in a chat to find it here again.</EmptyNote>
+      ) : (
+        <ul className="divide-y divide-line">
+          {state.bookmarks.map((bookmark) => (
+            <BookmarkRow key={bookmark.id} bookmark={bookmark} origin={originOf(state, bookmark)} />
+          ))}
+        </ul>
+      )}
     </Page>
   );
 }

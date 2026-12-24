@@ -34,10 +34,12 @@ function request(method: string, params: Json, timeLimit = ANSWER_TIMEOUT_MS): P
   const id = lastId;
   return new Promise<Json>((resolve, reject) => {
     const timeout = setTimeout(() => settle(id, { error: { message: "The application did not answer." } }), timeLimit);
-    const stopWaiting = <Value,>(settleWith: (value: Value) => void) => (value: Value) => {
-      clearTimeout(timeout);
-      settleWith(value);
-    };
+    const stopWaiting =
+      <Value>(settleWith: (value: Value) => void) =>
+      (value: Value) => {
+        clearTimeout(timeout);
+        settleWith(value);
+      };
     waiting.set(id, { resolve: stopWaiting(resolve), reject: stopWaiting(reject) });
     send({ id, method, params });
   });
@@ -105,5 +107,14 @@ export async function connectToHost(appName: string, events: HostEvents): Promis
     appCapabilities: { availableDisplayModes: ["fullscreen"] },
   });
   send({ method: "ui/notifications/initialized" });
-  return { context: (hostContext ?? {}) as HostContext, callTool, download, saveFile, openLink, suggestThread, agents, describePage };
+  return {
+    context: (hostContext ?? {}) as HostContext,
+    callTool,
+    download,
+    saveFile,
+    openLink,
+    suggestThread,
+    agents,
+    describePage,
+  };
 }

@@ -44,7 +44,11 @@ createInterface({ input: process.stdin }).on("line", (line) => {
 
 export const VIEW = "<!doctype html><title>Sample</title><script>1</script>";
 
-export const samplePlugin = ({ server = {}, files = {}, ...manifest }: TestPlugin & { server?: object } = {}): TestPlugin => ({
+export const samplePlugin = ({
+  server = {},
+  files = {},
+  ...manifest
+}: TestPlugin & { server?: object } = {}): TestPlugin => ({
   server: { type: "local", command: "node", args: ["server/index.mjs"], ...server },
   ...manifest,
   files: { "server/index.mjs": SERVER, ...files },
@@ -54,7 +58,20 @@ export function removePlugins(instance: string, pluginIds: string[]) {
   for (const id of pluginIds) {
     quietly(() => docker("volume", "rm", "--force", `ritma-${instance}-plugin_${id}_data`));
     for (const owner of [id, `${id}_trial`]) {
-      quietly(() => docker("rmi", "--force", ...docker("image", "ls", "--filter", `reference=ritma-plugin:${instance}-${owner}.*`, "--format", "{{.Repository}}:{{.Tag}}").split("\n")));
+      quietly(() =>
+        docker(
+          "rmi",
+          "--force",
+          ...docker(
+            "image",
+            "ls",
+            "--filter",
+            `reference=ritma-plugin:${instance}-${owner}.*`,
+            "--format",
+            "{{.Repository}}:{{.Tag}}",
+          ).split("\n"),
+        ),
+      );
     }
   }
 }

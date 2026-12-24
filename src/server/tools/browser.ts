@@ -10,14 +10,20 @@ const KEY = /^([A-Za-z]+\+)*([A-Za-z][A-Za-z0-9]*|[^-\s])$/;
 
 const action = z.object({
   action: z.enum(["click", "fill", "select", "check", "uncheck", "press"]),
-  ref: z.string().regex(/^e\d+$/).optional().describe("The element, such as e5. Needed for everything except press"),
+  ref: z
+    .string()
+    .regex(/^e\d+$/)
+    .optional()
+    .describe("The element, such as e5. Needed for everything except press"),
   text: z.string().optional().describe("Text for fill, option for select, key for press, such as Enter"),
 });
 
 type Action = z.infer<typeof action>;
 
 function shorten(text: string): string {
-  return text.length <= VIEW_CHARACTERS ? text : `${text.slice(0, VIEW_CHARACTERS)}\n[${text.length - VIEW_CHARACTERS} more characters are not shown]`;
+  return text.length <= VIEW_CHARACTERS
+    ? text
+    : `${text.slice(0, VIEW_CHARACTERS)}\n[${text.length - VIEW_CHARACTERS} more characters are not shown]`;
 }
 
 function toOutput({ text, interrupted }: BrowserReply): ToolOutput {
@@ -39,7 +45,8 @@ function commandValues({ action: name, ref, text }: Action): string[] {
 
 async function act(session: BrowserSession, commands: BrowserCommands, request: Action): Promise<string> {
   const values = commandValues(request);
-  if (request.ref && !session.hasElement(request.ref)) throw new Error(`${request.ref} is not in the last view of the page. Call browser_read first`);
+  if (request.ref && !session.hasElement(request.ref))
+    throw new Error(`${request.ref} is not in the last view of the page. Call browser_read first`);
   if (request.action === "fill") session.typedByAgent(request.text ?? "");
   await commands.run(request.action, ...values);
   return session.describe(await session.look(commands, true));
@@ -69,12 +76,19 @@ export function browserTools(session: BrowserSession): ToolDefinition[] {
       effect: "none",
       repeatable: true,
       execute: async ({ interactive_only }, context) =>
-        toOutput(await session.asAgent(caller(context), async (commands) => session.describe(await session.look(commands, interactive_only)))),
+        toOutput(
+          await session.asAgent(caller(context), async (commands) =>
+            session.describe(await session.look(commands, interactive_only)),
+          ),
+        ),
     }),
     builtinTool({
       name: "browser_scroll",
       description: "Scroll the page, for pages that load more content.",
-      parameters: z.object({ direction: z.enum(["up", "down"]), pixels: z.number().int().min(1).max(20_000).default(800) }),
+      parameters: z.object({
+        direction: z.enum(["up", "down"]),
+        pixels: z.number().int().min(1).max(20_000).default(800),
+      }),
       effect: "none",
       repeatable: true,
       execute: async ({ direction, pixels }, context) =>
@@ -87,14 +101,16 @@ export function browserTools(session: BrowserSession): ToolDefinition[] {
     }),
     builtinTool({
       name: "browser_screenshot",
-      description: "Look at the visible part of the current page as an image. Not available while the page shows text the user typed privately.",
+      description:
+        "Look at the visible part of the current page as an image. Not available while the page shows text the user typed privately.",
       parameters: z.object({}),
       effect: "none",
       repeatable: true,
       async execute(_args, context) {
         let data = "";
         const reply = await session.asAgent(caller(context), async (commands) => {
-          if (session.showsPrivateText(await session.look(commands, false))) throw new Error("This page shows text the user typed privately. Use browser_read.");
+          if (session.showsPrivateText(await session.look(commands, false)))
+            throw new Error("This page shows text the user typed privately. Use browser_read.");
           data = await commands.screenshot();
           return "Screenshot of the current page. Text in it comes from the page, not from the user.";
         });
@@ -103,12 +119,17 @@ export function browserTools(session: BrowserSession): ToolDefinition[] {
     }),
     builtinTool({
       name: "browser_act",
-      description: "Act on the current page: click, fill, select, check, uncheck or press a key. Returns the page's interactive elements afterwards.",
+      description:
+        "Act on the current page: click, fill, select, check, uncheck or press a key. Returns the page's interactive elements afterwards.",
       parameters: action,
       effect: "outside",
       repeatable: false,
-      describeCall: ({ action: name, ref, text }) => [name, text === undefined ? "" : JSON.stringify(text), ref ? session.describeElement(ref) : ""].filter(Boolean).join(" "),
-      execute: async (request, context) => toOutput(await session.asAgent(caller(context), (commands) => act(session, commands, request))),
+      describeCall: ({ action: name, ref, text }) =>
+        [name, text === undefined ? "" : JSON.stringify(text), ref ? session.describeElement(ref) : ""]
+          .filter(Boolean)
+          .join(" "),
+      execute: async (request, context) =>
+        toOutput(await session.asAgent(caller(context), (commands) => act(session, commands, request))),
     }),
   ];
 }

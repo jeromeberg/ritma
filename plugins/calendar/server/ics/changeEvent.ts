@@ -11,8 +11,10 @@ const REPEATING = ["rrule", "rdate", "exdate", "exrule"];
 const SECONDS_PER_DAY = 86_400;
 
 const now = () => ICAL.Time.fromJSDate(new Date(), true);
-const startOfDay = (time: ICAL.Time) => new ICAL.Time({ year: time.year, month: time.month, day: time.day, isDate: true }, ICAL.Timezone.localTimezone);
-const daysBetween = (later: ICAL.Time, earlier: ICAL.Time) => startOfDay(later).subtractDate(startOfDay(earlier)).toSeconds() / SECONDS_PER_DAY;
+const startOfDay = (time: ICAL.Time) =>
+  new ICAL.Time({ year: time.year, month: time.month, day: time.day, isDate: true }, ICAL.Timezone.localTimezone);
+const daysBetween = (later: ICAL.Time, earlier: ICAL.Time) =>
+  startOfDay(later).subtractDate(startOfDay(earlier)).toSeconds() / SECONDS_PER_DAY;
 
 function setText({ component }: ICAL.Event, name: string, text: string): void {
   if (text) component.updatePropertyWithValue(name, text);
@@ -71,7 +73,9 @@ export function createFile(content: EventContent, zone: ICAL.Timezone): { uid: s
 }
 
 const zoneFor = ({ startDate }: ICAL.Event, zone: ICAL.Timezone) =>
-  startDate.isDate || startDate.zone === ICAL.Timezone.localTimezone || startDate.zone === ICAL.Timezone.utcTimezone ? zone : startDate.zone;
+  startDate.isDate || startDate.zone === ICAL.Timezone.localTimezone || startDate.zone === ICAL.Timezone.utcTimezone
+    ? zone
+    : startDate.zone;
 
 function changeOne(file: CalendarFile, key: string, content: EventContent, zone: ICAL.Timezone): void {
   const existing = file.overrides.find((each) => keyOf(each, file) === key);
@@ -94,12 +98,16 @@ function copyForOne(file: CalendarFile, key: string, zone: ICAL.Timezone): ICAL.
 
 function mapDates({ component }: ICAL.Event, name: string, change: (time: ICAL.Time) => ICAL.Time | undefined): void {
   for (const property of component.getAllProperties(name)) {
-    const times = property.getValues().map((time) => change(time as ICAL.Time)).filter((time) => time !== undefined);
+    const times = property
+      .getValues()
+      .map((time) => change(time as ICAL.Time))
+      .filter((time) => time !== undefined);
     component.removeProperty(property);
     for (const time of times) {
       const changed = new ICAL.Property(name);
       changed.setValue(time);
-      if (!time.isDate && time.zone !== ICAL.Timezone.utcTimezone && time.zone !== ICAL.Timezone.localTimezone) changed.setParameter("tzid", time.zone.tzid);
+      if (!time.isDate && time.zone !== ICAL.Timezone.utcTimezone && time.zone !== ICAL.Timezone.localTimezone)
+        changed.setParameter("tzid", time.zone.tzid);
       component.addProperty(changed);
     }
   }
@@ -112,7 +120,10 @@ function moveExceptions(file: CalendarFile, move: (time: ICAL.Time) => ICAL.Time
 
 function dropLostExceptions(file: CalendarFile): void {
   const master = file.master!;
-  const exceptions = [...file.overrides.map(({ recurrenceId }) => recurrenceId), ...master.component.getAllProperties("exdate").flatMap((property) => property.getValues() as ICAL.Time[])];
+  const exceptions = [
+    ...file.overrides.map(({ recurrenceId }) => recurrenceId),
+    ...master.component.getAllProperties("exdate").flatMap((property) => property.getValues() as ICAL.Time[]),
+  ];
   const wanted = new Set(exceptions.map((time) => occurrenceKey(time, master)));
   const isSameKind = (time: ICAL.Time) => time.isDate === master.startDate.isDate;
   const withoutExceptions = eventOf(new ICAL.Component(structuredClone(master.component.toJSON()), file.root));
@@ -127,11 +138,15 @@ function dropLostExceptions(file: CalendarFile): void {
   }
   const isKept = (time: ICAL.Time) => isSameKind(time) && kept.has(occurrenceKey(time, master));
   mapDates(master, "exdate", (time) => (isKept(time) ? time : undefined));
-  for (const override of file.overrides) if (!isKept(override.recurrenceId)) file.root.removeSubcomponent(override.component);
+  for (const override of file.overrides)
+    if (!isKept(override.recurrenceId)) file.root.removeSubcomponent(override.component);
 }
 
 function movedRepeat(repeat: EventContent["repeat"], days: number): Repeat | null {
-  if (repeat === "custom") throw new Error("This event repeats in a special way, so all of it cannot move to another day. Change only this event, or choose a new way to repeat.");
+  if (repeat === "custom")
+    throw new Error(
+      "This event repeats in a special way, so all of it cannot move to another day. Change only this event, or choose a new way to repeat.",
+    );
   return repeat?.weekdays ? { ...repeat, weekdays: shiftWeekdays(repeat.weekdays, days) } : repeat;
 }
 
@@ -139,11 +154,15 @@ function changeAll(file: CalendarFile, key: string | null, content: EventContent
   const master = file.master!;
   const { place, ...current } = findOccurrence(file, key, zone);
   const ownZone = zoneFor(master, zone);
-  const [start, end] = [readTime(content.start, content.isAllDay, ownZone), readTime(content.end, content.isAllDay, ownZone)];
+  const [start, end] = [
+    readTime(content.start, content.isAllDay, ownZone),
+    readTime(content.end, content.isAllDay, ownZone),
+  ];
   setTexts(master, content);
   touch(master);
 
-  const isSameTime = content.start === current.start && content.end === current.end && content.isAllDay === current.isAllDay;
+  const isSameTime =
+    content.start === current.start && content.end === current.end && content.isAllDay === current.isAllDay;
   const isSameRepeat = isDeepStrictEqual(content.repeat, current.repeat);
   if (isSameTime && isSameRepeat) return;
   if (content.isAllDay !== current.isAllDay) {
@@ -168,7 +187,13 @@ function removeExceptions(file: CalendarFile): void {
   file.overrides.forEach(({ component }) => file.root.removeSubcomponent(component));
 }
 
-export function changeFile(data: string, key: string | null, scope: Scope, content: EventContent, zone: ICAL.Timezone): string {
+export function changeFile(
+  data: string,
+  key: string | null,
+  scope: Scope,
+  content: EventContent,
+  zone: ICAL.Timezone,
+): string {
   checkOrder(content);
   const file = readFile(data);
   if (key !== null && (scope === "this" || !file.master)) changeOne(file, key, content, zone);

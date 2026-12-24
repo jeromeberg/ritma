@@ -17,7 +17,9 @@ function DismissErrors() {
   const { busy, error, run } = useAction();
   return (
     <>
-      <Button className="justify-self-start" disabled={busy} onClick={() => run(api.dismissErrors)}>Dismiss server errors</Button>
+      <Button className="justify-self-start" disabled={busy} onClick={() => run(api.dismissErrors)}>
+        Dismiss server errors
+      </Button>
       <ErrorNote>{error}</ErrorNote>
     </>
   );
@@ -28,9 +30,15 @@ export function ProblemNote({ problem: { path, message } }: { problem: ConfigPro
   const isServerError = path === SERVER_PROBLEM;
   return (
     <section className="grid min-w-0 gap-2">
-      <p className="font-medium wrap-anywhere">{isServerError ? "Something failed on the server" : `Problem in ${path}`}</p>
+      <p className="font-medium wrap-anywhere">
+        {isServerError ? "Something failed on the server" : `Problem in ${path}`}
+      </p>
       <pre className="text-muted">{message}</pre>
-      {link && <a className="justify-self-start text-tone hover:underline" href={link}>Open the settings</a>}
+      {link && (
+        <a className="justify-self-start text-tone hover:underline" href={link}>
+          Open the settings
+        </a>
+      )}
       {isServerError && <DismissErrors />}
     </section>
   );

@@ -15,4 +15,7 @@ class ProtocolError extends Error {
 export const invalidParams = (message: string) => new ProtocolError(INVALID_PARAMS, message);
 export const tooManyRequests = () => new ProtocolError(FAILED, "Too many requests at once");
 export const unknownMethod = () => new ProtocolError(NOT_FOUND, "Method not found");
-export const describeFailure = (error: unknown) => ({ code: error instanceof ProtocolError ? error.code : FAILED, message: errorText(error) });
+export const describeFailure = (error: unknown) => ({
+  code: error instanceof ProtocolError ? error.code : FAILED,
+  message: errorText(error),
+});
