@@ -4,3 +4,5 @@ dist/
 .DS_Store
 .demo-data/
 .playwright-mcp/
+!docs/guide/agents.md
+!AGENTS.md
