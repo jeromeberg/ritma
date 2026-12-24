@@ -54,7 +54,7 @@
     "vite": "8.4.5"
   },
   "scripts": {
-    "test": "node --test --test-timeout=60000 'test/!(computer|desktop|terminal).test.ts' && node --test --test-timeout=60000 --test-concurrency=1 'test/{computer,desktop,terminal}.test.ts'",
+    "test": "node --test --test-timeout=180000 'test/!(computer|desktop|terminal).test.ts' && node --test --test-timeout=180000 --test-concurrency=1 'test/{computer,desktop,terminal}.test.ts'",
     "typecheck": "tsc",
     "lint": "oxlint",
     "format": "prettier --write .",

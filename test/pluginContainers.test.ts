@@ -106,11 +106,15 @@ test("listed hosts are reached and nothing else is", async (t) => {
   assert.match(await run("net", "curl -s -m 10 -o /dev/null -w '%{http_code}' https://example.com"), /\n200\n/);
   const { port } = new URL(await listen(t, (_request, response) => void response.end("private"), "0.0.0.0"));
   const machine = `http://host.docker.internal:${port}`;
+  const namedHost = ["--add-host", "host.docker.internal:host-gateway"];
   const home = hostNetworks()
     .map((cidr) => cidr.split("/")[0]!)
     .find((address) => !address.startsWith("127."));
   for (const target of [machine, `http://${home}:${port}`])
-    assert.equal(await dockerOrThrow(["run", "--rm", "ritma-agent", "curl", "-s", "-m", "5", target]), "private");
+    assert.equal(
+      await dockerOrThrow(["run", "--rm", ...namedHost, "ritma-agent", "curl", "-s", "-m", "5", target]),
+      "private",
+    );
   const targets = [
     "https://github.com",
     "http://example.com",
