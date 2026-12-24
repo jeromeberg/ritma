@@ -53,7 +53,7 @@ confirm: [send] # calls from the page that you confirm first
 events: [received] # what it can report to wake agents. Needs data: true
 ```
 
-- **icon:** the same names as for agents.
+- **icon:** robot, compass, code, globe, book, pencil, chart, calendar, mail, search, wrench, beaker, music, camera, heart, bolt, cube, branch.
 - **version:** three numbers. Raise it with every change you publish. Installing needs a version and an author; a plugin installed before these fields existed keeps working without them.
 - **author:** a name of up to 60 characters. Any plugin can claim any name. Only plugins whose files are identical to those that come with the app are marked **Included**.
 - **website:** an address that starts with `https://`.

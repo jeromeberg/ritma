@@ -1,6 +1,6 @@
 import { Cron } from "croner";
 import { z } from "zod";
-import { AGENT_COLORS, AGENT_ICONS, AGENT_TOOLS, PERMISSIONS, THINKING_LEVELS } from "../../shared/agents.ts";
+import { AGENT_AVATARS, AGENT_COLORS, AGENT_TOOLS, PERMISSIONS, THINKING_LEVELS } from "../../shared/agents.ts";
 import { connectorsSchema } from "./connectors.ts";
 import { environmentName, serverIdentifier } from "./names.ts";
 
@@ -80,7 +80,8 @@ export const agentSchema = z
   .strictObject({
     name: z.string().min(1),
     description: z.string().default(""),
-    icon: z.enum(AGENT_ICONS).default("robot"),
+    avatar: z.enum(AGENT_AVATARS).default("bob"),
+    icon: z.string().optional(),
     color: z.enum(AGENT_COLORS).default("slate"),
     model: modelReference,
     thinking: z.enum(THINKING_LEVELS).default("medium"),

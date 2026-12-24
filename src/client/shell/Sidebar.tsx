@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { APP_NAME } from "../../shared/app.ts";
-import type { AgentIcon } from "../../shared/agents.ts";
+import type { IconId } from "../../shared/icons.ts";
 import type { AgentSummary, AppState } from "../../shared/types.ts";
 import { chatOf } from "../chatOf.ts";
-import { Avatar, Drawing } from "../Avatar.tsx";
+import { Avatar } from "../Avatar.tsx";
+import { Drawing } from "../IconTile.tsx";
 import { isWaitingForYou } from "../format.ts";
 import { countInbox } from "../inbox/items.ts";
 import { IconButton } from "../ui/Button.tsx";
@@ -92,7 +93,7 @@ function AgentItem({
   );
 }
 
-type Picture = { icon: IconName; picture?: undefined } | { icon?: undefined; picture: AgentIcon };
+type Picture = { icon: IconName; picture?: undefined } | { icon?: undefined; picture: IconId };
 type ItemLook = Picture & { label: string; minimized: boolean; badge?: ReactNode };
 
 function ItemContent({ icon, picture, label, minimized, badge }: ItemLook) {

@@ -1,30 +1,44 @@
 export const AGENT_TOOLS = ["shell", "files", "web_search", "web_fetch", "browser", "build_plugins"] as const;
-export const AGENT_ICONS = [
-  "robot",
-  "compass",
-  "code",
-  "globe",
-  "book",
-  "pencil",
-  "chart",
-  "calendar",
-  "mail",
-  "search",
-  "wrench",
-  "beaker",
-  "music",
-  "camera",
-  "heart",
-  "bolt",
-  "cube",
-  "branch",
+export const AGENT_AVATARS = [
+  "bob",
+  "twintails",
+  "long",
+  "ponytail",
+  "buns",
+  "braids",
+  "curls",
+  "waves",
+  "pixie",
+  "topbun",
+  "puffs",
+  "hijab",
+  "beret",
+  "cat",
+  "sidebraid",
+  "ringlets",
+  "tousled",
+  "spiky",
+  "sidepart",
+  "curlytop",
+  "quiff",
+  "bowl",
+  "curtains",
+  "locs",
+  "buzz",
+  "beanie",
+  "cap",
+  "mohawk",
+  "topknot",
+  "shaggy",
+  "afro",
+  "beard",
 ] as const;
 export const AGENT_COLORS = ["slate", "teal", "blue", "violet", "pink", "red", "orange", "green"] as const;
 
 export type AgentTool = (typeof AGENT_TOOLS)[number];
-export type AgentIcon = (typeof AGENT_ICONS)[number];
+export type AgentAvatar = (typeof AGENT_AVATARS)[number];
 export type AgentColor = (typeof AGENT_COLORS)[number];
-export type Appearance = { icon: AgentIcon; color: AgentColor };
+export type Appearance = { avatar: AgentAvatar; color: AgentColor };
 
 export const THINKING_LEVELS = ["off", "minimal", "low", "medium", "high"] as const;
 export const PERMISSIONS = ["allow", "ask", "deny"] as const;

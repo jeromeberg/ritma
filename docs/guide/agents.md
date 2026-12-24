@@ -19,7 +19,7 @@ In the interface, click the title above a chat to open the agent's details. They
 ```yaml
 name: Coder
 description: Writes and tests code # Ritma reads this to choose an agent
-icon: code
+avatar: sidepart
 color: violet
 model: anthropic/claude-opus-5-6 # provider/model
 thinking: medium # off, minimal, low, medium, high
@@ -40,8 +40,10 @@ budget:
 
 Only `name` and `model` are required.
 
-- **icon:** robot, compass, code, globe, book, pencil, chart, calendar, mail, search, wrench, beaker, music, camera, heart, bolt, cube, branch
-- **color:** slate, teal, blue, violet, pink, red, orange, green
+- **avatar:** the character of the agent, `bob` by default: bob, twintails, long, ponytail, buns, braids, curls, waves, pixie, topbun, puffs, hijab, beret, cat, sidebraid, ringlets, tousled, spiky, sidepart, curlytop, quiff, bowl, curtains, locs, buzz, beanie, cap, mohawk, topknot, shaggy, afro, beard
+- **color:** slate, teal, blue, violet, pink, red, orange, green. It colors the hair, the clothes and the background
+
+`icon` from older files is ignored. You can remove it.
 
 ## Tools
 

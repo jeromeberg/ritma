@@ -11,12 +11,12 @@ import { hasWorkspace } from "../threads/lookup.ts";
 import { currentMonth } from "../threads/usage.ts";
 
 function summarizeAgent(app: App, agent: AgentConfig): AgentSummary {
-  const { id, name, description, icon, color, model, tools, network, computer, budget } = agent;
+  const { id, name, description, avatar, color, model, tools, network, computer, budget } = agent;
   return {
     id,
     name,
     description,
-    icon,
+    avatar,
     color,
     model,
     tools,

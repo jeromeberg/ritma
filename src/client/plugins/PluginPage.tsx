@@ -1,6 +1,6 @@
 import type { PluginSummary } from "../../shared/plugins.ts";
 import { pluginBase } from "../api.ts";
-import { Avatar } from "../Avatar.tsx";
+import { IconTile } from "../IconTile.tsx";
 import { Button } from "../ui/Button.tsx";
 import { Page } from "../ui/Page.tsx";
 import { PLUGINS_LINK } from "../useLocation.ts";
@@ -21,7 +21,7 @@ export function PluginPage({ plugin, chat }: { plugin: PluginSummary | undefined
   return (
     <main className="flex min-h-0 flex-1 flex-col md:pb-4">
       <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
-        <Avatar icon={plugin.icon} color="slate" />
+        <IconTile icon={plugin.icon} />
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-base">{plugin.name}</h1>
           <p className="truncate text-xs text-muted">{plugin.description}</p>

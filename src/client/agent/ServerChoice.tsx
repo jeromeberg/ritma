@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import type { AgentIcon } from "../../shared/agents.ts";
+import type { IconId } from "../../shared/icons.ts";
 import type { McpServer, ServerKind } from "../../shared/mcpServers.ts";
 import type { AgentSummary } from "../../shared/types.ts";
 import { api } from "../api.ts";
-import { Avatar } from "../Avatar.tsx";
+import { IconTile } from "../IconTile.tsx";
 import { ConnectionActions, StatusLine } from "../servers/ConnectionStatus.tsx";
 import { Switch } from "../ui/Switch.tsx";
 import { ServerTools } from "./ServerTools.tsx";
@@ -14,7 +14,7 @@ export type Choice = {
   id: string;
   name: string;
   description: string;
-  icon: AgentIcon;
+  icon: IconId;
   enabled: boolean;
   server?: McpServer;
   access: string;
@@ -48,7 +48,7 @@ export function ServerChoice({
   return (
     <li className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-xl border border-line px-4 py-3">
       <div className="flex items-start gap-3">
-        <Avatar icon={icon} color="slate" />
+        <IconTile icon={icon} />
         <div className="min-w-0 flex-1">
           <h3 className="wrap-anywhere">{name}</h3>
           {description && <p className="text-muted wrap-anywhere">{description}</p>}

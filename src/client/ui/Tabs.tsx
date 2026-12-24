@@ -1,8 +1,8 @@
-import type { AgentIcon } from "../../shared/agents.ts";
-import { Drawing } from "../Avatar.tsx";
+import type { IconId } from "../../shared/icons.ts";
+import { Drawing } from "../IconTile.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 
-export type Tab = { label: string; icon?: IconName; picture?: AgentIcon; count?: number };
+export type Tab = { label: string; icon?: IconName; picture?: IconId; count?: number };
 type Props<Name extends string> = {
   label: string;
   tabs: Partial<Record<Name, Tab>>;

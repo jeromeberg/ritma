@@ -1,4 +1,4 @@
-import type { AgentIcon } from "../../shared/agents.ts";
+import type { IconId } from "../../shared/icons.ts";
 import type { ConnectorSettings } from "../../shared/connectors.ts";
 import type { LocalServer, McpServer } from "../../shared/mcpServers.ts";
 
@@ -7,7 +7,7 @@ type Reach = "none" | "hosts" | "any";
 export type ConnectorForm = {
   name: string;
   description: string;
-  icon: AgentIcon;
+  icon: IconId;
   type: McpServer["type"];
   url: string;
   command: string;

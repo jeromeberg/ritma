@@ -11,12 +11,12 @@ const ANSWER =
   "This is a **scripted** model, so nothing here costs money.\n\n| Try | Result |\n|---|---|\n| `start a thread` | work in the background |\n| `run something` | a shell call |\n| `make some files` | files to open in the Files tab |\n| `ask me` | an approval card |\n| `improve yourself` | the agent edits its own memory |\n| `write a routine` | a routine you approve |\n| `use a skill` | Coder reads its skill |\n| `ask a question` | a thread waits for your answer |\n| `answer it` | the agent answers that thread itself |\n| `give yourself network` | a settings change you approve |\n| `delegate` | Ritma hands work to Coder |\n| `install a program` | Builder installs `cowsay` on its computer |\n| `try the network` | Builder cannot reach your network |\n| `look at the desktop` | Builder starts its desktop and looks |\n| `open the menu` | Builder clicks on its desktop, after you approve |\n| `browse` | Surfer opens a page you can take over |\n| `fill a spreadsheet` | a new spreadsheet, once Spreadsheets is installed and on for the agent |\n| `add a total` | the agent changes the spreadsheet `Sales`, for the chat on the Spreadsheets page |\n";
 
 const agents = {
-  ritma: { name: "Ritma", description: "Your main contact", icon: "compass", color: "teal", tools: [] },
-  surfer: { name: "Surfer", description: "Uses a web browser", icon: "globe", color: "blue", tools: ["browser"] },
+  ritma: { name: "Ritma", description: "Your main contact", avatar: "bob", color: "teal", tools: [] },
+  surfer: { name: "Surfer", description: "Uses a web browser", avatar: "waves", color: "blue", tools: ["browser"] },
   coder: {
     name: "Coder",
     description: "Writes code in its own container",
-    icon: "code",
+    avatar: "sidepart",
     color: "violet",
     tools: ["shell", "files"],
     permissions: { write_file: "ask" },
@@ -24,7 +24,7 @@ const agents = {
   builder: {
     name: "Builder",
     description: "Has its own computer",
-    icon: "wrench",
+    avatar: "beanie",
     color: "orange",
     tools: ["shell", "files"],
     computer: true,

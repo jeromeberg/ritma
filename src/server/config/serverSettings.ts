@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AGENT_ICONS } from "../../shared/agents.ts";
+import { ICONS } from "../../shared/icons.ts";
 import { keyPrefix, type ServerKind } from "../../shared/mcpServers.ts";
 import { environmentName } from "./names.ts";
 
@@ -29,7 +29,7 @@ function ownKey(kind: ServerKind, id: string) {
 export const aboutFields = {
   name: z.string().trim().min(1).max(60),
   description: z.string().max(500).default(""),
-  icon: z.enum(AGENT_ICONS).default("wrench"),
+  icon: z.enum(ICONS).default("wrench"),
 };
 
 export const localServer = (kind: ServerKind, id: string) =>

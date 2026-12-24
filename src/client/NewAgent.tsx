@@ -21,7 +21,7 @@ export function NewAgent({ state }: { state: AppState }) {
     model: state.agents[0]?.model ?? "",
     prompt: "",
   });
-  const [appearance, setAppearance] = useState<Appearance>({ icon: "robot", color: "blue" });
+  const [appearance, setAppearance] = useState<Appearance>({ avatar: "bob", color: "blue" });
   const [tools, setTools] = useState<ToolSettings>({ tools: [], network: false, computer: false, desktop: false });
   const { busy, error, run } = useAction();
   const change = (changes: Partial<typeof values>) => setValues((current) => ({ ...current, ...changes }));

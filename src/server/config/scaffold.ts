@@ -16,7 +16,7 @@ limits:
 
 const ORCHESTRATOR = `name: Ritma
 description: Your main agent.
-icon: compass
+avatar: bob
 color: teal
 model: anthropic/claude-opus-5-6
 tools: [web_search, web_fetch]

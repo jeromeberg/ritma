@@ -1,4 +1,4 @@
-import type { AgentIcon } from "./agents.ts";
+import type { IconId } from "./icons.ts";
 import type { LocalServer } from "./mcpServers.ts";
 import type { McpTool, ServerStatus } from "./types.ts";
 
@@ -14,7 +14,7 @@ export const MAX_PAGE_TEXT = 2_000;
 export type PluginManifest = {
   name: string;
   description: string;
-  icon: AgentIcon;
+  icon: IconId;
   version?: string;
   author?: string;
   website?: string;

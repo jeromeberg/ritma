@@ -1,5 +1,5 @@
 import type { BundledPlugin } from "../../shared/plugins.ts";
-import { Avatar } from "../Avatar.tsx";
+import { IconTile } from "../IconTile.tsx";
 import { pluginDetailsLink } from "../useLocation.ts";
 import { InstallButton } from "./InstallButton.tsx";
 import { PluginByline } from "./PluginByline.tsx";
@@ -7,7 +7,7 @@ import { PluginByline } from "./PluginByline.tsx";
 function AvailablePlugin({ plugin, onInstalled }: { plugin: BundledPlugin; onInstalled: () => void }) {
   return (
     <li className="flex flex-wrap items-center gap-3 py-4 first:pt-0">
-      <Avatar icon={plugin.icon} color="slate" />
+      <IconTile icon={plugin.icon} />
       <div className="min-w-0 flex-1">
         <h3 className="wrap-anywhere">
           <a href={pluginDetailsLink(plugin.id)} className="hover:underline">

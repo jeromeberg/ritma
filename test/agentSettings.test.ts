@@ -48,6 +48,18 @@ test("settings are changed in place, one part at a time", async (t) => {
   assert.equal((await call("POST", "/api/agents/coder/memory", { text: "x".repeat(40) })).status, 409);
 });
 
+test("an agent file from before avatars still loads, and can be given one", async (t) => {
+  const directory = createDataDirectory(t, { agents: { coder: {} }, secrets: { APP_PASSWORD: "demo" } });
+  writeFiles(directory, { "agents/coder/agent.yaml": `${AGENT}icon: robot\n` });
+  const { app } = await openTestApp(t, directory, () => ({ text: "ok" }));
+  const { call } = await openSignedInServer(t, app, "demo");
+  assert.deepEqual(app.config.problems, []);
+  assert.equal(app.config.agents.get("coder")?.avatar, "bob");
+  const patch = (changes: object) => call("PATCH", "/api/agents/coder/settings", changes);
+  assert.equal(JSON.parse((await patch({ avatar: "curls" })).body).avatar, "curls");
+  assert.equal((await patch({ avatar: "skull" })).status, 409);
+});
+
 test("general options and endpoint models are changed in config.yaml", async (t) => {
   const directory = createDataDirectory(t, { agents: { coder: {} }, secrets: { APP_PASSWORD: "demo" } });
   const { app } = await openTestApp(t, directory, () => ({ text: "ok" }));

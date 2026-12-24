@@ -8,7 +8,7 @@ import { sendMessage } from "../src/server/threads/control.ts";
 import { chatOf, createDataDirectory, openTestApp, textsOf, until } from "./support/app.ts";
 import { openSignedInServer } from "./support/server.ts";
 
-const settings = { model: SCRIPTED_MODEL, icon: "book", color: "violet" };
+const settings = { model: SCRIPTED_MODEL, avatar: "braids", color: "violet" };
 
 test("an agent is created in the interface, and never takes over another's id", async (t) => {
   const directory = createDataDirectory(t, { agents: { coder: {} }, secrets: { APP_PASSWORD: "demo" } });
@@ -30,8 +30,8 @@ test("an agent is created in the interface, and never takes over another's id", 
   assert.equal(created.status, 200, created.body);
   const agent = app.config.agents.get("ete-reader");
   assert.deepEqual(
-    [agent?.name, agent?.icon, agent?.color, agent?.tools, agent?.network, agent?.permissions],
-    ["Été: Reader", "book", "violet", ["web_fetch"], false, {}],
+    [agent?.name, agent?.avatar, agent?.color, agent?.tools, agent?.network, agent?.permissions],
+    ["Été: Reader", "braids", "violet", ["web_fetch"], false, {}],
   );
   assert.equal(chatOf(app, "ete-reader").id, JSON.parse(created.body).chatId);
   assert.deepEqual(
@@ -54,7 +54,7 @@ test("an agent is created in the interface, and never takes over another's id", 
   assert.ok(app.config.agents.has("escape"));
   assert.equal((await create({ name: "日本" })).status, 409);
   assert.equal((await create({ name: "Lost", model: "scripted/none" })).status, 409);
-  assert.equal((await create({ name: "Odd", icon: "skull" })).status, 400);
+  assert.equal((await create({ name: "Odd", avatar: "skull" })).status, 400);
   mkdirSync(join(directory, "agents", "notes"));
   assert.equal((await create({ name: "Notes" })).status, 409);
 

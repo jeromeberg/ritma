@@ -1,6 +1,6 @@
 import { stringify } from "yaml";
 import { z } from "zod";
-import { AGENT_COLORS, AGENT_ICONS, AGENT_TOOLS } from "../shared/agents.ts";
+import { AGENT_AVATARS, AGENT_COLORS, AGENT_TOOLS } from "../shared/agents.ts";
 import type { App } from "./app.ts";
 import { agentIdentifier, modelReference } from "./config/schema.ts";
 import { UserError } from "./errors.ts";
@@ -11,7 +11,7 @@ import { chatOrigin } from "./threads/create.ts";
 export const newAgentSchema = z.object({
   name: z.string().trim().min(1, "Give the agent a name").max(60),
   description: z.string().trim().max(300).default(""),
-  icon: z.enum(AGENT_ICONS).default("robot"),
+  avatar: z.enum(AGENT_AVATARS).default("bob"),
   color: z.enum(AGENT_COLORS).default("blue"),
   model: z.string().trim().pipe(modelReference),
   tools: z.array(z.enum(AGENT_TOOLS)).default([]),

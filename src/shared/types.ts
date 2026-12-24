@@ -1,4 +1,4 @@
-import type { AgentColor, AgentIcon } from "./agents.ts";
+import type { AgentAvatar, AgentColor } from "./agents.ts";
 import type { DesktopState } from "./desktop.ts";
 import type { ControlState } from "./live.ts";
 import type { ConnectorSummary } from "./connectors.ts";
@@ -80,7 +80,7 @@ export type AgentSummary = {
   id: string;
   name: string;
   description: string;
-  icon: AgentIcon;
+  avatar: AgentAvatar;
   color: AgentColor;
   model: string;
   tools: string[];

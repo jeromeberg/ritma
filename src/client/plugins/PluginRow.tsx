@@ -1,7 +1,7 @@
 import type { BundledPlugin, PluginSummary } from "../../shared/plugins.ts";
 import type { AgentSummary, SecretState } from "../../shared/types.ts";
 import { api } from "../api.ts";
-import { Avatar } from "../Avatar.tsx";
+import { IconTile } from "../IconTile.tsx";
 import { ConnectionActions, StatusLine } from "../servers/ConnectionStatus.tsx";
 import { ServerKeys } from "../servers/ServerKeys.tsx";
 import { AgentLink, NOT_USED } from "../servers/UsedBy.tsx";
@@ -47,7 +47,7 @@ export function PluginRow({ plugin, users, secrets, bundled, onKeySaved, onUpdat
   };
   return (
     <li className="flex gap-3 py-5 first:pt-0">
-      <Avatar icon={plugin.icon} color="slate" />
+      <IconTile icon={plugin.icon} />
       <div className="grid min-w-0 flex-1 gap-2">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

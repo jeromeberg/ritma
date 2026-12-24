@@ -20,34 +20,66 @@
 [data-color="blue"] {
   --tone-solid: #2b62d9;
   --tone: light-dark(#2558c7, #8fb2ff);
+  --hair: #a9c8f7;
+  --hair-shade: #82a9e6;
+  --hair-under: #6f83c2;
+  --backdrop: #e4eefc;
 }
 [data-color="slate"] {
   --tone-solid: #566079;
   --tone: light-dark(#4b556d, #b4bed6);
+  --hair: #bcc5d8;
+  --hair-shade: #98a3bb;
+  --hair-under: #737c9a;
+  --backdrop: #e9edf4;
 }
 [data-color="teal"] {
   --tone-solid: #0d7a69;
   --tone: light-dark(#0b6d5e, #5fd0bb);
+  --hair: #9bdccf;
+  --hair-shade: #70c1b2;
+  --hair-under: #5b98a3;
+  --backdrop: #def5f0;
 }
 [data-color="violet"] {
   --tone-solid: #7343d4;
   --tone: light-dark(#6737c6, #bb9fff);
+  --hair: #c9b3f2;
+  --hair-shade: #a98fe0;
+  --hair-under: #7f74bd;
+  --backdrop: #eee7fc;
 }
 [data-color="pink"] {
   --tone-solid: #bd337b;
   --tone: light-dark(#a9296c, #f59ac8);
+  --hair: #f9b4cb;
+  --hair-shade: #ec8fb0;
+  --hair-under: #a98bc9;
+  --backdrop: #fde6ec;
 }
 [data-color="red"] {
   --tone-solid: #c73a3f;
   --tone: light-dark(#b22f35, #ff9a98);
+  --hair: #f7a6a1;
+  --hair-shade: #e67f7c;
+  --hair-under: #a96a8c;
+  --backdrop: #fde5e2;
 }
 [data-color="orange"] {
   --tone-solid: #b9540b;
   --tone: light-dark(#a24906, #ffb27a);
+  --hair: #fcc695;
+  --hair-shade: #eea368;
+  --hair-under: #c0807a;
+  --backdrop: #feeedd;
 }
 [data-color="green"] {
   --tone-solid: #45761b;
   --tone: light-dark(#3c6a15, #a6d877);
+  --hair: #bcdc9a;
+  --hair-shade: #97c070;
+  --hair-under: #6f9c74;
+  --backdrop: #ebf6de;
 }
 :root,
 [data-color] {
@@ -71,6 +103,7 @@
   --color-tone: var(--tone);
   --color-tone-solid: var(--tone-solid);
   --color-tone-soft: var(--tone-soft);
+  --color-backdrop: var(--backdrop);
 }
 
 @layer base {

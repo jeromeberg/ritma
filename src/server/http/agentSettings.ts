@@ -10,7 +10,7 @@ import { knownAgent } from "./knownAgent.ts";
 const FIELDS = [
   "name",
   "description",
-  "icon",
+  "avatar",
   "color",
   "model",
   "thinking",

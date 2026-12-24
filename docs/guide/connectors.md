@@ -44,7 +44,7 @@ connectors:
 ```
 
 - **id:** `notes` above. Lowercase letters, digits and single dashes, up to 30 characters. A connector and a plugin cannot have the same id.
-- **icon:** the same names as for agents.
+- **icon:** robot, compass, code, globe, book, pencil, chart, calendar, mail, search, wrench, beaker, music, camera, heart, bolt, cube, branch.
 - **hosts:** a list of `name:port` such as `["api.example.com:443"]`, or `any` for the whole internet. Private and local networks are never reachable. A program started with `npx` downloads itself, so it needs `any`.
 - **env, headers:** names of variables in `secrets.env`, never values. The names must begin with `CONNECTOR_`, the id in capitals with `_` for `-`, and `__`. A header variable holds the whole value, for example `Bearer abc`. The Inbox asks for missing values.
 - **image:** another Docker image for a program. The standard one has Node.js 24 and Python 3.

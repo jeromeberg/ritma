@@ -1,15 +1,16 @@
 import { type FormEvent, useState } from "react";
-import { AGENT_ICONS } from "../../shared/agents.ts";
+import { ICONS } from "../../shared/icons.ts";
 import type { ConnectorSummary } from "../../shared/connectors.ts";
 import { slugFrom } from "../../shared/slug.ts";
 import type { SecretState } from "../../shared/types.ts";
 import { api } from "../api.ts";
-import { AppearanceChoices } from "../AppearancePicker.tsx";
+import { IconTile } from "../IconTile.tsx";
 import { credentialsOf } from "../servers/serverFacts.ts";
 import { Button } from "../ui/Button.tsx";
 import { Dialog } from "../ui/Dialog.tsx";
 import { Field, Input } from "../ui/Field.tsx";
 import { ErrorNote } from "../ui/Notes.tsx";
+import { PictureChoices } from "../ui/PictureChoices.tsx";
 import { useAction } from "../useAction.ts";
 import { ProgramFields, ServiceFields } from "./ConnectionFields.tsx";
 import { CredentialFields } from "./CredentialFields.tsx";
@@ -49,12 +50,9 @@ function ProfileFields({ form, onChange }: FieldProps) {
           onChange={(event) => onChange({ description: event.target.value })}
         />
       </Field>
-      <AppearanceChoices
-        field="icon"
-        options={AGENT_ICONS}
-        value={{ icon: form.icon, color: "slate" }}
-        onChange={({ icon }) => onChange({ icon })}
-      />
+      <PictureChoices legend="Picture" options={ICONS} value={form.icon} onChange={(icon) => onChange({ icon })}>
+        {(icon) => <IconTile icon={icon} />}
+      </PictureChoices>
     </>
   );
 }

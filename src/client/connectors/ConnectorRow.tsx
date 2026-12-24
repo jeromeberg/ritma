@@ -1,7 +1,7 @@
 import type { ConnectorSummary } from "../../shared/connectors.ts";
 import type { AgentSummary, SecretState } from "../../shared/types.ts";
 import { api } from "../api.ts";
-import { Avatar } from "../Avatar.tsx";
+import { IconTile } from "../IconTile.tsx";
 import { ConnectionActions, StatusLine } from "../servers/ConnectionStatus.tsx";
 import { describeNetwork } from "../servers/serverFacts.ts";
 import { ServerKeys } from "../servers/ServerKeys.tsx";
@@ -55,7 +55,7 @@ export function ConnectorRow({ connector, users, secrets, onKeySaved, onEdit }: 
   const { busy, error, run } = useAction();
   return (
     <li className="flex gap-3 py-5 first:pt-0">
-      <Avatar icon={connector.icon} color="slate" />
+      <IconTile icon={connector.icon} />
       <div className="grid min-w-0 flex-1 gap-2">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

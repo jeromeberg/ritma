@@ -45,7 +45,7 @@ function IdentityFields({ draft, change }: SettingsFields) {
           </Select>
         </Field>
       </div>
-      <AppearancePicker value={{ icon: draft.icon, color: draft.color }} onChange={change} />
+      <AppearancePicker value={{ avatar: draft.avatar, color: draft.color }} onChange={change} />
     </>
   );
 }
