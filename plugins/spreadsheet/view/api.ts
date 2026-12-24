@@ -12,6 +12,7 @@ export function createApi(host: Host) {
     return { name, data: fromBase64(data).buffer };
   };
   return {
+    describePage: host.describePage,
     list: async () => (await host.callTool<{ spreadsheets?: SpreadsheetEntry[] }>("list_spreadsheets", {})).spreadsheets ?? [],
     open: (id: string) => host.callTool<OpenedSpreadsheet>("screen_open", { id }),
     create: (name: string) => host.callTool<SpreadsheetEntry>("screen_create", { name, ...region() }),

@@ -9,7 +9,7 @@ import { readLook } from "./screenLook.ts";
 import type { Question } from "./useQuestion.ts";
 
 export type OpenedFile = { name: string; read: () => Promise<ArrayBuffer>; save: (name: string, data: ArrayBuffer) => Promise<{ name: string }> };
-export type ScreenSource = { base: string; confirm: string[]; changes: number; agents: PluginAgent[]; file?: OpenedFile; onToolCalled?: (name: string) => void };
+export type ScreenSource = { base: string; confirm: string[]; changes: number; agents: PluginAgent[]; file?: OpenedFile; onToolCalled?: (name: string) => void; onDescribed?: (text: string) => void };
 type Status = "starting" | "slow" | "ready" | "left";
 
 const SLOW_AFTER = 15_000;
@@ -52,6 +52,7 @@ export function useScreen(frame: RefObject<HTMLIFrameElement | null>, source: Sc
         if (latest.current.agents.length === 0) throw new Error("Turn this plugin on for an agent first");
         await ask({ kind: "thread", task });
       },
+      describePage: (text) => latest.current.onDescribed?.(text),
       agents: () => latest.current.agents.map(({ id, name }) => ({ id, name })),
       saveFile: async ({ name, data }) => {
         if (!latest.current.file) throw new Error("No workspace file is open");

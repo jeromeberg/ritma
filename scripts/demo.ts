@@ -7,7 +7,7 @@ import { run } from "../src/server/run.ts";
 import { createScriptedProvider, SCRIPTED_MODEL, type Script } from "../src/server/runtime/scripted.ts";
 
 const TOKENS_PER_SECOND = 60;
-const ANSWER = "This is a **scripted** model, so nothing here costs money.\n\n| Try | Result |\n|---|---|\n| `start a thread` | work in the background |\n| `run something` | a shell call |\n| `make some files` | files to open in the Files tab |\n| `ask me` | an approval card |\n| `improve yourself` | the agent edits its own memory |\n| `write a routine` | a routine you approve |\n| `use a skill` | Coder reads its skill |\n| `ask a question` | a thread waits for your answer |\n| `answer it` | the agent answers that thread itself |\n| `give yourself network` | a settings change you approve |\n| `delegate` | Ritma hands work to Coder |\n| `install a program` | Builder installs `cowsay` on its computer |\n| `try the network` | Builder cannot reach your network |\n| `look at the desktop` | Builder starts its desktop and looks |\n| `open the menu` | Builder clicks on its desktop, after you approve |\n| `browse` | Surfer opens a page you can take over |\n| `fill a spreadsheet` | a new spreadsheet, once Spreadsheets is installed and on for the agent |\n";
+const ANSWER = "This is a **scripted** model, so nothing here costs money.\n\n| Try | Result |\n|---|---|\n| `start a thread` | work in the background |\n| `run something` | a shell call |\n| `make some files` | files to open in the Files tab |\n| `ask me` | an approval card |\n| `improve yourself` | the agent edits its own memory |\n| `write a routine` | a routine you approve |\n| `use a skill` | Coder reads its skill |\n| `ask a question` | a thread waits for your answer |\n| `answer it` | the agent answers that thread itself |\n| `give yourself network` | a settings change you approve |\n| `delegate` | Ritma hands work to Coder |\n| `install a program` | Builder installs `cowsay` on its computer |\n| `try the network` | Builder cannot reach your network |\n| `look at the desktop` | Builder starts its desktop and looks |\n| `open the menu` | Builder clicks on its desktop, after you approve |\n| `browse` | Surfer opens a page you can take over |\n| `fill a spreadsheet` | a new spreadsheet, once Spreadsheets is installed and on for the agent |\n| `add a total` | the agent changes the spreadsheet `Sales`, for the chat on the Spreadsheets page |\n";
 
 const agents = {
   ritma: { name: "Ritma", description: "Your main contact", icon: "compass", color: "teal", tools: [] },
@@ -66,14 +66,21 @@ const REPLIES: [string, Awaited<ReturnType<Script>>][] = [
   ["delegate", { calls: [{ name: "delegate", arguments: { agent: "coder", title: "Delegated steps", task: "Do five small steps." } }] }],
   ["browse", { calls: [{ name: "browser_open", arguments: { url: "https://example.com/" } }] }],
   ["fill a spreadsheet", { calls: [{ name: "mcp__spreadsheet__create_spreadsheet", arguments: { name: "Sales", rows: [["Month", "Sales"], ["May", 12], ["June", 19], ["Total", "=SUM(B2:B3)"]] } }] }],
+  ["add a total", { calls: [{ name: "mcp__spreadsheet__set_cells", arguments: { spreadsheet: "Sales", cells: { C1: "Share", C2: "=B2/B4", C3: "=B3/B4", D1: "Checked" } } }] }],
   ["ask me", { text: "I need your approval.", calls: [{ name: "write_file", arguments: { path: "hello.txt", content: "Hello from the demo\n" } }] }],
 ];
+
+const answerTo = (text: string | undefined) => REPLIES.find(([request]) => text?.includes(request))?.[1];
+const usesSpreadsheets = (answer: ReturnType<typeof answerTo>) => answer?.calls?.some(({ name }) => name.startsWith("mcp__spreadsheet__")) ?? false;
 
 const reply: Script = async ({ messages, tools }, signal) => {
   const last = messages.at(-1);
   const isThread = tools.includes("finish_thread");
   const steps = messages.filter((message) => message.role === "toolResult").length;
   if (isThread && messages.some((message) => message.text.startsWith("Ask a question")) && last?.role === "user" && steps === 0 && messages.length === 1) return { text: "Which colour should it be?" };
+  const answer = answerTo(last?.text);
+  if (isThread && last?.role === "user" && usesSpreadsheets(answer)) return answer!;
+  if (isThread && last?.toolName?.startsWith("mcp__spreadsheet__")) return { calls: [{ name: "finish_thread", arguments: { outcome: last.isError ? "failed" : "succeeded", done: "Worked on the spreadsheet.", result: last.text, unresolved: "" } }] };
   if (isThread && steps < 5) {
     await sleep(1_500, undefined, { signal });
     return { text: `Step ${steps + 1}.`, calls: [{ name: "shell", arguments: { command: `echo step ${steps + 1}; ls -la` } }] };
@@ -83,7 +90,7 @@ const reply: Script = async ({ messages, tools }, signal) => {
   if (listedThread) return { calls: [{ name: "change_thread", arguments: { thread: listedThread, action: "answer", text: "Blue." } }] };
   if (last?.role === "toolResult") return { text: `The tool ${last.isError ? "failed or was denied" : "answered"}.` };
   if (last?.text.startsWith("Report from")) return { text: "The thread finished. Its report is above." };
-  return REPLIES.find(([request]) => last?.text.includes(request))?.[1] ?? { text: ANSWER };
+  return answer ?? { text: ANSWER };
 };
 
 function writeAgentFiles(directory: string, contents: DemoFiles) {

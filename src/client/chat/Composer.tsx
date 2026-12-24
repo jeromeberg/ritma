@@ -1,7 +1,9 @@
+import type { OpenPage } from "../../shared/plugins.ts";
 import { api } from "../api.ts";
 import type { CommandContext, Confirmation } from "../commands.ts";
 import type { Contact } from "../mentions.ts";
 import { Button, IconButton } from "../ui/Button.tsx";
+import { SharedPage } from "../plugins/chat/SharedPage.tsx";
 import { FilePicker } from "../ui/FilePicker.tsx";
 import { ErrorNote } from "../ui/Notes.tsx";
 import { PendingFiles } from "./PendingFiles.tsx";
@@ -12,14 +14,15 @@ function ConfirmationNote({ confirmation: { text, link } }: { confirmation: Conf
   return <p>{text} {link && <a href={link.href} className="font-medium text-tone underline underline-offset-2">{link.label}</a>}</p>;
 }
 
-export function Composer({ placeholder, contacts, ...context }: CommandContext & { placeholder: string; contacts: Contact[] }) {
-  const { text, write, menu, selected, hint, confirmation, action, attachments, canSend, send, onKeyDown } = useComposer(context, contacts);
+export function Composer({ placeholder, contacts, page, ...context }: CommandContext & { placeholder: string; contacts: Contact[]; page?: OpenPage }) {
+  const { text, write, menu, selected, hint, confirmation, action, attachments, canSend, send, onKeyDown } = useComposer(context, contacts, page);
   const { threadId, isChat, busy } = context;
   const activeOption = menu[selected] && suggestionId(selected);
   return (
     <div className="mx-auto grid w-full max-w-184 shrink-0 gap-2 px-4 pb-4">
       <ErrorNote>{action.error}</ErrorNote>
       <div role="status" className="px-1 empty:hidden">{confirmation && <ConfirmationNote confirmation={confirmation} />}</div>
+      <SharedPage page={page} />
       <div className="relative rounded-2xl border border-line bg-sheet shadow-sm transition-colors focus-within:border-tone">
         {menu.length > 0 && <SuggestionMenu suggestions={menu} selected={selected} />}
         <PendingFiles files={attachments.files} onRemove={attachments.remove} />

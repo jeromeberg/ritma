@@ -1,25 +1,28 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { ATTACHMENT_LIMIT_TEXT, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS } from "../../shared/attachments.ts";
+import { MAX_PAGE_TEXT } from "../../shared/plugins.ts";
 import type { Inspection } from "../../shared/types.ts";
 import type { App } from "../app.ts";
 import { clearChat } from "../threads/clear.ts";
 import { cancelThread, continueThread, sendMessage, stopChat } from "../threads/control.ts";
 import { createThread } from "../threads/create.ts";
 import { conversationOf, requireThread } from "../threads/lookup.ts";
+import { describeOpenPage } from "../threads/openPage.ts";
 import { rescheduleThread } from "../threads/postpone.ts";
 
 const threadParams = z.object({ id: z.string() });
 const when = z.discriminatedUnion("kind", [z.object({ kind: z.literal("now") }), z.object({ kind: z.literal("tonight") }), z.object({ kind: z.literal("at"), time: z.number().int() })]);
 const scheduleBody = z.object({ when });
-const threadBody = z.object({ when: when.default({ kind: "now" }), agentId: z.string(), title: z.string().trim().max(100).default(""), task: z.string().trim().min(1), model: z.string().trim().nullable().default(null) });
+const openPage = z.object({ plugin: z.string(), text: z.string().trim().min(1).max(MAX_PAGE_TEXT) });
+const threadBody = z.object({ page: openPage.optional(), when: when.default({ kind: "now" }), agentId: z.string(), title: z.string().trim().max(100).default(""), task: z.string().trim().min(1), model: z.string().trim().nullable().default(null) });
 const attachment = z.object({
   name: z.string().min(1).max(500),
   type: z.string().max(200),
   data: z.base64().transform((data) => Buffer.from(data, "base64")).refine(({ length }) => length <= MAX_ATTACHMENT_BYTES, `A file can have at most ${ATTACHMENT_LIMIT_TEXT}`),
 });
 const messageBody = z
-  .object({ text: z.string().trim(), files: z.array(attachment).max(MAX_ATTACHMENTS, `Attach at most ${MAX_ATTACHMENTS} files`).default([]) })
+  .object({ page: openPage.optional(), text: z.string().trim(), files: z.array(attachment).max(MAX_ATTACHMENTS, `Attach at most ${MAX_ATTACHMENTS} files`).default([]) })
   .refine(({ text, files }) => text !== "" || files.length > 0, "Write a message or attach a file");
 const imageParams = z.object({ id: z.string(), messageId: z.coerce.number().int(), index: z.coerce.number().int().min(0) });
 const MESSAGE_BODY_LIMIT = Math.ceil(MAX_ATTACHMENTS * MAX_ATTACHMENT_BYTES * (4 / 3)) + 1024 * 1024;
@@ -36,13 +39,14 @@ export function registerThreads(server: FastifyInstance, app: App) {
   const actions = { cancel: cancelThread, continue: continueThread, stop: stopChat, clear: clearChat };
 
   server.post("/api/threads", async (request) => {
-    const { id } = createThread(app, { ...threadBody.parse(request.body), createdByThread: null });
+    const { page, ...body } = threadBody.parse(request.body);
+    const { id } = createThread(app, { ...body, createdByThread: null, pageNote: page && describeOpenPage(app, page) });
     return { id };
   });
 
   server.post("/api/threads/:id/messages", { bodyLimit: MESSAGE_BODY_LIMIT }, async (request) => {
-    const { text, files } = messageBody.parse(request.body);
-    await sendMessage(app, threadParams.parse(request.params).id, text, files);
+    const { text, files, page } = messageBody.parse(request.body);
+    await sendMessage(app, threadParams.parse(request.params).id, text, files, page && describeOpenPage(app, page));
     return { ok: true };
   });
 

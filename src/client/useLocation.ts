@@ -7,14 +7,16 @@ export type Place =
   | { view: "thread"; threadId: string; inspecting: boolean; messageId: number | null }
   | { view: "details"; agentId: string; section: string; item: string }
   | { view: "general"; section: string }
-  | { view: "plugin" | "plugin-draft" | "plugin-details"; id: string }
+  | { view: "plugin"; id: string; threadId: string }
+  | { view: "plugin-draft" | "plugin-details"; id: string }
   | { view: (typeof PAGES)[number] | "home" };
 
 function parsePlace(hash: string): Place {
   const [view, id = "", mode = "", item = ""] = hash.replace(/^#\/?/, "").split("/");
   if (view === "thread" && id) return { view, threadId: id, inspecting: mode === "inspect", messageId: mode === "message" ? Number(item) : null };
   if (view === "details" && id) return { view, agentId: id, section: mode, item };
-  if ((view === "plugin" || view === "plugin-draft" || view === "plugin-details") && id) return { view, id };
+  if (view === "plugin" && id) return { view, id, threadId: mode };
+  if ((view === "plugin-draft" || view === "plugin-details") && id) return { view, id };
   if (view === "general") return { view, section: id };
   return { view: PAGES.find((page) => page === view) ?? "home" };
 }
@@ -27,7 +29,7 @@ export const INBOX_LINK = "#/inbox";
 export const ROUTINES_LINK = "#/routines";
 export const PLUGINS_LINK = "#/plugins";
 export const CONNECTORS_LINK = "#/connectors";
-export const pluginLink = (pluginId: string) => `#/plugin/${pluginId}`;
+export const pluginLink = (pluginId: string, threadId = "") => `#/plugin/${pluginId}${threadId && `/${threadId}`}`;
 export const pluginDetailsLink = (pluginId: string) => `#/plugin-details/${pluginId}`;
 export const pluginDraftLink = (draftId: string) => `#/plugin-draft/${draftId}`;
 export const BOOKMARKS_LINK = "#/bookmarks";

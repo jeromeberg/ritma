@@ -22,12 +22,12 @@ async function prepareRun(app: App, thread: StoredThread): Promise<number> {
   return conversationId;
 }
 
-export async function sendMessage(app: App, id: string, text: string, files: AttachedFile[] = []) {
+export async function sendMessage(app: App, id: string, text: string, files: AttachedFile[] = [], pageNote?: string) {
   await app.lock(id, async () => {
     const thread = requireThread(app, id);
     if (thread.status === "todo") throw new UserError("This thread has not started yet");
     checkMonthlyLimit(app, thread);
-    const attachments = await attachFiles(app, thread, files);
+    const attachments = [...(pageNote ? [{ note: pageNote }] : []), ...(await attachFiles(app, thread, files))];
     const conversationId = await prepareRun(app, thread);
     app.store.events.record(id, app.now(), "message from you");
     await app.runtime.submit(conversationId, { text: text || ONLY_FILES, attachments, source: "user", startsRun: true });

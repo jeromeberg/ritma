@@ -17,6 +17,7 @@ export type ThreadRequest = {
   queue?: string;
   when?: When;
   by?: string;
+  pageNote?: string;
 };
 
 const TITLE_LENGTH = 80;
@@ -47,7 +48,7 @@ export function createThread(app: App, request: ThreadRequest): StoredThread {
     costAllowance: agent.budget.cost_per_thread,
     createdAt: app.now(),
   });
-  app.store.events.record(id, app.now(), "created", { by: request.by ?? (request.createdByThread ? "agent" : "you") });
+  app.store.events.record(id, app.now(), "created", { by: request.by ?? (request.createdByThread ? "agent" : "you"), ...(request.pageNote ? { pageNote: request.pageNote } : {}) });
   app.changed();
   void startWaitingThreads(app);
   return app.store.threads.get(id)!;

@@ -9,6 +9,8 @@ export const PLUGIN_README = "README.md";
 export const PLUGIN_IMAGES = "images/";
 export const VIEW_PROTOCOL_VERSION = "2026-01-26";
 
+export const MAX_PAGE_TEXT = 2_000;
+
 export type PluginManifest = {
   name: string;
   description: string;
@@ -23,6 +25,8 @@ export type PluginManifest = {
   confirm: string[];
   events: string[];
 };
+
+export type OpenPage = { plugin: string; text: string };
 
 export type PluginAgent = { id: string; name: string; model: string };
 

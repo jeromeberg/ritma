@@ -9,6 +9,7 @@ import { RenameDialog } from "./RenameDialog.tsx";
 import type { SyncState } from "./sync.ts";
 import { gridTheme, type Theme } from "./theme.ts";
 import { useAction } from "./useAction.ts";
+import { useDescribedSelection } from "./useDescribedSelection.ts";
 import { useSpreadsheet } from "./useSpreadsheet.ts";
 
 type Props = { api: Api; id: string; changes: number; theme: Theme; isFromFiles: boolean; say: (text: string) => void; onClose: () => void };
@@ -17,6 +18,7 @@ const STATE_LABELS: Record<SyncState["kind"], string> = { saved: "Saved", saving
 
 export function SpreadsheetPage({ api, id, changes, theme, isFromFiles, say, onClose }: Props) {
   const { model, redraws, name, state, error, finishSaving, retry, setName } = useSpreadsheet(api, id, changes, () => say("Your last change could not be kept. Either the spreadsheet was changed elsewhere at the same time, or it would be larger than 10 MB."));
+  useDescribedSelection(api, id, name, model);
   const [asking, setAsking] = useState<"rename" | "leave">();
   const { error: actionError, run, clearError } = useAction();
 

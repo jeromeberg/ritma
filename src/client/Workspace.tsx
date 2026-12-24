@@ -15,6 +15,8 @@ import { NewAgent } from "./NewAgent.tsx";
 import { NewThreadDialog } from "./panel/NewThreadDialog.tsx";
 import { isAlwaysShown, type PanelTab, SidePanel } from "./panel/SidePanel.tsx";
 import { ConnectorsView } from "./connectors/ConnectorsView.tsx";
+import { PluginChat } from "./plugins/chat/PluginChat.tsx";
+import { usePluginChat } from "./plugins/chat/usePluginChat.ts";
 import { DraftReview } from "./plugins/DraftReview.tsx";
 import { PluginDescription } from "./plugins/PluginDescription.tsx";
 import { PluginPage } from "./plugins/PluginPage.tsx";
@@ -95,9 +97,10 @@ function OpenForms({ form, agent, state: { agents, plugins }, onClose }: { form:
 
 export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
   const place = usePlace();
-  const threadId = place.view === "thread" ? place.threadId : undefined;
+  const threadId = place.view === "thread" || place.view === "plugin" ? place.threadId || undefined : undefined;
   const { state, connected, transcript, loadEarlier } = useEvents(threadId, onSignedOut);
   const layout = useLayout(place);
+  const pluginChat = usePluginChat(place);
   const [tab, setTab] = useState<{ name: PanelTab; agentId: string }>({ name: "threads", agentId: "" });
   const [form, setForm] = useState<OpenedForm>();
   const [helping, setHelping] = useState(false);
@@ -106,7 +109,7 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
   useHomeRedirect(place, state);
 
   const thread = state?.threads.find((each) => each.id === threadId);
-  const agentId = thread?.agentId ?? (place.view === "details" ? place.agentId : undefined);
+  const agentId = place.view === "thread" ? thread?.agentId : place.view === "details" ? place.agentId : undefined;
   const agent = state?.agents.find((each) => each.id === agentId);
   useShortcuts({
     "[": () => selectAgent(state, agentId, -1),
@@ -130,6 +133,12 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
   const panelShown = hasPanelColumn ? layout.panelOpen : drawer === "right";
   const panelButton = agent && <IconButton icon="sidebarRight" label={panelShown ? "Hide the side panel" : "Show the side panel"} aria-expanded={panelShown} onClick={layout.togglePanel} />;
 
+  const shownPlugin = place.view === "plugin" ? state.plugins.find(({ id }) => id === place.id) : undefined;
+  const conversation = {
+    transcript, openForm: setForm, onLoadEarlier: loadEarlier, contacts: thread ? contactsOf(state, thread.agentId) : [],
+    bookmarks: state.bookmarks.filter((bookmark) => bookmark.threadId === threadId), approvals: state.approvals.filter((approval) => approval.threadId === threadId),
+  };
+
   return (
     <div className="flex h-dvh overflow-hidden">
       <Drawer side="left" label="Menu" inline={hasSidebarColumn} open={drawer === "left"} onClose={() => setDrawer(null)}>
@@ -146,7 +155,7 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
           {place.view === "routines" && <RoutinesView state={state} />}
           {place.view === "plugins" && <PluginsView state={state} />}
           {place.view === "connectors" && <ConnectorsView state={state} />}
-          {place.view === "plugin" && <PluginPage key={place.id} plugin={state.plugins.find(({ id }) => id === place.id)} />}
+          {place.view === "plugin" && <PluginPage key={place.id} plugin={shownPlugin} chat={pluginChat} />}
           {place.view === "plugin-details" && <PluginDescription key={place.id} id={place.id} plugins={state.plugins} />}
           {place.view === "plugin-draft" && <DraftReview key={place.id} id={place.id} state={state} />}
           {place.view === "new-agent" && <NewAgent state={state} />}
@@ -155,9 +164,8 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
           {place.view === "thread" && !thread && <Unavailable left={menuButton}>This conversation is not available.</Unavailable>}
           {place.view === "thread" && thread && (
             <ThreadView
-              agent={agent} thread={thread} transcript={transcript} inspecting={place.inspecting} chatId={chatIdOf(state, agent?.id)} contacts={contactsOf(state, thread.agentId)} targetMessage={place.messageId}
-              bookmarks={state.bookmarks.filter((bookmark) => bookmark.threadId === thread.id)} approvals={state.approvals.filter((approval) => approval.threadId === thread.id)}
-              left={menuButton} right={panelButton} onLoadEarlier={loadEarlier} openForm={setForm}
+              {...conversation} agent={agent} thread={thread} inspecting={place.inspecting} chatId={chatIdOf(state, agent?.id)} targetMessage={place.messageId}
+              left={menuButton} right={panelButton}
             />
           )}
         </div>
@@ -166,7 +174,12 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
             <SidePanel agent={agent} plugins={state.plugins} tab={isAlwaysShown(tab.name) || tab.agentId === agent.id ? tab.name : "threads"} onTab={(name) => setTab({ name, agentId: agent.id })} selectedThread={threadId} openForm={setForm} threads={state.threads.filter((each) => each.kind === "work" && each.agentId === agent.id)} />
           </Drawer>
         )}
-        <OpenForms form={form} agent={agent} state={state} onClose={() => setForm(undefined)} />
+        {shownPlugin?.enabled && shownPlugin.page && pluginChat.isOpen && (
+          <Drawer side="right" label={`Chat about ${shownPlugin.name}`} inline={hasPanelColumn} open onClose={() => pluginChat.setIsOpen(false)}>
+            <PluginChat {...conversation} plugin={shownPlugin} agents={state.agents} thread={thread} page={pluginChat.page} onClose={() => pluginChat.setIsOpen(false)} />
+          </Drawer>
+        )}
+        <OpenForms form={form} agent={agent ?? state.agents.find(({ id }) => id === thread?.agentId)} state={state} onClose={() => setForm(undefined)} />
       </div>
       {helping && <Help onClose={() => setHelping(false)} />}
       {!connected && <ConnectionNotice />}

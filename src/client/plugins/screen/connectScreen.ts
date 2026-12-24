@@ -2,7 +2,7 @@ import { APP_NAME } from "../../../shared/app.ts";
 import { VIEW_PROTOCOL_VERSION, type ViewToolResult } from "../../../shared/plugins.ts";
 import { describeFailure, tooManyRequests, unknownMethod } from "./protocolErrors.ts";
 import { readMessage, type ScreenMessage } from "./readMessage.ts";
-import { readFile, readLink, readTask, readToolCall, type ScreenFile, type ToolCall } from "./readParams.ts";
+import { readContext, readFile, readLink, readTask, readToolCall, type ScreenFile, type ToolCall } from "./readParams.ts";
 import type { ScreenLook } from "./screenLook.ts";
 
 export type ScreenHost = {
@@ -12,6 +12,7 @@ export type ScreenHost = {
   saveFile: (file: ScreenFile) => Promise<{ name: string }>;
   openLink: (address: string) => Promise<void>;
   startThread: (task: string) => Promise<void>;
+  describePage: (text: string) => void;
   agents: () => { id: string; name: string }[];
   onReady: () => void;
 };
@@ -39,6 +40,9 @@ async function answer(host: ScreenHost, { method, params }: ScreenMessage): Prom
       return {};
     case "ui/message":
       await host.startThread(readTask(params));
+      return {};
+    case "ui/update-model-context":
+      host.describePage(readContext(params));
       return {};
     case "ritma/agents": return { agents: host.agents() };
     case "ritma/save-file": return host.saveFile(readFile(params));

@@ -5,6 +5,7 @@ A plugin is made for this app and adds a screen to it, and often tools for agent
 ## Who can use a plugin
 
 - **You:** a plugin with `page: true` has its own entry in the sidebar. Others open files from the Files tab.
+- **You and an agent together:** **Ask an agent** on a plugin's page opens a chat beside it. It starts a thread, and the page shows what the agent changes. The page can say what you have open, such as a spreadsheet and the selected cells. You see this text above the message field, and it is sent with each message.
 - **Agents:** a new plugin is off for every agent. Turn it on in the agent's details under **Plugins**, or in `agent.yaml`:
 
 ```yaml
@@ -125,6 +126,7 @@ const { structuredContent } = await request("tools/call", { name: "list_messages
 | `ritma/save-file` `{ name, data }` | request | Save a new file beside the workspace file that was opened |
 | `ui/open-link` `{ url }` | request | Open a web address in a new tab. The user sees it and confirms |
 | `ui/message` `{ role: "user", content: { type: "text", text } }` | request | Suggest a thread. The user chooses an agent that uses the plugin, can change the text and starts it. Send a reference such as a number, not text from outside |
+| `ui/update-model-context` `{ content: [{ type: "text", text }] }` | request | Say in up to 2,000 characters what the user has open, with the ids that tools need. Each call replaces the text before, an empty list removes it. It is sent with messages from the chat beside the page, marked as untrusted |
 | `ritma/agents` | request | The agents that use this plugin, as `{ agents: [{ id, name }] }` |
 | `ui/notifications/host-context-changed` | to the page | The theme changed |
 | `ritma/changed` | to the page | A tool changed something. Refresh with a read-only tool. While you try a draft, only calls of tools that agents can use count |

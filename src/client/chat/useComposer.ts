@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useState } from "react";
+import type { OpenPage } from "../../shared/plugins.ts";
 import { api } from "../api.ts";
 import { type Command, type CommandContext, type Confirmation, matchingCommands, type ParsedCommand, parseCommand } from "../commands.ts";
 import { type Contact, matchingContacts, type Mention, parseMention } from "../mentions.ts";
@@ -21,7 +22,7 @@ function problemWithMention({ id, message, contact }: Mention, hasFiles: boolean
   if (!message && !hasFiles) return `Write a message after @${id}.`;
 }
 
-export function useComposer(context: CommandContext, contacts: Contact[]) {
+export function useComposer(context: CommandContext, contacts: Contact[], page?: OpenPage) {
   const [text, setText] = useState("");
   const [selected, setSelected] = useState(0);
   const [dismissed, setDismissed] = useState(false);
@@ -50,7 +51,7 @@ export function useComposer(context: CommandContext, contacts: Contact[]) {
   };
   const deliver = async (threadId: string, message: string, delivered?: Confirmation) => {
     const { files } = attachments;
-    if (!(await action.run(() => api.send(threadId, message, files.map(toAttachment))))) return;
+    if (!(await action.run(() => api.send(threadId, message, files.map(toAttachment), threadId === context.threadId ? page : undefined)))) return;
     clearIfUnchanged();
     setConfirmation(delivered);
     attachments.removeAll(files);

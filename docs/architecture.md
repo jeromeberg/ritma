@@ -144,6 +144,8 @@ A plugin can report an event it declared. `threads/wake.ts` starts the routines 
 
 An agent submits a plugin from its workspace. The files are read inside its container, checked, stored as a draft and started once without network, keys or data. Installing copies exactly the files with the hash you reviewed.
 
+The chat beside a plugin's page is an ordinary thread. What the page says it shows travels as a note on the message, marked as untrusted. For the first message, the note is kept in the thread's `created` event until the thread starts.
+
 A description page shows the plugin's `README.md`. Its pictures come from `http/pluginImages.ts`, which serves only the listed picture files, with a fixed image type and a policy that runs nothing.
 
 ## Trust boundaries

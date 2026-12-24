@@ -14,6 +14,7 @@ export type Host = {
   callTool: <Result>(name: string, input: Json) => Promise<Result>;
   download: (name: string, data: ArrayBuffer) => Promise<void>;
   saveFile: (name: string, data: ArrayBuffer) => Promise<string>;
+  describePage: (text: string) => void;
 };
 
 const PROTOCOL_VERSION = "2026-01-26";
@@ -73,6 +74,10 @@ async function saveFile(name: string, data: ArrayBuffer): Promise<string> {
   return String(saved.name ?? name);
 }
 
+function describePage(text: string): void {
+  void request("ui/update-model-context", { content: text ? [{ type: "text", text }] : [] }).catch(() => undefined);
+}
+
 export async function connectToHost(appName: string, events: HostEvents): Promise<Host> {
   window.addEventListener("message", (event) => {
     if (event.source === window.parent && event.data?.jsonrpc === "2.0") receive(events, event.data as Json);
@@ -83,5 +88,5 @@ export async function connectToHost(appName: string, events: HostEvents): Promis
     appCapabilities: { availableDisplayModes: ["fullscreen"] },
   });
   send({ method: "ui/notifications/initialized" });
-  return { context: (hostContext ?? {}) as HostContext, callTool, download, saveFile };
+  return { context: (hostContext ?? {}) as HostContext, callTool, download, saveFile, describePage };
 }

@@ -5,7 +5,7 @@ import type { LiveKind } from "../shared/live.ts";
 import type { FilePreview, Folder } from "../shared/files.ts";
 import type { ConnectorSettings } from "../shared/connectors.ts";
 import { LIST_OF, type ServerKind, type ToolLists } from "../shared/mcpServers.ts";
-import type { BundledPlugin, PluginDetails, PluginDraft, ViewToolResult } from "../shared/plugins.ts";
+import type { BundledPlugin, OpenPage, PluginDetails, PluginDraft, ViewToolResult } from "../shared/plugins.ts";
 import type { AgentFiles, ConfigChange, Connections, EndpointModel, GeneralOptions, Inspection, McpTool, Message, RoutineInput, SecretState, SignInState, When } from "../shared/types.ts";
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -21,7 +21,7 @@ async function send<T>(method: string, path: string, options: RequestInit): Prom
 
 export type LiveInput = Record<string, unknown> & { type: "mouse" | "key" | "text" };
 type ThreadAction = "cancel" | "continue" | "stop";
-export type NewThread = { agentId: string; title: string; task: string; model: string | null; when: When };
+export type NewThread = { agentId: string; title: string; task: string; model: string | null; when: When; page?: OpenPage };
 
 export type NewEndpoint = { id: string; url: string; models: string[]; key?: string };
 
@@ -69,7 +69,7 @@ export const api = {
   login: (password: string) => request("POST", "/login", { password }),
   logout: () => request("POST", "/logout"),
   createThread: (thread: NewThread) => request<{ id: string }>("POST", "/threads", thread),
-  send: (threadId: string, text: string, files: Attachment[]) => request("POST", `/threads/${threadId}/messages`, { text, files }),
+  send: (threadId: string, text: string, files: Attachment[], page?: OpenPage) => request("POST", `/threads/${threadId}/messages`, { text, files, page }),
   clear: (threadId: string) => request("POST", `/threads/${threadId}/clear`),
   createAgent: (agent: NewAgent) => request<{ chatId: string }>("POST", "/agents", agent),
   settings: (agentId: string) => request<AgentSettings>("GET", `/agents/${agentId}/settings`),

@@ -15,9 +15,15 @@ export async function ensureConversation(app: App, thread: StoredThread): Promis
   return conversationId;
 }
 
+function pageNoteOf(app: App, { id }: StoredThread): string | undefined {
+  const note = app.store.events.ofThread(id).find(({ type }) => type === "created")?.data.pageNote;
+  return typeof note === "string" ? note : undefined;
+}
+
 export async function submitTask(app: App, thread: StoredThread) {
   const conversationId = await ensureConversation(app, thread);
-  await app.runtime.submit(conversationId, { text: thread.task, source: "user", requestId: `start:${thread.id}`, startsRun: true });
+  const note = pageNoteOf(app, thread);
+  await app.runtime.submit(conversationId, { text: thread.task, attachments: note ? [{ note }] : [], source: "user", requestId: `start:${thread.id}`, startsRun: true });
 }
 
 async function startThread(app: App, thread: StoredThread) {
