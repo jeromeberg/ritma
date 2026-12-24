@@ -4,13 +4,13 @@ import { api } from "../api.ts";
 import { Button } from "../ui/Button.tsx";
 import { ErrorNote } from "../ui/Notes.tsx";
 import { useAction } from "../useAction.ts";
-import { detailsLink, generalLink, PLUGINS_LINK } from "../useLocation.ts";
+import { detailsLink, generalLink, PLUGINS_LINK, TEXT_SECTION } from "../useLocation.ts";
 
 function placeToFix(path: string): string | undefined {
   const agentId = /^agents\/([^/]+)/.exec(path)?.[1];
   if (agentId) return detailsLink(agentId);
   if (path.startsWith("plugins/")) return PLUGINS_LINK;
-  return path === GLOBAL_FILE ? generalLink("file") : undefined;
+  return path === GLOBAL_FILE ? generalLink(TEXT_SECTION) : undefined;
 }
 
 function DismissErrors() {

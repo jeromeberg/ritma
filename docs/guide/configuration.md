@@ -1,6 +1,6 @@
 # General configuration
 
-`config.yaml` in the data directory (`~/.ritma` by default) applies to all agents. **General settings** in the interface edits the same file.
+`config.yaml` in the data directory (`~/.ritma` by default) applies to all agents. **General settings** in the interface edits the same file. Its **Text config** switch shows the file itself instead of the forms. The details of an agent have the same switch for the agent's files.
 
 ```yaml
 timezone: Europe/Paris

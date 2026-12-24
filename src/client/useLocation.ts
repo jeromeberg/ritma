@@ -33,6 +33,7 @@ export const pluginLink = (pluginId: string, threadId = "") => `#/plugin/${plugi
 export const pluginDetailsLink = (pluginId: string) => `#/plugin-details/${pluginId}`;
 export const pluginDraftLink = (draftId: string) => `#/plugin-draft/${draftId}`;
 export const BOOKMARKS_LINK = "#/bookmarks";
+export const TEXT_SECTION = "text";
 export const NEW_SKILL_ITEM = "~new";
 export const NEW_AGENT_LINK = "#/new-agent";
 
