@@ -2,11 +2,10 @@ import type { PluginSummary } from "../../shared/plugins.ts";
 import { pluginBase } from "../api.ts";
 import { BoxedScreen } from "../plugins/screen/BoxedScreen.tsx";
 import { Select } from "../ui/Field.tsx";
-import { EnlargeButton, type Enlarging } from "./EnlargeButton.tsx";
 
-type Props = Enlarging & { plugin: PluginSummary; choices: PluginSummary[]; onChoose: (pluginId: string) => void };
+type Props = { plugin: PluginSummary; choices: PluginSummary[]; onChoose: (pluginId: string) => void };
 
-export function PluginTab({ plugin, choices, onChoose, ...enlarging }: Props) {
+export function PluginTab({ plugin, choices, onChoose }: Props) {
   return (
     <div className="flex h-full flex-col gap-2">
       <div className="flex items-center gap-2 empty:hidden">
@@ -15,7 +14,6 @@ export function PluginTab({ plugin, choices, onChoose, ...enlarging }: Props) {
             {choices.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </Select>
         )}
-        <EnlargeButton {...enlarging} />
       </div>
       <BoxedScreen name={plugin.name} base={pluginBase(plugin.id)} version={plugin.viewVersion} confirm={plugin.confirm} changes={plugin.changes} agents={plugin.agents} />
     </div>

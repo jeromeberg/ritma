@@ -5,7 +5,6 @@ import { InlineError } from "../ui/Notes.tsx";
 import { Button } from "../ui/Button.tsx";
 import { Input } from "../ui/Field.tsx";
 import { useAction } from "../useAction.ts";
-import type { Enlarging } from "./EnlargeButton.tsx";
 import { LiveView } from "./LiveView.tsx";
 
 function AddressBar({ agentId }: { agentId: string }) {
@@ -24,12 +23,10 @@ function AddressBar({ agentId }: { agentId: string }) {
   );
 }
 
-type Props = Enlarging & { agent: AgentSummary };
-
-export function BrowserTab({ agent, ...enlarging }: Props) {
+export function BrowserTab({ agent }: { agent: AgentSummary }) {
   return (
     <LiveView
-      kind="browser" agentId={agent.id} state={agent.browser} {...enlarging}
+      kind="browser" agentId={agent.id} state={agent.browser}
       controlNote="You are in control and the agent waits. What you type is not logged and is hidden from the agent."
       extraControls={<AddressBar agentId={agent.id} />}
       footer={(url) => <p className="truncate text-xs text-muted" title={url}>{url || "No page is open"}</p>}

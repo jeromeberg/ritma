@@ -5,7 +5,6 @@ import { Button } from "../ui/Button.tsx";
 import { Input } from "../ui/Field.tsx";
 import { ErrorNote, InlineError } from "../ui/Notes.tsx";
 import { useAction } from "../useAction.ts";
-import { EnlargeButton, type Enlarging } from "./EnlargeButton.tsx";
 import { useLiveInput } from "./useLiveInput.ts";
 import { type LiveFrame, useLiveStream } from "./useLiveStream.ts";
 
@@ -41,14 +40,14 @@ function TypeField({ kind, agentId }: Target) {
   );
 }
 
-type Props = Enlarging & Target & {
+type Props = Target & {
   state: ControlState | null;
   controlNote: string;
   extraControls?: ReactNode;
   footer?: (url: string) => ReactNode;
 };
 
-export function LiveView({ kind, agentId, state, controlNote, extraControls, footer, ...enlarging }: Props) {
+export function LiveView({ kind, agentId, state, controlNote, extraControls, footer }: Props) {
   const { frame, url, error } = useLiveStream(kind, agentId);
   const [inputError, setInputError] = useState("");
   const control = useAction();
@@ -61,7 +60,6 @@ export function LiveView({ kind, agentId, state, controlNote, extraControls, foo
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="primary" disabled={control.busy} onClick={switchControl}>{controlling ? "Return control" : "Take control"}</Button>
-        <EnlargeButton {...enlarging} />
       </div>
       {controlling && (
         <aside className="grid gap-3 rounded-xl bg-attention-soft p-3">

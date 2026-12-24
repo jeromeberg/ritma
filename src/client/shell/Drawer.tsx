@@ -1,4 +1,5 @@
 import { type MouseEvent, type ReactNode, useEffect, useRef } from "react";
+import { ResizableColumn } from "./ResizableColumn.tsx";
 
 type Side = "left" | "right";
 type Props = { side: Side; label: string; open: boolean; inline: boolean; onClose: () => void; children: ReactNode };
@@ -21,6 +22,7 @@ function ModalDrawer({ side, label, onClose, children }: Omit<Props, "open" | "i
 }
 
 export function Drawer({ open, inline, children, ...modal }: Props) {
+  if (inline && modal.side === "right") return <ResizableColumn label={modal.label}>{children}</ResizableColumn>;
   if (inline) return <div className="min-h-0 shrink-0">{children}</div>;
   return open ? <ModalDrawer {...modal}>{children}</ModalDrawer> : null;
 }

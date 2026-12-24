@@ -8,7 +8,6 @@ import { ConfirmButton } from "../ui/ConfirmButton.tsx";
 import { FilePicker } from "../ui/FilePicker.tsx";
 import { ErrorNote } from "../ui/Notes.tsx";
 import { useAction } from "../useAction.ts";
-import { EnlargeButton, type Enlarging } from "./EnlargeButton.tsx";
 import { FilePreview } from "./FilePreview.tsx";
 import { joinPath, parentOf, visibleName } from "./filePaths.ts";
 import { FolderList } from "./FolderList.tsx";
@@ -33,9 +32,9 @@ function FolderPath({ folder, onOpen }: { folder: string; onOpen: (folder: strin
   );
 }
 
-type FolderProps = Enlarging & { agent: AgentSummary; folder: string; onFolder: (folder: string) => void; onFile: (entry: FileEntry) => void };
+type FolderProps = { agent: AgentSummary; folder: string; onFolder: (folder: string) => void; onFile: (entry: FileEntry) => void };
 
-function FolderView({ agent, folder, onFolder, onFile, ...enlarging }: FolderProps) {
+function FolderView({ agent, folder, onFolder, onFile }: FolderProps) {
   const [limit, setLimit] = useState(PAGE);
   const { data, error, loading, refresh } = useLoaded(() => api.folder(agent.id, folder, limit), `${agent.workspaceChanges}/${limit}`);
   const uploads = useUploads(agent.id, folder, refresh);
@@ -53,7 +52,6 @@ function FolderView({ agent, folder, onFolder, onFile, ...enlarging }: FolderPro
         <FilePicker label="Files to upload" onFiles={(files) => files.length > 0 && void uploads.upload(files)}>
           {(open) => <Button icon="upload" disabled={uploads.busy} onClick={open}>Upload</Button>}
         </FilePicker>
-        <EnlargeButton {...enlarging} />
       </div>
       <p role="status" className="px-1 text-muted wrap-anywhere empty:hidden">{uploads.note}</p>
       <ErrorNote>{uploads.error || removal.error || error}</ErrorNote>
@@ -63,7 +61,7 @@ function FolderView({ agent, folder, onFolder, onFile, ...enlarging }: FolderPro
   );
 }
 
-export function FilesTab({ agent, plugins, startFolder, ...enlarging }: Enlarging & { agent: AgentSummary; plugins: PluginSummary[]; startFolder: string }) {
+export function FilesTab({ agent, plugins, startFolder }: { agent: AgentSummary; plugins: PluginSummary[]; startFolder: string }) {
   const [folder, setFolder] = useState(startFolder);
   const [file, setFile] = useState<FileEntry>();
   const [openedWith, setOpenedWith] = useState<string>();
@@ -73,7 +71,7 @@ export function FilesTab({ agent, plugins, startFolder, ...enlarging }: Enlargin
     setFolder(path);
   };
   const close = () => setFile(undefined);
-  if (file && opener) return <OpenedFile agentId={agent.id} path={joinPath(folder, file.name)} plugin={opener} onClose={() => setOpenedWith(undefined)} {...enlarging} />;
+  if (file && opener) return <OpenedFile agentId={agent.id} path={joinPath(folder, file.name)} plugin={opener} onClose={() => setOpenedWith(undefined)} />;
   if (file) return <FilePreview agentId={agent.id} path={joinPath(folder, file.name)} version={agent.workspaceChanges} entry={file} plugins={plugins} onOpenWith={({ id }) => setOpenedWith(id)} onClose={close} onDeleted={close} />;
-  return <FolderView key={folder} agent={agent} folder={folder} onFolder={openFolder} onFile={setFile} {...enlarging} />;
+  return <FolderView key={folder} agent={agent} folder={folder} onFolder={openFolder} onFile={setFile} />;
 }

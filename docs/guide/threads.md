@@ -47,6 +47,10 @@ Start a message with `@` and an agent's id, such as `@coder fix the build`, to s
 
 Attach up to 5 files per message, 10 MB each, with the button, by pasting or by dropping them. Agents with `shell` or `files` find them in `uploads/` in the working directory. Other agents take images, if the model reads them, and text files up to 100 KB.
 
+## The side panel
+
+The panel on the right shows the agent's threads, routines, files, live views and plugins. Drag its left edge to change its width, or select the edge and use the arrow keys. Double-click it to go back to the normal width.
+
 ## The browser
 
 With the `browser` tool, an agent has its own Chromium with its own cookies. Watch it in the side panel. **Take control** pauses the agent and sends your mouse and keyboard to the page, for example to sign in. What you type is never logged and is hidden from the agent, but a site can show it again in another form.
