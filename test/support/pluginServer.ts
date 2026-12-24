@@ -8,7 +8,7 @@ import { confinementFlags } from "../../src/server/containers/flags.ts";
 import { docker, quietly } from "./docker.ts";
 
 export type Result = { content: { type: string; text?: string; resource?: { uri: string; blob: string } }[]; structuredContent?: Record<string, unknown>; isError?: boolean };
-type Options = { volume?: string; network?: string; flags?: string[] };
+type Options = { volume?: string; network?: string; flags?: string[]; onEvent?: (event: unknown) => void };
 type Meta = Record<string, unknown>;
 
 const LIMITS = { memory: "1g", cpus: 2, processes: 256 };
@@ -30,9 +30,10 @@ export function pluginHarness(id: string) {
 
   const inVolume = (volume: string, ...command: string[]): string => docker("run", "--rm", "--network", "none", "--volume", `${volume}:/data`, "ritma-agent", ...command);
 
-  const start = async (t: TestContext, { volume = newVolume(), network = "none", flags = [] }: Options = {}) => {
+  const start = async (t: TestContext, { volume = newVolume(), network = "none", flags = [], onEvent }: Options = {}) => {
     const args = ["run", "--rm", "--interactive", ...confinementFlags("test", LIMITS, network), ...flags, "--volume", `${volume}:/data`, "--volume", `${folder}:/plugin:ro`, "--workdir", "/plugin", "ritma-agent", "node", "server/index.mjs"];
     const client = new Client({ name: "test", version: "1.0.0" });
+    client.fallbackNotificationHandler = async ({ params }) => onEvent?.(params);
     await client.connect(new StdioClientTransport({ command: "docker", args, maxBufferSize: MAX_MESSAGE_BYTES }));
     const close = () => client.close();
     t.after(close);
@@ -44,6 +45,7 @@ export function pluginHarness(id: string) {
     };
     return {
       volume, client, call, close,
+      inVolume: (...command: string[]) => inVolume(volume, ...command),
       text: async (name: string, input: object, meta?: Meta) => (await succeed(name, input, meta)).content[0]?.text ?? "",
       screen: async <Data,>(name: string, input: object) => (await succeed(name, input)).structuredContent as Data,
       failure: async (name: string, input: object, meta?: Meta) => {

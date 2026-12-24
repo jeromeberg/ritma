@@ -28,6 +28,7 @@
   },
   "devDependencies": {
     "@fontsource-variable/instrument-sans": "5.3.1",
+    "@fullcalendar/react": "7.2.0",
     "@ironcalc/nodejs": "0.9.1",
     "@ironcalc/wasm": "0.9.1",
     "@ironcalc/workbook": "0.9.1",
@@ -37,9 +38,12 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
     "i18next": "26.7.2",
+    "ical.js": "2.2.1",
     "lucide-react": "1.96.0",
     "react-i18next": "17.1.13",
     "tailwindcss": "4.3.5",
+    "timezones-ical-library": "3.2.0",
+    "tsdav": "2.5.3",
     "typescript": "7.1.2",
     "vite": "8.4.5"
   },

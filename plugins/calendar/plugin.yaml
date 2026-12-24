@@ -1,0 +1,12 @@
+name: Calendar
+description: Your calendars, shared with the agents you choose
+icon: calendar
+version: 1.0.0
+author: ritma
+server:
+  type: local
+  command: node
+  args: [server/index.mjs]
+  hosts: any
+data: true
+page: true
