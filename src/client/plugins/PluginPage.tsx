@@ -18,9 +18,9 @@ export function PluginPage({ plugin, chat }: { plugin: PluginSummary | undefined
       <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
         <Avatar icon={plugin.icon} color="slate" />
         <div className="min-w-0 flex-1"><h1 className="truncate text-base">{plugin.name}</h1><p className="truncate text-xs text-muted">{plugin.description}</p></div>
-        <Button icon="threads" aria-expanded={chat.isOpen} onClick={() => chat.setIsOpen(!chat.isOpen)}>Ask an agent</Button>
+        <Button icon="threads" aria-expanded={chat.chat !== undefined} onClick={chat.chat ? chat.close : chat.open}>Ask an agent</Button>
       </header>
-      <PluginScreen name={plugin.name} base={pluginBase(plugin.id)} version={plugin.viewVersion} confirm={plugin.confirm} changes={plugin.changes} agents={plugin.agents} onDescribed={chat.describePage} />
+      <PluginScreen name={plugin.name} base={pluginBase(plugin.id)} version={plugin.viewVersion} confirm={plugin.confirm} changes={plugin.changes} agents={plugin.agents} onDescribed={chat.describePage} onThreadSuggested={chat.startNew} />
     </main>
   );
 }

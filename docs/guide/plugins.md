@@ -125,7 +125,7 @@ const { structuredContent } = await request("tools/call", { name: "list_messages
 | `ritma/download` `{ name, data }` | request | Offer a file, `data` is an ArrayBuffer. Only right after a click |
 | `ritma/save-file` `{ name, data }` | request | Save a new file beside the workspace file that was opened |
 | `ui/open-link` `{ url }` | request | Open a web address in a new tab. The user sees it and confirms |
-| `ui/message` `{ role: "user", content: { type: "text", text } }` | request | Suggest a thread. The user chooses an agent that uses the plugin, can change the text and starts it. Send a reference such as a number, not text from outside |
+| `ui/message` `{ role: "user", content: { type: "text", text } }` | request | Suggest a thread. On the plugin's page the text appears in the chat beside it, only right after a click. The user chooses an agent, can change the text and starts it. What `ui/update-model-context` said is sent along. Send a reference such as a number, not text from outside |
 | `ui/update-model-context` `{ content: [{ type: "text", text }] }` | request | Say in up to 2,000 characters what the user has open, with the ids that tools need. Each call replaces the text before, an empty list removes it. It is sent with messages from the chat beside the page, marked as untrusted |
 | `ritma/agents` | request | The agents that use this plugin, as `{ agents: [{ id, name }] }` |
 | `ui/notifications/host-context-changed` | to the page | The theme changed |

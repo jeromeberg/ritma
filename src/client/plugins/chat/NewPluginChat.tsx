@@ -11,14 +11,14 @@ import { useAction } from "../../useAction.ts";
 import { pluginLink } from "../../useLocation.ts";
 import { SharedPage } from "./SharedPage.tsx";
 
-type Props = { plugin: PluginSummary; agents: AgentSummary[]; page: OpenPage | undefined };
+type Props = { plugin: PluginSummary; agents: AgentSummary[]; page: OpenPage | undefined; task: string };
 
-export function NewPluginChat({ plugin, agents, page }: Props) {
+export function NewPluginChat({ plugin, agents, page, task: suggestedTask }: Props) {
   const users = agents.filter(({ plugins }) => plugins.includes(plugin.id));
   const isUsed = users.length > 0;
   const choices = isUsed ? users : agents;
   const [chosen, setChosen] = useState("");
-  const [task, setTask] = useState("");
+  const [task, setTask] = useState(suggestedTask);
   const { busy, error, run } = useAction();
   const agentId = (choices.find(({ id }) => id === chosen) ?? choices[0])?.id;
   const canStart = !busy && agentId !== undefined && task.trim() !== "";

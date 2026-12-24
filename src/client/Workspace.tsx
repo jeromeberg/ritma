@@ -174,9 +174,9 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
             <SidePanel agent={agent} plugins={state.plugins} tab={isAlwaysShown(tab.name) || tab.agentId === agent.id ? tab.name : "threads"} onTab={(name) => setTab({ name, agentId: agent.id })} selectedThread={threadId} openForm={setForm} threads={state.threads.filter((each) => each.kind === "work" && each.agentId === agent.id)} />
           </Drawer>
         )}
-        {shownPlugin?.enabled && shownPlugin.page && pluginChat.isOpen && (
-          <Drawer side="right" label={`Chat about ${shownPlugin.name}`} inline={hasPanelColumn} open onClose={() => pluginChat.setIsOpen(false)}>
-            <PluginChat {...conversation} plugin={shownPlugin} agents={state.agents} thread={thread} page={pluginChat.page} onClose={() => pluginChat.setIsOpen(false)} />
+        {shownPlugin?.enabled && shownPlugin.page && pluginChat.chat && (
+          <Drawer side="right" label={`Chat about ${shownPlugin.name}`} inline={hasPanelColumn} open onClose={pluginChat.close}>
+            <PluginChat {...conversation} plugin={shownPlugin} agents={state.agents} thread={thread} page={pluginChat.page} chat={pluginChat.chat} onNew={pluginChat.startNew} onClose={pluginChat.close} />
           </Drawer>
         )}
         <OpenForms form={form} agent={agent ?? state.agents.find(({ id }) => id === thread?.agentId)} state={state} onClose={() => setForm(undefined)} />

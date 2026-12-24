@@ -37,7 +37,7 @@ function Screen({ name, onReload, ...source }: Props & { onReload: () => void })
           className={`min-h-0 w-full flex-1 ${status === "starting" ? "opacity-0" : ""}`}
         />
       )}
-      {pending && <AnswerQuestion plugin={name} agents={source.agents} question={pending} onClosed={() => frame.current?.focus()} />}
+      {pending && <AnswerQuestion plugin={name} agents={source.agents} question={pending} page={source.page} onClosed={() => frame.current?.focus()} />}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
-import type { PluginAgent } from "../../../shared/plugins.ts";
+import type { OpenPage, PluginAgent } from "../../../shared/plugins.ts";
 import { errorText } from "../../../shared/errorText.ts";
 import { api } from "../../api.ts";
 import { useMediaQuery } from "../../shell/useMediaQuery.ts";
@@ -9,7 +9,7 @@ import { readLook } from "./screenLook.ts";
 import type { Question } from "./useQuestion.ts";
 
 export type OpenedFile = { name: string; read: () => Promise<ArrayBuffer>; save: (name: string, data: ArrayBuffer) => Promise<{ name: string }> };
-export type ScreenSource = { base: string; confirm: string[]; changes: number; agents: PluginAgent[]; file?: OpenedFile; onToolCalled?: (name: string) => void; onDescribed?: (text: string) => void };
+export type ScreenSource = { base: string; confirm: string[]; changes: number; agents: PluginAgent[]; file?: OpenedFile; onToolCalled?: (name: string) => void; onDescribed?: (text: string) => void; onThreadSuggested?: (task: string) => void; page?: OpenPage };
 type Status = "starting" | "slow" | "ready" | "left";
 
 const SLOW_AFTER = 15_000;
@@ -49,6 +49,11 @@ export function useScreen(frame: RefObject<HTMLIFrameElement | null>, source: Sc
         window.open(address, "_blank", "noopener,noreferrer");
       },
       startThread: async (task) => {
+        const { onThreadSuggested } = latest.current;
+        if (onThreadSuggested) {
+          if (!navigator.userActivation.isActive) throw new Error("The chat can only open right after a click");
+          return onThreadSuggested(task);
+        }
         if (latest.current.agents.length === 0) throw new Error("Turn this plugin on for an agent first");
         await ask({ kind: "thread", task });
       },
