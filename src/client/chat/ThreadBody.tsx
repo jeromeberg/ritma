@@ -49,9 +49,9 @@ function EmptyChat({ agent }: { agent: AgentSummary | undefined }) {
 }
 
 function Content({ agent, thread, transcript, approvals, bookmarks, targetMessage, onLoadEarlier }: ThreadBodyProps) {
-  const isEmpty = !transcript || (transcript.messages.length === 0 && !transcript.live.busy);
   if (thread.status === "todo") return <WaitingThread thread={thread} />;
-  if (isEmpty) return <EmptyChat agent={agent} />;
+  if (!transcript && thread.hasConversation) return <div className="min-h-0 flex-1" />;
+  if (!transcript || (transcript.messages.length === 0 && !transcript.live.busy)) return <EmptyChat agent={agent} />;
   return (
     <Conversation
       transcript={transcript}

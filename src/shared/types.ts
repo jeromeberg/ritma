@@ -32,7 +32,7 @@ export type Thread = {
   finishedAt: number | null;
 };
 
-export type ThreadSummary = Thread & { cost: Cost; pendingApprovals: number };
+export type ThreadSummary = Thread & { cost: Cost; pendingApprovals: number; hasConversation: boolean };
 
 export type Approval = {
   id: number;

@@ -5,7 +5,7 @@ import { api } from "./api.ts";
 export type Transcript = { threadId: string; messages: Message[]; hasEarlier: boolean; live: LiveState };
 
 function append(current: Transcript | undefined, update: ThreadUpdate): Transcript {
-  if (current?.threadId !== update.threadId) return update;
+  if (!current) return update;
   const newest = current.messages.at(-1)?.id ?? 0;
   const added = update.messages.filter((message) => message.id > newest);
   return {
@@ -22,7 +22,8 @@ function prepend(earlier: Message[], current: Message[]): Message[] {
 
 export function useEvents(threadId: string | undefined, onSignedOut: () => void) {
   const [state, setState] = useState<AppState>();
-  const [transcript, setTranscript] = useState<Transcript>();
+  const [transcripts, setTranscripts] = useState<Record<string, Transcript>>({});
+  const transcript = threadId ? transcripts[threadId] : undefined;
   const [connected, setConnected] = useState(false);
   const starting = useRef(true);
 
@@ -44,7 +45,10 @@ export function useEvents(threadId: string | undefined, onSignedOut: () => void)
       const update = JSON.parse(event.data) as ThreadUpdate;
       const replace = starting.current;
       starting.current = false;
-      setTranscript((current) => (replace ? update : append(current, update)));
+      setTranscripts((known) => ({
+        ...known,
+        [update.threadId]: replace ? update : append(known[update.threadId], update),
+      }));
     });
     return () => source.close();
   }, [threadId, onSignedOut]);
@@ -53,12 +57,12 @@ export function useEvents(threadId: string | undefined, onSignedOut: () => void)
     const oldest = transcript?.messages[0]?.id;
     if (!transcript || oldest === undefined) return;
     const page = await api.earlier(transcript.threadId, oldest);
-    setTranscript((current) =>
-      current?.threadId === transcript.threadId
-        ? { ...current, hasEarlier: page.hasEarlier, messages: prepend(page.messages, current.messages) }
-        : current,
-    );
+    setTranscripts((known) => {
+      const current = known[transcript.threadId] ?? transcript;
+      const messages = prepend(page.messages, current.messages);
+      return { ...known, [transcript.threadId]: { ...current, hasEarlier: page.hasEarlier, messages } };
+    });
   }, [transcript]);
 
-  return { state, connected, loadEarlier, transcript: transcript?.threadId === threadId ? transcript : undefined };
+  return { state, connected, loadEarlier, transcript };
 }

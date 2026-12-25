@@ -42,9 +42,10 @@ function summarizeAgent(app: App, agent: AgentConfig): AgentSummary {
 }
 
 function summarizeThread(app: App, thread: StoredThread, approvals: Approval[]): ThreadSummary {
-  const { origin: _origin, conversationId: _conversation, costAllowance: _allowance, ...visible } = thread;
+  const { origin: _origin, conversationId, costAllowance: _allowance, ...visible } = thread;
   return {
     ...visible,
+    hasConversation: conversationId !== null,
     cost: app.store.usage.ofThread(thread.id),
     pendingApprovals: approvals.filter((approval) => approval.threadId === thread.id).length,
   };
