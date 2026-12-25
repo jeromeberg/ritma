@@ -3,19 +3,12 @@ import type { App } from "../app.ts";
 import type { AgentConfig, Routine } from "../config/schema.ts";
 import type { PluginEvent } from "../mcp/pluginEvents.ts";
 import { createThread } from "./create.ts";
+import { threadOfRoutine } from "./routines.ts";
 
-function startInTurn(app: App, agent: AgentConfig, id: string, { title, task, model }: Routine) {
+function startInTurn(app: App, agent: AgentConfig, id: string, routine: Routine) {
   const queue = `routine:${agent.id}:${id}`;
   if (app.store.threads.hasWaitingIn(queue)) return;
-  createThread(app, {
-    agentId: agent.id,
-    title,
-    task,
-    model: model ?? null,
-    createdByThread: null,
-    queue,
-    by: `routine ${id}`,
-  });
+  createThread(app, { ...threadOfRoutine(app, agent.id, id, routine), queue, by: `routine ${id}` });
 }
 
 const isMeantFor = ({ id, plugins }: AgentConfig, pluginId: string, { agents }: PluginEvent) =>

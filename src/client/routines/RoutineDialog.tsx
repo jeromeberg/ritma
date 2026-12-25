@@ -10,6 +10,7 @@ import { ConfirmButton } from "../ui/ConfirmButton.tsx";
 import { Dialog } from "../ui/Dialog.tsx";
 import { Field, Input, TextArea } from "../ui/Field.tsx";
 import { ErrorNote } from "../ui/Notes.tsx";
+import { Switch } from "../ui/Switch.tsx";
 import { useAction } from "../useAction.ts";
 import { DEFAULT_SCHEDULE, TriggerField } from "./TriggerField.tsx";
 
@@ -22,10 +23,21 @@ type Props = {
   onClose: () => void;
 };
 
+const REPORT_LABEL = "Post the report in the main chat";
+
 function toInput(routine: RoutineSummary | undefined, task: string): RoutineInput {
-  if (!routine) return { title: "", task, schedule: DEFAULT_SCHEDULE, on: null, model: null, enabled: true };
-  const { title, schedule, on, model, enabled } = routine;
-  return { title, task: routine.task, schedule, on, model, enabled };
+  if (!routine)
+    return {
+      title: "",
+      task,
+      schedule: DEFAULT_SCHEDULE,
+      on: null,
+      model: null,
+      enabled: true,
+      report_to_chat: false,
+    };
+  const { id: _id, nextRun: _nextRun, ...input } = routine;
+  return input;
 }
 
 export function RoutineDialog({ agents, plugins, agentId, routine, task = "", onClose }: Props) {
@@ -64,6 +76,17 @@ export function RoutineDialog({ agents, plugins, agentId, routine, task = "", on
           <TextArea required rows={4} value={values.task} onChange={(event) => change({ task: event.target.value })} />
         </Field>
         <TriggerField schedule={values.schedule} on={values.on} agent={agent} plugins={plugins} onChange={change} />
+        <div className="flex items-center justify-between gap-4">
+          <span>
+            <span className="block font-medium">{REPORT_LABEL}</span>
+            <span className="text-xs text-muted">Each run posts its result there. The agent does not answer it.</span>
+          </span>
+          <Switch
+            label={REPORT_LABEL}
+            checked={values.report_to_chat}
+            onChange={(report_to_chat) => change({ report_to_chat })}
+          />
+        </div>
         <Field label="Model" hint="Leave empty to use the agent's model.">
           <ModelInput
             value={values.model ?? ""}

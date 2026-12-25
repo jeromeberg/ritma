@@ -24,7 +24,15 @@ import { openSignedInServer } from "./support/server.ts";
 const HOUR = 3_600_000;
 const FILE = "agents/coder/routines.yaml";
 const EXISTING = "# mine\nnews:\n  title: News # keep\n  schedule: 0 8 * * *\n  task: read it\n";
-const NEW = { title: "News", task: "read more", schedule: "0 9 * * 1-5", on: null, model: null, enabled: true };
+const NEW = {
+  title: "News",
+  task: "read more",
+  schedule: "0 9 * * 1-5",
+  on: null,
+  model: null,
+  enabled: true,
+  report_to_chat: false,
+};
 
 async function openRoutines(t: TestContext, script: Script = () => finishCall()) {
   const clock = { now: Date.UTC(2026, 0, 10, 6) };
@@ -73,6 +81,43 @@ test("run now starts a paused routine each time and leaves its schedule alone", 
   assert.equal(app.store.routineChecks.lastCheck("coder", "news"), lastCheck);
 });
 
+test("a routine posts its report in the main chat only when asked, and starts no run there", async (t) => {
+  const prompts: string[] = [];
+  const script: Script = (r) => {
+    if (!isWorkThread(r)) return { text: "seen" };
+    prompts.push(r.system);
+    return finishCall("# Digest");
+  };
+  const { app, clock, call, file } = await openRoutines(t, script);
+  const path = "/api/agents/coder/routines/news";
+  const finished = (count: number) =>
+    until("the threads are done", () => threadsOf(app).filter(({ status }) => status === "done").length === count);
+  const chatTexts = () => textsOf(app, chatOf(app, "coder").id);
+  await call("POST", `${path}/run`);
+  await finished(1);
+  assert.deepEqual(await chatTexts(), []);
+
+  await call("PATCH", path, { report_to_chat: true });
+  assert.match(file(), /report_to_chat: true/);
+  await call("POST", `${path}/run`);
+  await finished(2);
+  clock.now += 24 * HOUR;
+  await app.checkSchedule();
+  await finished(3);
+  const reports = await chatTexts();
+  assert.equal(reports.length, 2);
+  for (const report of reports) assert.match(report, /^Report from the thread "News" \(succeeded\)[^]*\n\n# Digest/);
+  assert.deepEqual(
+    prompts.map((prompt) => prompt.includes("The user reads your report")),
+    [false, true, true],
+  );
+
+  await sendMessage(app, chatOf(app, "coder").id, "what is new?");
+  await until("the agent answers once", async () => (await chatTexts()).filter((text) => text === "seen").length === 1);
+  await call("PATCH", path, { report_to_chat: false });
+  assert.equal(file(), EXISTING);
+});
+
 test("resuming or recreating a routine never runs the times it missed", async (t) => {
   const { app, clock, call } = await openRoutines(t);
   const path = "/api/agents/coder/routines";
@@ -98,7 +143,7 @@ test("resuming or recreating a routine never runs the times it missed", async (t
 
 test("an agent saves a routine only after approval, even when a rule allows everything", async (t) => {
   const requests: Record<string, object> = {
-    create: { title: "Tidy up", task: "clean", days: ["saturday", "sunday"], time: "10:30" },
+    create: { title: "Tidy up", task: "clean", days: ["saturday", "sunday"], time: "10:30", report_to_chat: true },
     pause: { id: "news", enabled: false },
     move: { id: "news", time: "07:15" },
   };
@@ -119,11 +164,15 @@ test("an agent saves a routine only after approval, even when a rule allows ever
     );
     return approval.detail;
   };
-  assert.equal(await approve("create", 1), "Create a routine\nTitle: Tidy up\nWeekends at 10:30\nTask: clean");
+  assert.equal(
+    await approve("create", 1),
+    "Create a routine\nTitle: Tidy up\nWeekends at 10:30\nTask: clean\nPosts its report in the main chat",
+  );
   assert.equal(await approve("pause", 2), "Change the routine news\nPaused");
   await approve("move", 3);
   const { routines } = app.config.agents.get("coder")!;
   assert.equal(routines["tidy-up"]?.schedule, "30 10 * * 0,6");
+  assert.equal(routines["tidy-up"]?.report_to_chat, true);
   assert.deepEqual(
     [routines.news?.enabled, routines.news?.schedule, routines.news?.task],
     [false, "15 7 * * *", "read it"],
@@ -186,6 +235,7 @@ test("a routine with a number as its id can be changed, and its id is not used t
       task: "Bye",
       model: null,
       enabled: true,
+      report_to_chat: false,
     }),
     "2024",
   );

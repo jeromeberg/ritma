@@ -1,9 +1,10 @@
+import { randomUUID } from "node:crypto";
 import type { RoutineSummary } from "../../shared/types.ts";
 import type { App } from "../app.ts";
 import type { AgentConfig, Routine } from "../config/schema.ts";
 import { routineOf } from "../routines.ts";
 import type { StoredThread } from "../store/threads.ts";
-import { createThread } from "./create.ts";
+import { createThread, ensureChat, routineOrigin, type ThreadRequest } from "./create.ts";
 import { nextRunAfter } from "./timing.ts";
 
 function missedSince(app: App, { enabled, schedule }: Routine, lastCheck: number | undefined): number | undefined {
@@ -12,28 +13,31 @@ function missedSince(app: App, { enabled, schedule }: Routine, lastCheck: number
   return due !== null && due <= app.now() ? due : undefined;
 }
 
+export function threadOfRoutine(
+  app: App,
+  agentId: string,
+  id: string,
+  { title, task, model, report_to_chat }: Routine,
+  run: string | number = randomUUID(),
+): ThreadRequest {
+  const createdByThread = report_to_chat ? ensureChat(app, agentId).id : null;
+  const origin = routineOrigin(agentId, id, run);
+  return { agentId, title, task, model: model ?? null, createdByThread, origin };
+}
+
 function runIfDue(app: App, agent: AgentConfig, id: string, routine: Routine) {
   const due = missedSince(app, routine, app.store.routineChecks.lastCheck(agent.id, id));
   try {
     if (due === undefined) return;
-    const { title, task, model = null } = routine;
-    createThread(app, {
-      agentId: agent.id,
-      title,
-      task,
-      model,
-      createdByThread: null,
-      origin: `routine:${agent.id}:${id}:${due}`,
-      by: `routine ${id}`,
-    });
+    createThread(app, { ...threadOfRoutine(app, agent.id, id, routine, due), by: `routine ${id}` });
   } finally {
     app.store.routineChecks.setLastCheck(agent.id, id, app.now());
   }
 }
 
 export function runRoutineNow(app: App, agentId: string, id: string): StoredThread {
-  const { title, task, model = null } = routineOf(app, agentId, id);
-  return createThread(app, { agentId, title, task, model, createdByThread: null, by: `you, with routine ${id}` });
+  const request = threadOfRoutine(app, agentId, id, routineOf(app, agentId, id));
+  return createThread(app, { ...request, by: `you, with routine ${id}` });
 }
 
 function forgetRemovedRoutines(app: App) {
@@ -58,7 +62,7 @@ export function runDueRoutines(app: App) {
 
 export function summarizeRoutines(app: App, agent: AgentConfig): RoutineSummary[] {
   return Object.entries(agent.routines).map(
-    ([id, { title, task, schedule = null, on = null, enabled, model = null }]) => ({
+    ([id, { title, task, schedule = null, on = null, enabled, model = null, report_to_chat }]) => ({
       id,
       title,
       task,
@@ -66,6 +70,7 @@ export function summarizeRoutines(app: App, agent: AgentConfig): RoutineSummary[
       on,
       model,
       enabled,
+      report_to_chat,
       nextRun: enabled && schedule ? nextRunAfter(schedule, app.config.global.timezone, app.now()) : null,
     }),
   );

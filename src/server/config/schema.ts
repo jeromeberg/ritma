@@ -115,6 +115,7 @@ const routine = z
     task: z.string().min(1),
     model: modelReference.optional(),
     enabled: z.boolean().default(true),
+    report_to_chat: z.boolean().default(false),
   })
   .refine(({ schedule, on }) => (schedule === undefined) !== (on === undefined), {
     path: ["schedule"],

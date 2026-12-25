@@ -63,6 +63,7 @@ export type RoutineSummary = {
   on: string | null;
   model: string | null;
   enabled: boolean;
+  report_to_chat: boolean;
   nextRun: number | null;
 };
 
@@ -73,6 +74,7 @@ export type RoutineInput = {
   on: string | null;
   model: string | null;
   enabled: boolean;
+  report_to_chat: boolean;
 };
 
 type SkillSummary = { id: string; description: string };

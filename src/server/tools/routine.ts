@@ -18,6 +18,10 @@ const parameters = z.object({
   days: z.array(z.enum(DAY_NAMES)).min(1).optional().describe("Every day if left out"),
   time: clockTime.optional().describe('The user\'s local time, such as "08:00"'),
   enabled: z.boolean().optional().describe("false pauses the routine"),
+  report_to_chat: z
+    .boolean()
+    .optional()
+    .describe("true posts the report of each run in your main chat, for example a digest"),
 });
 
 type Request = z.infer<typeof parameters>;
@@ -33,10 +37,10 @@ function scheduleFrom({ days, time }: ScheduleRequest, current?: string): string
   return toCron({ days: chosenDays ?? EVERY_DAY, time: chosenTime });
 }
 
-function toNewRoutine({ title, task, enabled = true, ...when }: Request): RoutineInput {
+function toNewRoutine({ title, task, enabled = true, report_to_chat = false, ...when }: Request): RoutineInput {
   const schedule = scheduleFrom(when);
   if (!title || !task || !schedule) throw new Error("A new routine needs a title, a task and a time");
-  return { title, task, schedule, on: null, model: null, enabled };
+  return { title, task, schedule, on: null, model: null, enabled, report_to_chat };
 }
 
 function describeWhen({ days, time }: ScheduleRequest, isNew: boolean): string {
@@ -46,10 +50,22 @@ function describeWhen({ days, time }: ScheduleRequest, isNew: boolean): string {
   return isNew ? `Every day at ${time}` : `At ${time}`;
 }
 
-function describeRequest({ id, title, task, enabled, ...when }: Request): string {
+function describeReporting(reportsToChat: boolean | undefined): string {
+  if (reportsToChat === undefined) return "";
+  return reportsToChat ? "Posts its report in the main chat" : "Posts no report in the main chat";
+}
+
+function describeRequest({ id, title, task, enabled, report_to_chat, ...when }: Request): string {
   const heading = id ? `Change the routine ${id}` : "Create a routine";
   const state = enabled === undefined ? "" : enabled ? "Active" : "Paused";
-  return [heading, title && `Title: ${title}`, describeWhen(when, !id), task && `Task: ${task}`, state]
+  return [
+    heading,
+    title && `Title: ${title}`,
+    describeWhen(when, !id),
+    task && `Task: ${task}`,
+    describeReporting(report_to_chat),
+    state,
+  ]
     .filter(Boolean)
     .join("\n");
 }

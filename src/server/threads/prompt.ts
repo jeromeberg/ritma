@@ -5,6 +5,7 @@ import { skillsOf } from "../plugins/skills.ts";
 import type { PromptSections } from "../runtime/types.ts";
 import type { StoredThread } from "../store/threads.ts";
 import { UNTRUSTED_NOTE } from "../tools/untrusted.ts";
+import { reportsWithoutAnswer } from "./create.ts";
 import { agentOf, hasWorkspace, threadOfConversation, workingDirectory } from "./lookup.ts";
 
 const CHAT_NOTE =
@@ -18,6 +19,8 @@ const MEMORY_NOTE =
 const THREAD_NOTE =
   "You are in a work thread, not in the main chat. Work on the task until it is done, then call finish_thread with a short report. " +
   "If you need an answer from the user, reply with your question as plain text: the thread waits for them. Threads cannot start threads.";
+const REPORT_NOTE =
+  "The user reads your report in your main chat. Put the complete result in it, as Markdown, not only where to find it.";
 
 function today(app: App): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: app.config.global.timezone, dateStyle: "full" }).format(
@@ -36,6 +39,7 @@ function describeEnvironment(app: App, agent: AgentConfig, thread: StoredThread)
   const lines = [
     `You run in ${APP_NAME}, the user's personal agent system. Your name is ${agent.name}. Today is ${today(app)}.`,
     thread.kind === "chat" ? CHAT_NOTE : THREAD_NOTE,
+    reportsWithoutAnswer(thread) ? REPORT_NOTE : "",
     agent.id === ORCHESTRATOR_ID && thread.kind === "chat" ? ORCHESTRATOR_NOTE : "",
     hasWorkspace(agent)
       ? `Your working directory is ${workingDirectory(thread)} ${agent.computer ? "on your own computer" : "in your own Linux container"}. Your other work is under /workspace.`

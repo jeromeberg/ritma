@@ -8,6 +8,7 @@ morning-news:
   schedule: "0 8 * * 1-5" # minute, hour, day of month, month, weekday
   task: Summarize the news.
   enabled: true # false means paused
+  report_to_chat: true # optional, posts the result in the agent's main chat
   model: anthropic/claude-haiku-5-5 # optional, otherwise the agent's model
 new-mail:
   title: New mail
@@ -25,6 +26,10 @@ Common schedules, in the timezone from `config.yaml`:
 | Every Monday at 09:00 | `0 9 * * 1`    |
 
 In the interface, use **Routines** in the sidebar or in the panel next to a chat, or type `/routine`. You choose days and a time there; other cron patterns are under Custom.
+
+## Reporting to the main chat
+
+With `report_to_chat: true`, or **Post the report in the main chat**, each run ends with its report in the agent's main chat, for example a news digest. The agent does not answer it, so this costs nothing extra. It knows the report when you write there next. Without it, you find the report in the thread.
 
 ## Starting on an event
 

@@ -24,7 +24,7 @@ function describeNextRun({ enabled, on, nextRun }: RoutineSummary): string {
 
 function RoutineRow({ agent, routine, plugins, showsAgent, onEdit }: Entry & Shared & { onEdit: () => void }) {
   const { busy, error, run } = useAction();
-  const { id, title, task, schedule, on, enabled, model } = routine;
+  const { id, title, task, schedule, on, enabled, model, report_to_chat } = routine;
   const setEnabled = (value: boolean) => run(() => api.changeRoutine(agent.id, id, { enabled: value }));
   const runNow = () =>
     run(async () => {
@@ -50,6 +50,7 @@ function RoutineRow({ agent, routine, plugins, showsAgent, onEdit }: Entry & Sha
           {showsAgent && `${agent.name}. `}
           {describeNextRun(routine)}
           {model && `. Uses ${model}`}
+          {report_to_chat && ". Reports to the main chat"}
         </p>
         <p className="line-clamp-3 whitespace-pre-line text-muted wrap-anywhere">{task}</p>
         <div className="-ml-3 flex gap-1">

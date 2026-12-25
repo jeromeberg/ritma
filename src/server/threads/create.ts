@@ -58,6 +58,14 @@ export function createThread(app: App, request: ThreadRequest): StoredThread {
   return app.store.threads.get(id)!;
 }
 
+const ROUTINE_ORIGIN = "routine:";
+
+export const routineOrigin = (agentId: string, routineId: string, run: string | number) =>
+  `${ROUTINE_ORIGIN}${agentId}:${routineId}:${run}`;
+
+export const reportsWithoutAnswer = ({ createdByThread, origin }: StoredThread) =>
+  createdByThread !== null && origin.startsWith(ROUTINE_ORIGIN);
+
 export const chatOrigin = (agentId: string) => `chat:${agentId}`;
 
 export function ensureChat(app: App, agentId: string): StoredThread {

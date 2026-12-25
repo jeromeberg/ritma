@@ -14,6 +14,7 @@ const fields = z.strictObject({
   on: z.string().trim().min(1).nullable(),
   model: modelReference.nullable(),
   enabled: z.boolean(),
+  report_to_chat: z.boolean(),
 });
 
 export function registerRoutines(server: FastifyInstance, app: App) {

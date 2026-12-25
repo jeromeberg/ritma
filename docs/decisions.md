@@ -95,6 +95,7 @@ Each entry gives the choice and the reason.
 
 - **The interface writes cron.** Days and a time are a reading of the same `schedule` field, so there is one format in the file.
 - **A paused routine does not make up missed times** when you resume it.
+- **A routine reports to the main chat only if you choose it, and starts no run there.** Routines on events could otherwise fill the chat and cost a model call each time.
 - **An event of a plugin is a second way to start a routine**, not a new concept. Pausing, models, approvals and the interface stay the same.
 - **An event is only a signal.** Its content would put text from outside into a task.
 - **Threads of one event routine run one after another.** Two at once would work on the same message, and many events could start many threads.

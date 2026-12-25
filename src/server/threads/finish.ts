@@ -1,17 +1,18 @@
 import type { App } from "../app.ts";
 import type { StoredThread } from "../store/threads.ts";
 import { monthlyLimitReached } from "./budget.ts";
+import { reportsWithoutAnswer } from "./create.ts";
 import { agentOf } from "./lookup.ts";
 import { ensureConversation } from "./start.ts";
 
 function describeReport({ title, outcome, report }: StoredThread): string {
-  const lines = [
+  const paragraphs = [
     `Report from the thread "${title}" (${outcome}).`,
     `Done: ${report?.done || "-"}`,
-    `Result: ${report?.result || "-"}`,
+    `Result:\n\n${report?.result || "-"}`,
   ];
-  if (report?.unresolved) lines.push(`Unresolved: ${report.unresolved}`);
-  return lines.join("\n");
+  if (report?.unresolved) paragraphs.push(`Unresolved: ${report.unresolved}`);
+  return paragraphs.join("\n\n");
 }
 
 async function reportToCreator(app: App, thread: StoredThread, finishCount: number) {
@@ -22,7 +23,7 @@ async function reportToCreator(app: App, thread: StoredThread, finishCount: numb
     text: describeReport(thread),
     source: "report",
     requestId: `report:${thread.id}:${finishCount}`,
-    startsRun: !monthlyLimitReached(app, agentOf(app, creator)),
+    startsRun: !reportsWithoutAnswer(thread) && !monthlyLimitReached(app, agentOf(app, creator)),
   });
 }
 

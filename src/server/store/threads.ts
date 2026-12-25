@@ -1,7 +1,7 @@
 import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
 import type { NeedsYou, Outcome, Report, Thread, ThreadKind, ThreadStatus } from "../../shared/types.ts";
 
-export type StoredThread = Thread & { conversationId: number | null; costAllowance: number };
+export type StoredThread = Thread & { origin: string; conversationId: number | null; costAllowance: number };
 
 export type NewThread = {
   id: string;
@@ -38,6 +38,7 @@ function toThread(row: Row): StoredThread {
     kind: row.kind as ThreadKind,
     title: row.title as string,
     task: row.task as string,
+    origin: row.origin as string,
     createdByThread: row.created_by_thread as string | null,
     conversationId: row.conversation_id as number | null,
     model: row.model as string | null,
