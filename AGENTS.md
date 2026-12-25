@@ -12,6 +12,7 @@
 | `npm run build` | Build the client into `dist/` and the bundled plugins into `plugins/*/dist/` |
 | `npm run build:plugins` | Build only the bundled plugins |
 | `npm start` | Run the app on `~/.ritma` |
+| `docker compose up --build` | Run the app and build all images in Docker, on `~/.ritma`. Needs `APP_PASSWORD` in `.env` |
 | `npm run demo` | Run the app with a scripted model, on `.demo-data` |
 | `npm run dev` | Client with live reload; needs the server or demo running |
 | `npm run smoke -- anthropic/claude-haiku-5-5` | Optional. One short thread with a real model, using your data directory's keys. Costs money |

@@ -8,6 +8,8 @@ Each entry gives the choice and the reason.
 - **`node:sqlite` and `node:test`** instead of a database driver and a test framework.
 - **Server-sent events** for the live channel. Data only flows from server to browser; actions are ordinary requests. Browsers reconnect on their own.
 - **The `docker` command line** instead of a library. The flags that confine a container are readable in `containers/flags.ts`; a computer adds its own in `containers/computers.ts` and its network block in `containers/guard.ts`.
+- **The app in Docker is optional and controls the host's Docker engine** through its socket, instead of running a second engine inside, which would need a privileged container. It works unchanged because nothing uses host mounts or published ports.
+- **The app's container uses the host's network.** On a network of its own it would not see the server's interfaces, and an own computer could reach a server's public address.
 - **Configuration files are checked once a second** instead of using file watching. Watching missed or merged events on macOS and kept the process alive after a failed start.
 
 ## Dependencies not named in the brief

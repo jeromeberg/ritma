@@ -1,6 +1,6 @@
 # Architecture
 
-One Node.js process serves the API, the live event stream and the built web client. Docker runs everything an agent executes. There is no other service.
+One Node.js process serves the API, the live event stream and the built web client. Docker runs everything an agent executes. There is no other service. The process itself runs on the host or, with `compose.yaml`, in a container that controls the same Docker engine.
 
 ## Data model
 

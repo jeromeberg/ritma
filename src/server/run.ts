@@ -1,6 +1,7 @@
 import { APP_NAME } from "../shared/app.ts";
 import { type AppOptions, openApp } from "./app.ts";
 import { createServer } from "./http/server.ts";
+import { loginPassword } from "./http/session.ts";
 
 const DEFAULT_PORT = 4310;
 
@@ -13,8 +14,7 @@ export async function run(options: AppOptions) {
   });
   console.log(`${APP_NAME} is running at ${address}`);
   console.log(`Data directory: ${options.dataDirectory}`);
-  if (!app.secrets.get("APP_PASSWORD"))
-    console.log(`Set APP_PASSWORD in ${options.dataDirectory}/secrets.env before signing in`);
+  if (!loginPassword(app)) console.log(`Set APP_PASSWORD in ${options.dataDirectory}/secrets.env before signing in`);
 
   const stop = async () => {
     await server.close();

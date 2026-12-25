@@ -44,10 +44,13 @@ function setCookie(value: string, seconds: number): string {
   return `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${seconds}`;
 }
 
+export const loginPassword = ({ secrets }: App): string | undefined =>
+  secrets.get("APP_PASSWORD") ?? (process.env.APP_PASSWORD || undefined);
+
 export function registerSession(server: FastifyInstance, app: App) {
   let failures = 0;
   let lockedUntil = 0;
-  const password = () => app.secrets.get("APP_PASSWORD");
+  const password = () => loginPassword(app);
 
   server.addHook("onRequest", async (request, reply) => {
     const route = request.routeOptions.url ?? "";

@@ -3,6 +3,7 @@ dist/
 *.log
 .DS_Store
 .demo-data/
+.env
 .playwright-mcp/
 !docs/guide/agents.md
 !AGENTS.md

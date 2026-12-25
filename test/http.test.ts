@@ -39,6 +39,23 @@ test("only a signed-in browser on the app's own origin can act", async (t) => {
   assert.equal((await post("/api/login", { password: "correct horse" })).statusCode, 429);
 });
 
+test("the password can come from the environment, and the one in secrets.env wins", async (t) => {
+  process.env.APP_PASSWORD = "from environment";
+  t.after(() => delete process.env.APP_PASSWORD);
+  const directory = createDataDirectory(t, { agents: { coder: {} }, secrets: {} });
+  const { app } = await openTestApp(t, directory, () => ({ text: "hi" }));
+  const server = await createServer(app);
+  t.after(() => server.close());
+  const headers = { host: "localhost", origin: "http://localhost" };
+  const login = async (password: string) =>
+    (await server.inject({ method: "POST", url: "/api/login", headers, payload: { password } })).statusCode;
+
+  assert.equal(await login("from environment"), 200);
+  app.secrets.set("APP_PASSWORD", "from file");
+  assert.equal(await login("from environment"), 401);
+  assert.equal(await login("from file"), 200);
+});
+
 test("a request that cannot be read is refused, not reported as a server problem", async (t) => {
   const directory = createDataDirectory(t, { agents: { coder: {} }, secrets: { APP_PASSWORD: "demo" } });
   const { app } = await openTestApp(t, directory, () => ({ text: "hi" }));

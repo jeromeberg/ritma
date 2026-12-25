@@ -1,0 +1,42 @@
+name: ritma
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+    image: ritma-app
+    network_mode: host
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 1m
+    environment:
+      DATA_DIR: ${HOME}/.ritma
+      APP_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD in the file .env}
+      HOST: ${HOST:-127.0.0.1}
+      PORT: ${PORT:-4310}
+    volumes:
+      - ${HOME}/.ritma:${HOME}/.ritma
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      agent-image: { condition: service_completed_successfully }
+      browser-image: { condition: service_completed_successfully }
+      computer-image: { condition: service_completed_successfully }
+
+  agent-image:
+    build: docker/agent
+    image: ritma-agent
+    network_mode: none
+    entrypoint: ["true"]
+
+  browser-image:
+    build: docker/browser
+    image: ritma-browser
+    network_mode: none
+    entrypoint: ["true"]
+
+  computer-image:
+    build: docker/computer
+    image: ritma-computer
+    network_mode: none
+    entrypoint: ["true"]

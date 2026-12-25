@@ -59,4 +59,4 @@ The configuration stays the same: the token is saved in `secrets.env` under the 
 
 ## Keys
 
-Keys are in `secrets.env`, next to `config.yaml`. The configuration only contains names of variables. You enter keys in the interface; they are never shown again, and agents never see them. `APP_PASSWORD` in the same file is the password for signing in.
+Keys are in `secrets.env`, next to `config.yaml`. The configuration only contains names of variables. You enter keys in the interface; they are never shown again, and agents never see them. `APP_PASSWORD` in the same file is the password for signing in. If it is empty, the environment variable `APP_PASSWORD` is used.
