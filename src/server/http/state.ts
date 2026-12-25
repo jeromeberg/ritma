@@ -4,6 +4,7 @@ import type { App } from "../app.ts";
 import type { AgentConfig } from "../config/schema.ts";
 import { collectProblems } from "../problems.ts";
 import type { StoredThread } from "../store/threads.ts";
+import { canAlwaysAllow } from "../permissions/alwaysAllow.ts";
 import { sourceOfTool } from "../mcp/sources.ts";
 import { summarizePlugin } from "../plugins/summary.ts";
 import { summarizeRoutines } from "../threads/routines.ts";
@@ -53,6 +54,7 @@ export function describeState(app: App): AppState {
   const approvals = app.store.approvals.pending().map(({ callTaskId: _task, status: _status, ...approval }) => ({
     ...approval,
     source: sourceOfTool(app.config, approval.tool),
+    canAlwaysAllow: canAlwaysAllow(app, approval),
   }));
   const agents = [...app.config.agents.values()].sort(
     (a, b) => Number(b.id === ORCHESTRATOR_ID) - Number(a.id === ORCHESTRATOR_ID),

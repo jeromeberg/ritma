@@ -1,7 +1,7 @@
 import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
 import type { Approval } from "../../shared/types.ts";
 
-type StoredApproval = Omit<Approval, "source"> & { callTaskId: number; status: ApprovalStatus };
+type StoredApproval = Omit<Approval, "source" | "canAlwaysAllow"> & { callTaskId: number; status: ApprovalStatus };
 type ApprovalStatus = "pending" | "allowed" | "denied" | "withdrawn";
 type NewApproval = Pick<Approval, "threadId" | "callId" | "tool" | "arguments" | "detail" | "createdAt"> & {
   callTaskId: number;

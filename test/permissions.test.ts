@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { describeState } from "../src/server/http/state.ts";
+import { alwaysAllow } from "../src/server/permissions/alwaysAllow.ts";
 import { answerApproval } from "../src/server/permissions/answer.ts";
+import { allowEverything, allowsEverything, stopAllowingEverything } from "../src/client/agent/everythingRules.ts";
 import { decide } from "../src/server/permissions/decide.ts";
 import type { Script } from "../src/server/runtime/scripted.ts";
 import { createThread } from "../src/server/threads/create.ts";
@@ -63,4 +65,46 @@ test("an approval covers one call; an identical second call asks again", async (
   assert.deepEqual(mail.sent, ["same text"]);
   assert.ok(mail.authorizations.has("Bearer secret"));
   await assert.rejects(answerApproval(app, second.id, true), /already answered/);
+});
+
+test("always allow writes a rule for that tool, and later calls do not ask", async (t) => {
+  const { app, id, mail } = await startSending(t, { "mcp__mail__*": "ask" });
+  const { id: approvalId } = await until("the approval", () => app.store.approvals.pending()[0]);
+  assert.equal(describeState(app).approvals[0]!.canAlwaysAllow, true);
+  await alwaysAllow(app, approvalId);
+  const report = await until("it is done", () => app.store.threads.get(id)?.report);
+  assert.equal(report.result, "sent, sent");
+  assert.deepEqual(mail.sent, ["same text", "same text"]);
+  assert.deepEqual(app.config.agents.get("mailer")?.permissions, { "mcp__mail__*": "ask", [SEND_TOOL]: "allow" });
+  await assert.rejects(alwaysAllow(app, approvalId), /already answered/);
+});
+
+test("a tool that always asks cannot be always allowed", async (t) => {
+  const directory = createDataDirectory(t, { agents: { coder: {} } });
+  const script: Script = (r) =>
+    toolResults(r).length > 0
+      ? finishCall()
+      : { calls: [{ name: "save_routine", arguments: { title: "A", task: "b", time: "08:00" } }] };
+  const { app } = await openTestApp(t, directory, script);
+  createThread(app, { agentId: "coder", title: "", task: "plan", model: null, createdByThread: null });
+  const approval = await until("the approval", () => app.store.approvals.pending()[0]);
+  assert.equal(describeState(app).approvals[0]!.canAlwaysAllow, false);
+  await assert.rejects(alwaysAllow(app, approval.id), /asks every time/);
+  assert.equal(app.store.approvals.get(approval.id)?.status, "pending");
+  assert.deepEqual(app.config.agents.get("coder")?.permissions, {});
+});
+
+test("allowing everything keeps my rules and asks for tools that delete, remove or send", () => {
+  const tools = ["mcp__calendar__delete_event", "mcp__calendar__change_event", "mcp__mail__send_message"];
+  const rules = allowEverything({ mcp__mail__send_message: "deny", shell: "ask" }, tools);
+  assert.deepEqual(rules, {
+    mcp__calendar__delete_event: "ask",
+    mcp__mail__send_message: "deny",
+    shell: "ask",
+    "*": "allow",
+  });
+  assert.equal(allowsEverything(rules), true);
+  assert.equal(decide({ permissions: rules }, { name: "mcp__calendar__change_event", effect: "outside" }), "allow");
+  assert.equal(decide({ permissions: rules }, { name: "mcp__calendar__delete_event", effect: "outside" }), "ask");
+  assert.equal("*" in stopAllowingEverything(rules), false);
 });

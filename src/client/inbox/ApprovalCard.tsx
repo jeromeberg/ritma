@@ -60,6 +60,15 @@ export function ApprovalCard({
         <Button variant="primary" disabled={busy} onClick={() => answer(true)}>
           Allow once
         </Button>
+        {approval.canAlwaysAllow && (
+          <Button
+            disabled={busy}
+            title={`Allows this call and adds the rule ${approval.tool}: allow to the agent's permissions`}
+            onClick={() => run(() => api.alwaysAllow(approval.id))}
+          >
+            Always allow
+          </Button>
+        )}
         <Button disabled={busy} onClick={() => answer(false)}>
           Deny
         </Button>

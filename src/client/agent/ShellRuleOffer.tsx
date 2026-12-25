@@ -1,8 +1,9 @@
 import { Button } from "../ui/Button.tsx";
+import { allowsEverything } from "./everythingRules.ts";
 import type { SettingsFields } from "./SettingsForm.tsx";
 
 export function ShellRuleOffer({ draft: { computer, tools, permissions }, change }: SettingsFields) {
-  if (!computer || !tools.includes("shell") || "shell" in permissions) return null;
+  if (!computer || !tools.includes("shell") || "shell" in permissions || allowsEverything(permissions)) return null;
   return (
     <aside className="my-3 grid justify-items-start gap-2 rounded-xl bg-attention-soft p-3">
       <p>

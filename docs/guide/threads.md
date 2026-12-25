@@ -20,6 +20,8 @@ Everything that waits for you, from all agents:
 
 An approval covers exactly one call with the arguments shown. For a change to a file you see the lines as they will be. If the file changes before you answer, the approval no longer applies and the agent has to ask again.
 
+**Always allow** also adds the rule `<tool>: allow` to the agent's permissions, so later calls of that tool do not ask. Tools that always ask do not offer it.
+
 ## Commands
 
 Type `/` in a chat:

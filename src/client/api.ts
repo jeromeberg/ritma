@@ -134,6 +134,7 @@ export const api = {
   schedule: (threadId: string, when: When) => request("POST", `/threads/${threadId}/schedule`, { when }),
   inspect: (threadId: string) => request<Inspection>("GET", `/threads/${threadId}/inspection`),
   answer: (approvalId: number, allow: boolean) => request("POST", `/approvals/${approvalId}`, { allow }),
+  alwaysAllow: (approvalId: number) => request("POST", `/approvals/${approvalId}/always`),
   files: (agentId: string) => request<AgentFiles>("GET", `/agents/${agentId}/files`),
   saveFile: (agentId: string, file: keyof AgentFiles, base: string, text: string) =>
     request("PUT", `/agents/${agentId}/files/${file}`, { base, text }),

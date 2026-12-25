@@ -64,6 +64,14 @@ Every agent can also edit its own files, read this guide, and start and manage i
 
 Changes to settings and routines always ask, whatever the rules say.
 
+**Allow everything** in the agent's details writes the rule `"*": allow`. It also writes `ask` for the plugin and connector tools the agent has at that moment whose names contain delete, remove or send. Tools added later, the shell and the browser are not covered by that, so add your own rules for them.
+
+```yaml
+permissions:
+  "*": allow
+  mcp__calendar__delete_event: ask
+```
+
 ## What an agent can configure
 
 | Who                     | What                                                    | Approval           |

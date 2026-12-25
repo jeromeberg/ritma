@@ -1,4 +1,5 @@
 import type { AgentSummary } from "../../shared/types.ts";
+import { AllowEverything } from "./AllowEverything.tsx";
 import { ComputerSection } from "./ComputerSection.tsx";
 import { PermissionRules } from "./PermissionRules.tsx";
 import { Section } from "./Section.tsx";
@@ -23,6 +24,7 @@ function ToolSettings({ agentId }: { agentId: string }) {
                   always ask.
                 </p>
               </div>
+              <AllowEverything agentId={agentId} {...fields} />
               <PermissionRules
                 rules={fields.draft.permissions}
                 onChange={(permissions) => fields.change({ permissions })}

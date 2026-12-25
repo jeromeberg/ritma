@@ -33,6 +33,8 @@ Each entry gives the choice and the reason.
 ## Permissions and isolation
 
 - **Rules are an exact tool name or a prefix ending in `*`.** The most specific rule wins. Without a rule, `outside` asks and everything else is allowed.
+- **Always allow writes an ordinary rule** for the exact tool, so there is one place that says what an agent may do. Tools with `alwaysAsks` do not offer it.
+- **Allow everything keeps asking for tools named delete, remove or send.** The name is only a hint, so these are rules you can see and change, not a guarantee.
 - **Agent containers have no network by default.** With `network: true`, a shell command can change things outside, so `shell` counts as `outside` and asks unless you allow it.
 - **The page fetcher runs in the server** and refuses private addresses when connecting, which also covers redirects and DNS changes.
 - **`web_search` and `web_fetch` are allowed without asking** because they read. A misled agent could still put data in an address it fetches. Leave these tools out, or set them to `ask`, for agents that hold sensitive files.

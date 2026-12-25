@@ -41,6 +41,7 @@ export type Approval = {
   callId: string;
   tool: string;
   source: string | null;
+  canAlwaysAllow: boolean;
   arguments: Record<string, unknown>;
   detail: string;
   createdAt: number;
