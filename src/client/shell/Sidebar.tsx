@@ -138,7 +138,7 @@ export function Sidebar({
   return (
     <nav
       aria-label="Main"
-      className={`flex h-full w-72 flex-col overflow-y-auto px-2 py-3 ${minimized ? "md:w-16" : "md:w-60"}`}
+      className={`flex h-full w-72 flex-col overflow-y-auto px-2 py-3 [scrollbar-width:none] ${minimized ? "md:w-16" : "md:w-60"}`}
     >
       <div className="mb-3 flex items-center justify-between pl-2.5">
         <strong className={`text-base tracking-tight ${whenMaximized(minimized)}`}>{APP_NAME}</strong>
