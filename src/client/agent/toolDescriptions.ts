@@ -14,6 +14,7 @@ export const TOOL_DESCRIPTIONS: Record<AgentTool, { label: string; hint: string 
 
 export const TOOL_NAMES = [
   "shell",
+  "list_files",
   "read_file",
   "write_file",
   "edit_file",

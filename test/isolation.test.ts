@@ -120,6 +120,19 @@ test("agents are confined to their own container", async (t) => {
     assert.equal(app.runtime.toolIn("agent:online:chat", "shell")?.effect, "outside");
   });
 
+  await t.test("listing a folder shows files with their size and folders", async () => {
+    const list = async (args: Record<string, unknown>) => (await callTool(app, "alice", "list_files", args)).text;
+    await callTool(app, "alice", "write_file", { path: "listed/-odd name.txt", content: "four" });
+    await callTool(app, "alice", "write_file", { path: "listed/sub/deep.txt", content: "x" });
+    assert.equal(await list({ path: "listed" }), "-odd name.txt (4 bytes)\nsub/");
+    assert.match((await list({}))!, /^listed\/$/m);
+    assert.match((await list({ path: "/workspace" }))!, /^chat\/$/m);
+    await shell(app, "alice", "mkdir empty");
+    assert.equal(await list({ path: "empty" }), "This folder is empty.");
+    await assert.rejects(list({ path: "missing" }), /missing/);
+    await assert.rejects(callTool(app, "bob", "list_files", { path: "/workspace/chat/listed" }), /listed/);
+  });
+
   await t.test("editing needs one exact match", async () => {
     await callTool(app, "alice", "write_file", { path: "notes/a.txt", content: "one two two" });
     await callTool(app, "alice", "edit_file", { path: "notes/a.txt", old_text: "one", new_text: "$& 1" });

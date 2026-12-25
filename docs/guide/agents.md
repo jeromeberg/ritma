@@ -50,7 +50,7 @@ Only `name` and `model` are required.
 | Tool            | Gives the agent                                                 |
 | --------------- | --------------------------------------------------------------- |
 | `shell`         | Commands in its own container                                   |
-| `files`         | Reading and writing files in its own container                  |
+| `files`         | Listing, reading and writing files in its own container         |
 | `web_search`    | Web search, needs a Tavily key                                  |
 | `web_fetch`     | Reading web pages                                               |
 | `browser`       | A real browser that you can watch and take over                 |
