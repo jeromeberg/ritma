@@ -1,62 +1,71 @@
 # Ritma
 
-A small personal AI agent system (harness) with a lot of features to run on your own server or computer.
+A small self-hosted personal AI agent system (harness), to run on your own server or computer. With permanent agents, threads, memory, browser, isolated debian containers, and much more...
 
 ## Features
 
-- **Permanent agents**: each has its own chat, prompt, memory, skills, files, tools and budget.
-- **Threads (sub-agents)**: agents can delegate tasks, longer work runs in the background, can be postponed.
-- **Routines**: repeated tasks on a schedule, or when a plugin reports something
-- **Isolation**: each agent works in its own docker container, with its own files.
-- **Inbox**: all approvals, questions and problems that require your attention in one place.
-- **Plugins**: Spreadsheets, Calendar (iCloud, CalDAV), Mail (iCloud, Gmail, any)
-- **Browser**: Chromium
-- **Shell and files**
-- **Permission system**
-- **Own computer**: Debian container, with sudo and optional desktop (Openbox with LXDE tools)
-- **Connectors / MCP**
-- **Text-based configuration**: edit history, agents can improve their own prompt, memory and skills.
-- Works with OpenAI, Anthropic and any OpenAI-compatible API (Ollama...).
+- **Permanent agents**: each agent has its own chat, prompt, memory, skills, files, and tools.
+- **Threads**: delegated tasks run in the background, now or later.
+- **Routines**: recurring tasks on a schedule, or on event (such as new mail).
+- **Inbox**: approvals and questions, all in one place.
+- **Permissions**: allow, ask or deny, for each tool and each agent.
+- **Isolation**: each agent works in its own Docker container.
+- **Browser**: agents can use Chromium. You can watch and take control at any time.
+- **Shell and files**: agents can run commands and work with files. You can browse the files and open a terminal.
+- **Own computer**: an optional isolated Debian system for your agent, with `sudo` and an optional desktop.
+- **Plugins**: add screens to the app and tools for your agents.
+- **Connectors**: link agents to outside services and programs through MCP.
+- **Text-based configuration**: plain files with a history of changes. Agents can improve their own prompt, memory and skills.
 
-## Instructions
+## Built-in plugins
 
-### Docker Compose
+- **Spreadsheets**: edit spreadsheets together with your agents. Opens XLSX and CSV files.
+- **Calendar**: iCloud, other CalDAV servers, or calendars kept on your own server.
+- **Mail**: iCloud, Gmail and other IMAP/SMTP providers.
 
-Requirement: Docker. With Docker Desktop, turn on **Enable host networking** under **Resources > Network**.
+## Installation
 
-To run the app in Docker:
+Clone this repository and chose an installation method below.
+
+### Docker Compose (recommended)
+
+**Requirements**: Docker.
 
 ```sh
-# Copy the example
+# create .env file and fill up APP_PASSWORD
 cp .env.example .env
-# then set APP_PASSWORD and, if needed, HOST in .env
 
-# Build images and start containers
+# build and start app
 docker compose up --build -d
 ```
 
-Open http://localhost:4310, or the address you set as `HOST`, sign in, and add your API key under **General settings**.
+With Docker Desktop "Host networking" must be enabled in settings.
 
-The configuration, keys and chats are kept in `~/.ritma`. Do not run `npm start` at the same time, because it uses the same folder.
-
-If `APP_PASSWORD` is set in `~/.ritma/secrets.env`, it overrides the one set in `.env`.
-
-Agents files and plugin data are stored in Docker volumes.
+> [!IMPORTANT]
+> To access the app on another machine, set `HOST` in `.env` (e.g. `HOST=192.168.1.7`). Read documentation for more details.
 
 ### On your machine
 
-**Requirements:**
-
-- Node.js 22.19 or newer
-- Docker
-- Git
+**Requirements**: Node.js 22.19 or newer, Docker and Git.
 
 ```sh
+# install and build the app
 npm install
 npm run build
 npm run build:image
+
+# start the app
+npm start
 ```
 
-1. Run `npm start`. The first start creates `~/.ritma`.
-2. Set `APP_PASSWORD` in `~/.ritma/secrets.env`.
-3. Open http://localhost:4310, sign in, and add your API key under **General settings**.
+You need to set `APP_PASSWORD` in `~/.ritma/secrets.env` (created at first launch). This is the password you will sign in with.
+
+## Usage
+
+1. Open http://localhost:4310 and sign in.
+2. Add an API key under **General settings > Model providers**.
+3. Chat with **Ritma**, your main agent. It can set up the app, create agents, routines, and run tasks in threads.
+4. Click **New agent** to create more agents, each with its own role and tools.
+5. Install plugins on the **Plugins** page, then turn them on in the details of each agent that may use them.
+
+Type `/` in a chat to see the commands, such as `/thread` to start a background task or `/routine` to schedule a recurring task. When an agent needs you, it shows up in the **Inbox**.
