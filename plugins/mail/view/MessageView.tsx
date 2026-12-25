@@ -30,7 +30,16 @@ const sizeOf = (bytes: number) =>
   bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
 export function MessageView({ api, account, id, changes, locale, nameOf, say, onAsk, onChanged, onClose }: Props) {
-  const { data: message, error, reload } = useLoaded(() => api.message(id), id, changes);
+  const {
+    data: message,
+    error,
+    reload,
+  } = useLoaded(
+    () => api.message(id),
+    id,
+    changes,
+    () => api.recallMessage(id),
+  );
   const { run, isBusy, error: problem } = useAction();
   const hasMarked = useRef(false);
   const description = describeMessage(account.address, id, message);

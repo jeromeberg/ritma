@@ -261,6 +261,37 @@ test("calendars of a CalDAV server are read and changed there", async (t) => {
   assert.match(read("family/yoga.ics"), /Yoga/);
 });
 
+test("the page gets the events it saw last at once, and every reload shows what changed on the server", async (t) => {
+  const event = (title: string) => [
+    "BEGIN:VEVENT",
+    "UID:walk",
+    "DTSTAMP:20260101T000000Z",
+    "DTSTART:20260306T100000Z",
+    "DTEND:20260306T110000Z",
+    `SUMMARY:${title}`,
+    "END:VEVENT",
+  ];
+  addCalendar("walks", "Walks");
+  put("walks/walk.ics", event("Walk"));
+  const plugin = await open(t, { network });
+  await connect(plugin);
+  const { calendars } = await overview(plugin);
+  const recalled = async () =>
+    (await plugin.screen<{ remembered: EventList | null }>("screen_events", { ...MARCH, onlyRemembered: true }))
+      .remembered;
+  const titles = (events: EventEntry[] | undefined) =>
+    events?.map(({ title }) => title).filter((title) => /walk/i.test(title));
+  assert.equal(await recalled(), null);
+  assert.deepEqual(titles(await eventsIn(plugin)), ["Walk"]);
+  assert.deepEqual(titles((await recalled())?.events), ["Walk"]);
+
+  put("walks/walk.ics", event("Long walk"));
+  assert.deepEqual(titles(await eventsIn(plugin)), ["Long walk"]);
+  const { id } = calendars.find(({ name }) => name === "Walks")!;
+  await plugin.screen("screen_show_calendar", { id, isHidden: true });
+  assert.deepEqual(titles((await recalled())?.events), []);
+});
+
 test("without a connection the other calendars still work", async (t) => {
   const plugin = await open(t, { network });
   await connect(plugin);

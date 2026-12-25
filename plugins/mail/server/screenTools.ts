@@ -1,9 +1,16 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { answer, ONLY_FOR_THE_SCREEN } from "../../common/server/results.ts";
+import { answer, answerRemembered, ONLY_FOR_THE_SCREEN } from "../../common/server/results.ts";
 import { MESSAGES_PER_PAGE } from "../shared/limits.ts";
 import { listFolders } from "./folders.ts";
-import { archiveMessage, downloadAttachment, listMessages, markUnread, readMessage } from "./messages.ts";
+import {
+  archiveMessage,
+  downloadAttachment,
+  type ListedPage,
+  listMessages,
+  markUnread,
+  readMessage,
+} from "./messages.ts";
 import type { PostOffice } from "./postOffice.ts";
 
 const id = z.string();
@@ -29,9 +36,15 @@ const settings = {
   rules: z.array(rule).max(100),
 };
 const reading = { annotations: { readOnlyHint: true }, _meta: ONLY_FOR_THE_SCREEN };
+const onlyRemembered = z.boolean().optional();
 const changing = { _meta: ONLY_FOR_THE_SCREEN };
 
 export function registerScreenTools(server: McpServer, office: PostOffice): void {
+  const withTasks = ({ messages, ...page }: ListedPage) => ({
+    ...page,
+    messages: messages.map((entry) => ({ ...entry, task: office.tasks.of(entry.id) })),
+  });
+
   server.registerTool("screen_accounts", reading, () => answer({ accounts: office.list() }));
 
   server.registerTool(
@@ -45,8 +58,15 @@ export function registerScreenTools(server: McpServer, office: PostOffice): void
     return answer({});
   });
 
-  server.registerTool("screen_folders", { ...reading, inputSchema: { account: id } }, async ({ account }) =>
-    answer({ folders: await office.mailbox(account).use(listFolders) }),
+  server.registerTool(
+    "screen_folders",
+    { ...reading, inputSchema: { account: id, onlyRemembered } },
+    async ({ account, onlyRemembered }) => {
+      const mailbox = office.mailbox(account);
+      const { folders } = mailbox.remembered;
+      if (onlyRemembered) return answerRemembered(folders.get(account));
+      return answer({ folders: folders.set(account, await mailbox.use(listFolders)) });
+    },
   );
 
   server.registerTool(
@@ -58,21 +78,34 @@ export function registerScreenTools(server: McpServer, office: PostOffice): void
         folder: z.string(),
         search: z.string().max(200).optional(),
         before: z.number().int().optional(),
+        onlyRemembered,
       },
     },
-    async ({ account, ...wanted }) => {
-      const { messages, ...page } = await listMessages(office.mailbox(account), {
-        ...wanted,
-        count: MESSAGES_PER_PAGE,
-      });
-      return answer({ ...page, messages: messages.map((entry) => ({ ...entry, task: office.tasks.of(entry.id) })) });
+    async ({ account, onlyRemembered, ...wanted }) => {
+      const mailbox = office.mailbox(account);
+      const { pages } = mailbox.remembered;
+      const key = JSON.stringify([wanted.folder, wanted.search, wanted.before]);
+      if (onlyRemembered) {
+        const page = pages.get(key);
+        return answerRemembered(page && withTasks(page));
+      }
+      return answer(withTasks(pages.set(key, await listMessages(mailbox, { ...wanted, count: MESSAGES_PER_PAGE }))));
     },
   );
 
-  server.registerTool("screen_message", { ...reading, inputSchema: { id } }, async ({ id }) => {
-    const { mailbox, ref } = office.message(id);
-    return answer({ ...(await readMessage(mailbox, ref)), task: office.tasks.of(id) });
-  });
+  server.registerTool(
+    "screen_message",
+    { ...reading, inputSchema: { id, onlyRemembered } },
+    async ({ id, onlyRemembered }) => {
+      const { mailbox, ref } = office.message(id);
+      const task = office.tasks.of(id);
+      if (onlyRemembered) {
+        const message = mailbox.remembered.messages.get(id);
+        return answerRemembered(message && { ...message, task });
+      }
+      return answer({ ...(await readMessage(mailbox, ref)), task });
+    },
+  );
 
   server.registerTool(
     "screen_attachment",

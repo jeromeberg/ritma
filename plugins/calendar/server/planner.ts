@@ -9,6 +9,7 @@ import type {
   Overview,
   Scope,
 } from "../shared/protocol.ts";
+import { createMemory } from "../../common/server/memory.ts";
 import { type EventRef, parseEventId, writeEventId } from "./eventId.ts";
 import { readFile } from "./ics/calendarFile.ts";
 import { changeFile, createFile, removeOccurrence } from "./ics/changeEvent.ts";
@@ -23,12 +24,17 @@ import type { Store, StoredFile } from "./stores/store.ts";
 export type Planner = ReturnType<typeof openPlanner>;
 type AccountSettings = { kind: AccountKind; user: string; server: string; password: string };
 
+const CALENDARS_STAY_FRESH_MS = 2 * 60_000;
+const MAX_REMEMBERED_LISTS = 30;
+
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export function openPlanner(folder: string) {
   const registry = openRegistry(join(folder, "calendars.json"));
   const connections = new Map<string, Connection>();
   const problems = new Map<string, string>();
+  const refreshedAt = new Map<string, number>();
+  const shownEvents = createMemory<EventList>(MAX_REMEMBERED_LISTS);
   const folderOf = (id: string) => join(folder, "events", id);
   const zone = () => zoneOf(registry.timeZone());
 
@@ -69,20 +75,43 @@ export function openPlanner(folder: string) {
       throw new Error("This event repeats. Give the id of one of its dates, or change all of them.");
     return opened;
   };
+  const isFresh = ({ id }: Account) => Date.now() - (refreshedAt.get(id) ?? 0) < CALENDARS_STAY_FRESH_MS;
   const refreshAccount = async (account: Account) => {
     try {
       registry.updateRemote(account.id, await connectionOf(account).calendars());
       problems.delete(account.id);
+      refreshedAt.set(account.id, Date.now());
     } catch (error) {
       problems.set(account.id, messageOf(error));
     }
   };
 
+  const shownCalendars = () => registry.calendars().filter(({ isHidden }) => !isHidden);
+  const list = async (calendars: Calendar[], range: Range): Promise<EventList> => {
+    const results = await Promise.allSettled(
+      calendars.map(async (calendar) =>
+        (await storeOf(calendar).list(range)).flatMap((file) => read(calendar.id, file, range)),
+      ),
+    );
+    const failures = results.flatMap((result, index) =>
+      result.status === "rejected" ? [`${calendars[index]!.name}: ${messageOf(result.reason)}`] : [],
+    );
+    const events = results.flatMap((result) => (result.status === "fulfilled" ? result.value : []));
+    return { events: events.sort((one, other) => one.start.localeCompare(other.start)), problems: failures };
+  };
+
   return {
     registry,
-    async overview(timeZone: string): Promise<Overview> {
+    async refresh(): Promise<void> {
+      await Promise.all(
+        registry
+          .accounts()
+          .filter((account) => !isFresh(account))
+          .map(refreshAccount),
+      );
+    },
+    overview(timeZone: string): Overview {
       registry.setTimeZone(isKnownZone(timeZone) ? timeZone : "UTC");
-      await Promise.all(registry.accounts().map(refreshAccount));
       return {
         calendars: registry.calendars().map(({ url: _, ...calendar }) => calendar),
         accounts: registry
@@ -98,11 +127,13 @@ export function openPlanner(folder: string) {
       const found = await connectionOf(account).calendars();
       registry.addAccount(account);
       registry.updateRemote(account.id, found);
+      refreshedAt.set(account.id, Date.now());
     },
     disconnect(id: string) {
       registry.removeAccount(id);
       connections.delete(id);
       problems.delete(id);
+      refreshedAt.delete(id);
     },
     saveCalendar({ id, name, color, access }: CalendarSettings): string {
       if (!id) return registry.addCalendar({ name, color, access }).id;
@@ -116,18 +147,15 @@ export function openPlanner(folder: string) {
       registry.removeCalendar(id);
       rmSync(folderOf(id), { recursive: true, force: true });
     },
-    async list(calendars: Calendar[], range: Range): Promise<EventList> {
-      const results = await Promise.allSettled(
-        calendars.map(async (calendar) =>
-          (await storeOf(calendar).list(range)).flatMap((file) => read(calendar.id, file, range)),
-        ),
-      );
-      const failures = results.flatMap((result, index) =>
-        result.status === "rejected" ? [`${calendars[index]!.name}: ${messageOf(result.reason)}`] : [],
-      );
-      const events = results.flatMap((result) => (result.status === "fulfilled" ? result.value : []));
-      return { events: events.sort((one, other) => one.start.localeCompare(other.start)), problems: failures };
+    async listShown(range: Range): Promise<EventList> {
+      return shownEvents.set(JSON.stringify(range), await list(shownCalendars(), range));
     },
+    rememberedList(range: Range): EventList | undefined {
+      const shown = new Set(shownCalendars().map(({ id }) => id));
+      const known = shownEvents.get(JSON.stringify(range));
+      return known && { ...known, events: known.events.filter(({ calendar }) => shown.has(calendar)) };
+    },
+    list,
     event: async (id: string): Promise<EventEntry> => (await open(parseEventId(id))).entry,
     async create(calendar: string, content: EventContent): Promise<EventEntry> {
       const { uid, data } = createFile(content, zone());

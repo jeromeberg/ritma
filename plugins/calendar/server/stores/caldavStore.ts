@@ -1,4 +1,5 @@
 import {
+  calendarQuery,
   createCalendarObject,
   type DAVCalendarObject,
   deleteCalendarObject,
@@ -27,7 +28,26 @@ const toFile = ({ url, data, etag }: DAVCalendarObject): StoredFile => ({
   ...(etag ? { version: etag } : {}),
 });
 
-export function openCaldavStore({ options }: Connection, url: string): Store {
+const inUtc = (time: string) => `${time.slice(0, 19).replace(/[-:]/g, "")}Z`;
+const eventsWithin = (start: string, end: string) => [
+  {
+    "comp-filter": {
+      _attributes: { name: "VCALENDAR" },
+      "comp-filter": {
+        _attributes: { name: "VEVENT" },
+        "time-range": { _attributes: { start: inUtc(start), end: inUtc(end) } },
+      },
+    },
+  },
+];
+
+function versionOf(tag: unknown): string | undefined {
+  const { _cdata, _text } = (typeof tag === "object" && tag ? tag : { _text: tag }) as Record<string, unknown>;
+  const text = _cdata ?? _text;
+  return text === undefined || text === null ? undefined : String(text);
+}
+
+export function openCaldavStore({ options, remembered }: Connection, url: string): Store {
   const calendar = { url };
   const urlOf = (name: string) => new URL(encodeURIComponent(name), url).href;
   const toObject = ({ name, version }: StoredFile, data?: string): DAVCalendarObject => ({
@@ -35,14 +55,35 @@ export function openCaldavStore({ options }: Connection, url: string): Store {
     ...(version ? { etag: version } : {}),
     ...(data ? { data } : {}),
   });
+  const versionsWithin = async (start: string, end: string) => {
+    const found = await calendarQuery({
+      url,
+      props: { "d:getetag": {} },
+      filters: eventsWithin(start, end),
+      depth: "1",
+      ...options,
+    });
+    return new Map(
+      found.flatMap(({ href, props }): [string, string | undefined][] =>
+        href?.endsWith(".ics") ? [[new URL(href, url).href, versionOf(props?.getetag)]] : [],
+      ),
+    );
+  };
+  const fetchObjects = async (objectUrls: string[]) => {
+    if (objectUrls.length === 0) return [];
+    const objects = await fetchCalendarObjects({ calendar, objectUrls, ...options });
+    return objects.map((object) => remembered.set(object.url, object));
+  };
   return {
     async list({ from, to }) {
-      const objects = await fetchCalendarObjects({
-        calendar,
-        timeRange: { start: widen(from, -1), end: widen(to, 1) },
-        ...options,
+      const versions = await versionsWithin(widen(from, -1), widen(to, 1));
+      const known = [...versions].flatMap(([address, version]) => {
+        const object = remembered.get(address);
+        return version !== undefined && object?.etag === version ? [object] : [];
       });
-      return objects.filter(({ data }) => data).map(toFile);
+      const knownUrls = new Set(known.map(({ url }) => url));
+      const changed = await fetchObjects([...versions.keys()].filter((address) => !knownUrls.has(address)));
+      return [...known, ...changed].filter(({ data }) => data).map(toFile);
     },
     async get(name) {
       const response = await options.fetch(urlOf(name), { headers: options.headers });

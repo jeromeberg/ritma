@@ -36,13 +36,14 @@ export function App({ api, context, listen }: Props) {
   const [open, setOpen] = useState<Open>();
   const [isListShown, setIsListShown] = useState(false);
   const { toast, say } = useToast();
-  const { data: overview, error, reload } = useLoaded(api.overview, "overview", changes);
+  const { data: overview, error, reload } = useLoaded(api.overview, "overview", changes, api.recallOverview);
   const { data: agents = [] } = useLoaded(api.host.agents, "agents", 0);
   const loadEvents = async () => (range ? api.events(range) : { events: [], problems: [] });
   const { data: list, error: eventError } = useLoaded(
     loadEvents,
     JSON.stringify(range ?? null),
     changes + eventChanges,
+    async () => (range ? api.recallEvents(range) : null),
   );
   const refresh = useCallback(() => setChanges((count) => count + 1), []);
 

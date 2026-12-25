@@ -5,7 +5,7 @@ import { until } from "./support/app.ts";
 import { mailServer } from "./support/mailServer.ts";
 import { pluginHarness, type PluginServer } from "./support/pluginServer.ts";
 
-const { deliver, received, connection } = mailServer();
+const { deliver, received, markSeen, connection } = mailServer();
 const { start } = pluginHarness("mail");
 const as = (agent: string) => ({ "ritma/agent": agent });
 const LOCAL = {
@@ -340,4 +340,43 @@ test("the page searches, turns pages, marks, archives and removes", async (t) =>
   await plugin.screen("screen_remove_account", { id: account });
   assert.deepEqual(await plugin.screen("screen_accounts", {}), { accounts: [] });
   assert.match(await plugin.failure("screen_messages", { account, folder: "INBOX" }), /was removed/);
+});
+
+test("the page gets what it saw last at once, and every reload shows what changed elsewhere", async (t) => {
+  const plugin = await open(t);
+  const address = "again@example.com";
+  deliver(address, plain("First"));
+  const { id: account } = await save(plugin, address, { agents: ["alice"] });
+  const place = { account, folder: "INBOX" };
+  const recall = async <Data>(name: string, input: object) =>
+    (await plugin.screen<{ remembered: Data | null }>(name, { ...input, onlyRemembered: true })).remembered;
+  const load = () => plugin.screen<MessagePage>("screen_messages", place);
+  assert.equal(await recall("screen_messages", place), null);
+  assert.equal(await recall("screen_folders", { account }), null);
+
+  const page = await load();
+  assert.deepEqual(await recall("screen_messages", place), page);
+  const { folders } = await plugin.screen<{ folders: Folder[] }>("screen_folders", { account });
+  assert.deepEqual(await recall("screen_folders", { account }), folders);
+  const { id } = page.messages[0]!;
+  assert.equal(await recall("screen_message", { id }), null);
+  const message = await plugin.screen<Message>("screen_message", { id });
+  assert.equal(message.isUnread, true);
+  assert.deepEqual(await recall("screen_message", { id }), message);
+
+  markSeen(address, "First");
+  deliver(address, plain("Second"));
+  const subjects = async () => (await load()).messages.map(({ subject, isUnread }) => [subject, isUnread]);
+  assert.deepEqual(await subjects(), [
+    ["Second", true],
+    ["First", false],
+  ]);
+  assert.deepEqual(await plugin.screen<Message>("screen_message", { id }), { ...message, isUnread: false });
+  await plugin.text("assign_message", { message: id, agent: "alice" }, as("alice"));
+  assert.deepEqual((await recall<Message>("screen_message", { id }))!.task, { agent: "alice" });
+
+  await plugin.screen("screen_archive", { id });
+  assert.match(await plugin.failure("screen_message", { id }), /no longer in this folder/);
+  await plugin.screen("screen_remove_account", { id: account });
+  assert.match(await plugin.failure("screen_message", { id, onlyRemembered: true }), /was removed/);
 });

@@ -1,7 +1,7 @@
 name: Mail
 description: Work on your e-mail with your agents
 icon: mail
-version: 1.0.0
+version: 1.1.0
 author: ritma
 server:
   type: local

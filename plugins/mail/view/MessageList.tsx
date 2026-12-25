@@ -31,7 +31,12 @@ export function MessageList({ api, account, place, changes, locale, nameOf, sele
     const newest = await api.messages(place, search);
     return mergePages(newest, pages.current.search === search ? pages.current.page : undefined);
   };
-  const { data: page, error, reload, change } = useLoaded(load, search, changes);
+  const {
+    data: page,
+    error,
+    reload,
+    change,
+  } = useLoaded(load, search, changes, () => api.recallMessages(place, search));
   const more = useAction();
   useEffect(() => {
     pages.current = { search, page };

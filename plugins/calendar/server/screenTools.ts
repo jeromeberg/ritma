@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { answer, ONLY_FOR_THE_SCREEN } from "../../common/server/results.ts";
+import { answer, answerRemembered, ONLY_FOR_THE_SCREEN } from "../../common/server/results.ts";
 import { WEEKDAYS } from "../shared/protocol.ts";
 import type { Planner } from "./planner.ts";
 
@@ -26,23 +26,25 @@ const content = z.object({
   repeat: z.union([repeat, z.literal("custom")]).nullable(),
 });
 const reading = { annotations: { readOnlyHint: true }, _meta: ONLY_FOR_THE_SCREEN };
+const onlyRemembered = z.boolean().optional();
 const changing = { _meta: ONLY_FOR_THE_SCREEN };
 
 export function registerScreenTools(server: McpServer, planner: Planner): void {
-  server.registerTool("screen_overview", { ...reading, inputSchema: { timeZone: z.string() } }, async ({ timeZone }) =>
-    answer(await planner.overview(timeZone)),
+  server.registerTool(
+    "screen_overview",
+    { ...reading, inputSchema: { timeZone: z.string(), onlyRemembered } },
+    async ({ timeZone, onlyRemembered }) => {
+      if (onlyRemembered) return answerRemembered(planner.overview(timeZone));
+      await planner.refresh();
+      return answer(planner.overview(timeZone));
+    },
   );
 
   server.registerTool(
     "screen_events",
-    { ...reading, inputSchema: { from: z.iso.date(), to: z.iso.date() } },
-    async (range) =>
-      answer(
-        await planner.list(
-          planner.registry.calendars().filter(({ isHidden }) => !isHidden),
-          range,
-        ),
-      ),
+    { ...reading, inputSchema: { from: z.iso.date(), to: z.iso.date(), onlyRemembered } },
+    async ({ onlyRemembered, ...range }) =>
+      onlyRemembered ? answerRemembered(planner.rememberedList(range)) : answer(await planner.listShown(range)),
   );
 
   server.registerTool(

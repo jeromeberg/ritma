@@ -28,6 +28,8 @@ export function mailServer() {
     connection: { network: `container:${name}`, flags: ["--env", "NODE_TLS_REJECT_UNAUTHORIZED=0"] },
     deliver: (address: string, message: string) =>
       void inServer(`/usr/libexec/dovecot/dovecot-lda -d ${address}`, message.replaceAll("\n", "\r\n")),
+    markSeen: (address: string, subject: string) =>
+      void inServer(`doveadm flags add -u ${address} '\\Seen' mailbox INBOX subject '${subject}'`),
     received: (address: string) => inServer(`doveadm fetch -u ${address} text all`).replaceAll("\r\n", "\n"),
   };
 }

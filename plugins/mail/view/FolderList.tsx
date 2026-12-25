@@ -30,7 +30,12 @@ export function FolderList({ accounts, onAdd, ...shared }: Props) {
 }
 
 function AccountFolders({ api, account, place, changes, onOpen, onSettings }: Shared & { account: AccountEntry }) {
-  const { data: folders, error } = useLoaded(() => api.folders(account.id), account.id, changes);
+  const { data: folders, error } = useLoaded(
+    () => api.folders(account.id),
+    account.id,
+    changes,
+    () => api.recallFolders(account.id),
+  );
   const problem = error ?? account.problem;
   return (
     <section aria-label={account.address}>

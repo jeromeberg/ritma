@@ -122,6 +122,7 @@ Each entry gives the choice and the reason.
 - **Installing needs a version**, so that updates from outside can be compared later. Plugins installed before that still load without one.
 - **Images are built without network**, so what runs is what was reviewed.
 - **IronCalc for spreadsheets.** It has formulas, XLSX and the exchange of changes in one open-source library. Its version is below 1.0, so it is pinned exactly and an XLSX copy is kept.
+- **Mail and Calendar remember what they fetched, in memory only.** A page shows the last known content at once and then loads the current one. Message texts and events are downloaded again only when they changed. Nothing is written to disk, so your mail is not stored on the server. Agents always get current data.
 - **A sign-in belongs to one agent, connector and address**, so agents stay separate.
 - **Sign-in uses the MCP SDK and needs servers that let applications register themselves.** Entering a client id by hand is not supported.
 - **Keys missing in `secrets.env` go to the Inbox** instead of failing in a log.

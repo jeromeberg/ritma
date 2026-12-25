@@ -16,11 +16,14 @@ import { type MessageRef, parseMessageId, writeMessageId } from "./messageId.ts"
 import { attachmentsOf, htmlParts, textParts } from "./structure.ts";
 
 export type Listed = Omit<MessageEntry, "task">;
+export type ListedPage = Omit<MessagePage, "messages"> & { messages: Listed[] };
+export type ReadMessage = Omit<Message, "task">;
 export type Filter = { search?: string; from?: string; since?: string; unreadOnly?: boolean };
 type Page = { folder: string; before?: number; count: number } & Filter;
 type Place = Omit<MessageRef, "uid">;
 
 const FOR_LIST: FetchQueryObject = { uid: true, flags: true, envelope: true, bodyStructure: true, internalDate: true };
+const FOR_FLAGS: FetchQueryObject = { uid: true, flags: true };
 const FOR_READING: FetchQueryObject = {
   ...FOR_LIST,
   headers: ["references", "auto-submitted", "list-id", "precedence"],
@@ -32,14 +35,17 @@ const MESSAGE_ID = /<[^<>\s]+>/g;
 const toPerson = ({ name, address }: MessageAddressObject): Person => ({ name: name ?? "", address: address ?? "" });
 const people = (list: MessageAddressObject[] | undefined) => (list ?? []).map(toPerson);
 
-function toEntry({ uid, flags, envelope, bodyStructure, internalDate }: FetchMessageObject, place: Place): Listed {
+const isUnread = ({ flags }: FetchMessageObject) => !flags?.has("\\Seen");
+
+function toEntry(message: FetchMessageObject, place: Place): Listed {
+  const { uid, envelope, bodyStructure, internalDate } = message;
   return {
     id: writeMessageId({ ...place, uid }),
     from: people(envelope?.from),
     to: people(envelope?.to),
     subject: envelope?.subject ?? "",
     date: new Date(internalDate ?? envelope?.date ?? 0).toISOString(),
-    isUnread: !flags?.has("\\Seen"),
+    isUnread: isUnread(message),
     hasAttachments: bodyStructure ? attachmentsOf(bodyStructure).length > 0 : false,
   };
 }
@@ -60,15 +66,39 @@ export async function entriesOf(client: ImapFlow, place: Place, uids: number[]):
   return found.sort((one, other) => other.uid - one.uid).map((message) => toEntry(message, place));
 }
 
+async function rememberedEntriesOf(
+  { remembered: { entries } }: Mailbox,
+  client: ImapFlow,
+  place: Place,
+  uids: number[],
+): Promise<Listed[]> {
+  const known = new Map(uids.map((uid) => [uid, entries.get(writeMessageId({ ...place, uid }))]));
+  const knownUids = uids.filter((uid) => known.get(uid));
+  const added = await entriesOf(
+    client,
+    place,
+    uids.filter((uid) => !known.get(uid)),
+  );
+  const flagged = knownUids.length > 0 ? await client.fetchAll(knownUids, FOR_FLAGS, { uid: true }) : [];
+  const updated = flagged.map((message) => ({ ...known.get(message.uid)!, isUnread: isUnread(message) }));
+  const found = new Map([...added, ...updated].map((entry) => [entry.id, entries.set(entry.id, entry)]));
+  return uids.flatMap((uid) => found.get(writeMessageId({ ...place, uid })) ?? []);
+}
+
 export function listMessages(
   mailbox: Mailbox,
   { folder, before = Infinity, count, ...filter }: Page,
-): Promise<Omit<MessagePage, "messages"> & { messages: Listed[] }> {
+): Promise<ListedPage> {
   return mailbox.inFolder(folder, async (client, uidValidity) => {
     const all = (await client.search(toSearch(filter), { uid: true })) || [];
     const older = all.filter((uid) => uid < before).sort((one, other) => other - one);
     const shown = older.slice(0, count);
-    const messages = await entriesOf(client, { account: mailbox.account.id, uidValidity, folder }, shown);
+    const messages = await rememberedEntriesOf(
+      mailbox,
+      client,
+      { account: mailbox.account.id, uidValidity, folder },
+      shown,
+    );
     return { messages, total: all.length, next: older.length > count ? shown.at(-1)! : null };
   });
 }
@@ -108,13 +138,17 @@ async function textOf(client: ImapFlow, uid: string, structure: MessageStructure
   return (await joinParts(client, uid, textParts(structure))) || joinParts(client, uid, htmlParts(structure));
 }
 
-export function readMessage(mailbox: Mailbox, ref: MessageRef): Promise<Omit<Message, "task">> {
+export function readMessage(mailbox: Mailbox, ref: MessageRef): Promise<ReadMessage> {
+  const { messages } = mailbox.remembered;
+  const id = writeMessageId(ref);
   return inMessage(mailbox, ref, async (client, uid) => {
+    const known = messages.get(id);
+    if (known) return messages.set(id, { ...known, isUnread: isUnread(await fetchMessage(client, uid, FOR_FLAGS)) });
     const message = await fetchMessage(client, uid, FOR_READING);
     const { envelope, bodyStructure } = message;
     const headers = message.headers?.toString("utf8") ?? "";
     const text = bodyStructure ? await textOf(client, uid, bodyStructure) : "";
-    return {
+    return messages.set(id, {
       ...toEntry(message, ref),
       cc: people(envelope?.cc),
       replyTo: people(envelope?.replyTo ?? envelope?.from),
@@ -124,7 +158,7 @@ export function readMessage(mailbox: Mailbox, ref: MessageRef): Promise<Omit<Mes
       messageId: envelope?.messageId ?? "",
       references: REFERENCES.exec(headers)?.[1]?.match(MESSAGE_ID) ?? [],
       isAutomatic: AUTOMATIC.test(headers),
-    };
+    });
   });
 }
 

@@ -1,4 +1,12 @@
-import { createAccount, type DAVAccount, type DAVCalendar, fetchCalendars, getBasicAuthHeaders } from "tsdav";
+import {
+  createAccount,
+  type DAVAccount,
+  type DAVCalendar,
+  type DAVCalendarObject,
+  fetchCalendars,
+  getBasicAuthHeaders,
+} from "tsdav";
+import { createMemory } from "../../../common/server/memory.ts";
 import type { AccountKind } from "../../shared/protocol.ts";
 
 export type Account = { id: string; kind: AccountKind; user: string; server: string; password: string };
@@ -8,6 +16,7 @@ export type Connection = ReturnType<typeof openConnection>;
 export const ICLOUD = "https://caldav.icloud.com";
 const ICLOUD_HOSTS = ".icloud.com";
 const TIMEOUT_MS = 20_000;
+const MAX_REMEMBERED_FILES = 5_000;
 const UNAUTHORIZED = 401;
 const FORBIDDEN = 403;
 
@@ -68,6 +77,7 @@ export function openConnection(account: Account) {
   };
   return {
     options,
+    remembered: createMemory<DAVCalendarObject>(MAX_REMEMBERED_FILES),
     calendars: async (): Promise<RemoteCalendar[]> => {
       const found = await fetchCalendars({ account: await signIn(), ...options });
       return found.filter(({ components }) => components?.includes("VEVENT")).map(describe);

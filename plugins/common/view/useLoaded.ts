@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { messageOf } from "./useAction.ts";
 
-export function useLoaded<Data>(load: () => Promise<Data>, key: string, changes: number) {
+export function useLoaded<Data>(
+  load: () => Promise<Data>,
+  key: string,
+  changes: number,
+  recall?: () => Promise<Data | null>,
+) {
   const [state, setState] = useState<{ key: string; data?: Data; error?: string }>({ key });
-  const latest = useRef({ load, key });
-  latest.current = { load, key };
+  const latest = useRef({ load, key, recall });
+  latest.current = { load, key, recall };
 
   const reload = useCallback(async () => {
     const isCurrent = () => latest.current.key === key;
@@ -19,6 +24,16 @@ export function useLoaded<Data>(load: () => Promise<Data>, key: string, changes:
           error: messageOf(error),
         }));
     }
+  }, [key]);
+  useEffect(() => {
+    const showRemembered = async () => {
+      const remembered = await latest.current.recall?.().catch(() => null);
+      if (!remembered || latest.current.key !== key) return;
+      setState((shown) =>
+        shown.key === key ? { ...shown, data: shown.data ?? remembered } : { key, data: remembered },
+      );
+    };
+    void showRemembered();
   }, [key]);
   useEffect(() => void reload(), [reload, changes]);
 

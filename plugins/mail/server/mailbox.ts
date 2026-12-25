@@ -1,6 +1,7 @@
 import type { ImapFlow } from "imapflow";
 import type { Account } from "./accounts.ts";
 import { connectImap } from "./imapClient.ts";
+import { createRemembered } from "./remembered.ts";
 
 const CLOSE_AFTER_MS = 2 * 60_000;
 
@@ -44,5 +45,5 @@ export function openMailbox(account: Account) {
     await use(async (client) => client.noop());
     disconnect();
   };
-  return { account, use, inFolder, check, close: disconnect };
+  return { account, remembered: createRemembered(), use, inFolder, check, close: disconnect };
 }
