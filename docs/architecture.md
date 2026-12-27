@@ -24,7 +24,8 @@ Text files hold configuration, SQLite holds activity.
 ```text
 threads    id, agent_id, kind, title, conversation_id, created_by, model,
            status (todo | doing | done), outcome (succeeded | failed | cancelled),
-           report, needs_you, cost_allowance, not_before, night, queue, created_at, started_at, finished_at
+           report, needs_you, cost_allowance, not_before, night, queue, newest_indexed,
+           created_at, started_at, finished_at
 approvals  id, thread_id, call_task_id, tool, arguments, detail, status, decided_at
 usage      thread_id, agent_id, at, model, tokens, cost (null when unknown)
 events     thread_id, at, type, data
@@ -32,6 +33,8 @@ routine_checks  the last time each routine was checked
 bookmarks  thread_id, message_id, message_at, excerpt, created_at
 message_search  full-text index: text, thread_id, at; the row id is the message id
 ```
+
+A bookmark stores only an excerpt. The Bookmarks page reads the full messages from `pi.sqlite` when it opens, and shows the excerpt if one cannot be read.
 
 `needs_you` is null or a reason: a question, a reached budget, an uncertain tool call, or an error. A pending approval also counts as needing you; it is derived from the `approvals` table, never copied.
 
@@ -62,6 +65,7 @@ src/client     React interface
   chat, panel  the conversation and the panel next to it
   agent        an agent's details
   inbox, routines, bookmarks, general    the pages
+  search       the search dialog
   plugins      the Plugins page, plugin screens and drafts
   connectors   the Connectors page
   servers      status and keys, shown for plugins and connectors
