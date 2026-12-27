@@ -3,12 +3,18 @@ import type { Transcript } from "../useEvents.ts";
 
 const NEAR_BOTTOM_PIXELS = 120;
 
-export function useTargetMessage(target: number | null, { messages, hasEarlier }: Transcript, loadEarlier: () => void) {
+export function useTargetMessage(
+  target: number | null,
+  { messages, hasEarlier }: Transcript,
+  loadEarlier: (until: number) => void,
+) {
   const reached = useRef<number | null>(null);
   useEffect(() => {
-    if (target === null || reached.current === target) return;
-    const oldest = messages[0]?.id ?? target;
-    if (oldest > target && hasEarlier) return loadEarlier();
+    const oldest = messages[0]?.id ?? 0;
+    const isMissing = target !== null && oldest > target && hasEarlier;
+    if (target === null || isMissing) reached.current = null;
+    if (isMissing) return loadEarlier(target);
+    if (reached.current === target) return;
     document.getElementById(`message-${target}`)?.scrollIntoView({ block: "center" });
     reached.current = target;
   }, [target, messages, hasEarlier]);

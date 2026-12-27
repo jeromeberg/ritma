@@ -1,14 +1,9 @@
-import { type ReactNode, type SyntheticEvent, useLayoutEffect, useRef } from "react";
+import type { ReactNode, SyntheticEvent } from "react";
 import { IconButton } from "./Button.tsx";
+import { useModal } from "./useModal.ts";
 
 export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const element = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => {
-    const dialog = element.current;
-    dialog?.showModal();
-    dialog?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
-    return () => dialog?.close();
-  }, []);
+  const element = useModal();
   const cancel = (event: SyntheticEvent) => {
     event.stopPropagation();
     event.preventDefault();

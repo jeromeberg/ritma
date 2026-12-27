@@ -3,6 +3,7 @@ import { Dialog } from "./ui/Dialog.tsx";
 const KEYS = [
   ["[ and ]", "previous and next agent"],
   ["/", "write a message or a command"],
+  ["Cmd+K or Ctrl+K", "search, also while you write"],
   ["n", "new thread"],
   ["i", "inspector or conversation"],
   ["d", "agent details"],

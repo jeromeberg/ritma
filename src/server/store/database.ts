@@ -89,6 +89,12 @@ const MIGRATIONS = [
   ALTER TABLE threads ADD COLUMN queue TEXT;
   CREATE INDEX threads_by_queue ON threads (queue, status) WHERE queue IS NOT NULL;
   `,
+  `
+  ALTER TABLE threads ADD COLUMN newest_indexed INTEGER NOT NULL DEFAULT 0;
+  CREATE VIRTUAL TABLE message_search USING fts5 (
+    text, thread_id UNINDEXED, at UNINDEXED, tokenize = 'unicode61 remove_diacritics 2', prefix = '2 3'
+  );
+  `,
 ];
 
 function applyMigrations(database: DatabaseSync) {

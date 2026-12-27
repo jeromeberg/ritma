@@ -24,6 +24,7 @@ import { registerPluginDrafts } from "./pluginDrafts.ts";
 import { registerPlugins } from "./plugins.ts";
 import { registerPluginImages } from "./pluginImages.ts";
 import { registerPluginScreens } from "./pluginScreens.ts";
+import { registerSearch } from "./search.ts";
 import { registerSecrets } from "./secrets.ts";
 import { registerProblems } from "./problems.ts";
 import { registerRoutines } from "./routines.ts";
@@ -86,6 +87,7 @@ export async function createServer(app: App): Promise<FastifyInstance> {
   registerPluginScreens(server, app);
   registerPluginImages(server, app);
   registerPluginDrafts(server, app);
+  registerSearch(server, app);
   registerSecrets(server, app);
   registerProblems(server, app);
   registerRoutines(server, app);

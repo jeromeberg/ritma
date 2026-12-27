@@ -29,6 +29,7 @@ type Props = {
   selectedPlugin: string | undefined;
   minimized: boolean;
   onMinimize: (minimized: boolean) => void;
+  onSearch: () => void;
   onHelp: () => void;
   onSignOut: () => void;
 };
@@ -131,6 +132,7 @@ export function Sidebar({
   view,
   minimized,
   onMinimize,
+  onSearch,
   onHelp,
   onSignOut,
 }: Props) {
@@ -222,6 +224,7 @@ export function Sidebar({
           label="General settings"
           minimized={minimized}
         />
+        <ActionItem onClick={onSearch} icon="search" label="Search" minimized={minimized} />
         <ActionItem onClick={onHelp} icon="help" label="Shortcuts" minimized={minimized} />
         <ActionItem onClick={onSignOut} icon="signOut" label="Sign out" minimized={minimized} />
       </div>

@@ -17,7 +17,7 @@ export type ThreadBodyProps = {
   approvals: Approval[];
   bookmarks: Bookmark[];
   targetMessage: number | null;
-  onLoadEarlier: () => Promise<void>;
+  onLoadEarlier: (until?: number) => Promise<void>;
   openForm: OpenForm;
   page?: OpenPage;
 };

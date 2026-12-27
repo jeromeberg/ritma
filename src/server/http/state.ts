@@ -8,7 +8,7 @@ import { canAlwaysAllow } from "../permissions/alwaysAllow.ts";
 import { sourceOfTool } from "../mcp/sources.ts";
 import { summarizePlugin } from "../plugins/summary.ts";
 import { summarizeRoutines } from "../threads/routines.ts";
-import { hasWorkspace } from "../threads/lookup.ts";
+import { hasWorkspace, requireThread } from "../threads/lookup.ts";
 import { currentMonth } from "../threads/usage.ts";
 
 function summarizeAgent(app: App, agent: AgentConfig): AgentSummary {
@@ -41,7 +41,7 @@ function summarizeAgent(app: App, agent: AgentConfig): AgentSummary {
   };
 }
 
-function summarizeThread(app: App, thread: StoredThread, approvals: Approval[]): ThreadSummary {
+function summarizeThread(app: App, thread: StoredThread, approvals: Pick<Approval, "threadId">[]): ThreadSummary {
   const { origin: _origin, conversationId, costAllowance: _allowance, ...visible } = thread;
   return {
     ...visible,
@@ -50,6 +50,9 @@ function summarizeThread(app: App, thread: StoredThread, approvals: Approval[]):
     pendingApprovals: approvals.filter((approval) => approval.threadId === thread.id).length,
   };
 }
+
+export const describeThread = (app: App, id: string): ThreadSummary =>
+  summarizeThread(app, requireThread(app, id), app.store.approvals.pending());
 
 export function describeState(app: App): AppState {
   const approvals = app.store.approvals.pending().map(({ callTaskId: _task, status: _status, ...approval }) => ({

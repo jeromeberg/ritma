@@ -9,14 +9,20 @@ function isTyping(target: EventTarget | null): boolean {
   );
 }
 
+function shortcutOf({ key, metaKey, ctrlKey }: KeyboardEvent): string {
+  return metaKey || ctrlKey ? `mod+${key.toLowerCase()}` : key;
+}
+
 export function useShortcuts(shortcuts: Shortcuts) {
   const latest = useRef(shortcuts);
   latest.current = shortcuts;
   useEffect(() => {
     const handle = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || document.querySelector("dialog[open]")) return;
+      if (event.altKey || document.querySelector("dialog[open]")) return;
       if (event.key === "Escape" && isTyping(event.target)) return (event.target as HTMLElement).blur();
-      const action = isTyping(event.target) ? undefined : latest.current[event.key];
+      const shortcut = shortcutOf(event);
+      const isAllowed = shortcut.startsWith("mod+") || !isTyping(event.target);
+      const action = isAllowed ? latest.current[shortcut] : undefined;
       if (!action) return;
       event.preventDefault();
       action();

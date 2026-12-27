@@ -25,6 +25,9 @@ Each entry gives the choice and the reason.
 ## State and recovery
 
 - **Two SQLite files.** `pi-durable` owns its schema, so our tables stay separate. They are linked by conversation id, and submissions carry an idempotent request id, so a crash between the two writes is repaired at startup.
+- **Search uses SQLite's own full-text index** in our database, instead of a dependency or a scan of all messages. It stores the texts a second time, which costs disk space but keeps a search within milliseconds.
+- **The index is filled when a run ends, not while it writes.** Search then never slows down an answer, and one mark per thread is enough to continue after a crash.
+- **Found messages are ordered by time, not by relevance.** You usually look for something recent, and the newest matches are found without rating all of them.
 - **Threads are settled from stored state**, because the runtime does not repeat its "run ended" notification after a crash.
 - **A work thread ends only through `finish_thread`.** Plain text means the thread is asking you something. The alternative, guessing whether a text is final, fails silently.
 - **Each tool declares its effect:** `none`, `workspace` or `outside`. This one property drives both the default permission and what happens when a call is interrupted. An interrupted `outside` call stops the thread and asks you. An interrupted `workspace` call is reported to the model, which can look at its own files.

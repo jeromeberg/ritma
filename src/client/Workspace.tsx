@@ -30,7 +30,9 @@ import { useStored } from "./shell/useStored.ts";
 import { IconButton } from "./ui/Button.tsx";
 import { confirmLeaving, useLeaveGuard } from "./unsavedChanges.ts";
 import { chatOf } from "./chatOf.ts";
+import { SearchDialog } from "./search/SearchDialog.tsx";
 import { useEvents } from "./useEvents.ts";
+import { useOpenThread } from "./useOpenThread.ts";
 import {
   BOOKMARKS_LINK,
   CONNECTORS_LINK,
@@ -143,11 +145,12 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
   const [tab, setTab] = useState<{ name: PanelTab; agentId: string }>({ name: "threads", agentId: "" });
   const [form, setForm] = useState<OpenedForm>();
   const [helping, setHelping] = useState(false);
+  const [searching, setSearching] = useState(false);
   useTitle(state);
   useLeaveGuard();
   useHomeRedirect(place, state);
 
-  const thread = state?.threads.find((each) => each.id === threadId);
+  const { thread, isLoading } = useOpenThread(state, threadId);
   const agentId = place.view === "thread" ? thread?.agentId : place.view === "details" ? place.agentId : undefined;
   const agent = state?.agents.find((each) => each.id === agentId);
   useShortcuts({
@@ -155,6 +158,7 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
     "]": () => selectAgent(state, agentId, 1),
     "/": () => document.getElementById("composer")?.focus(),
     "?": () => setHelping(true),
+    "mod+k": () => setSearching(true),
     a: () => go(INBOX_LINK),
     b: () => go(BOOKMARKS_LINK),
     r: () => go(ROUTINES_LINK),
@@ -206,6 +210,10 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
           view={place.view}
           minimized={hasSidebarColumn && layout.minimized}
           onMinimize={layout.setMinimized}
+          onSearch={() => {
+            setDrawer(null);
+            setSearching(true);
+          }}
           onHelp={() => setHelping(true)}
           onSignOut={() => void api.logout().then(onSignedOut)}
         />
@@ -238,7 +246,7 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
             ) : (
               <Unavailable>This agent does not exist.</Unavailable>
             ))}
-          {place.view === "thread" && !thread && (
+          {place.view === "thread" && !thread && !isLoading && (
             <Unavailable left={menuButton}>This conversation is not available.</Unavailable>
           )}
           {place.view === "thread" && thread && (
@@ -295,6 +303,7 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
         />
       </div>
       {helping && <Help onClose={() => setHelping(false)} />}
+      {searching && <SearchDialog state={state} onClose={() => setSearching(false)} />}
       {!connected && <ConnectionNotice />}
     </div>
   );

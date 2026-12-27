@@ -18,6 +18,7 @@ import { openPluginDrafts, type PluginDrafts } from "./plugins/drafts.ts";
 import { authorize } from "./permissions/authorize.ts";
 import { openRuntime, type RuntimeOptions } from "./runtime/open.ts";
 import type { Runtime, RuntimeHost } from "./runtime/types.ts";
+import { indexMessages, indexMissingMessages } from "./search.ts";
 import { openStore, type Store } from "./store/index.ts";
 import { afterRound } from "./threads/afterRound.ts";
 import { ensureChat } from "./threads/create.ts";
@@ -78,7 +79,9 @@ function createHost(app: App): RuntimeHost {
     afterRound: (conversationId, interrupted) => afterRound(app, conversationId, interrupted),
     runEnded(conversationId) {
       const thread = app.store.threads.byConversation(conversationId);
-      if (thread && !app.closing()) settleThread(app, thread.id).catch((error) => app.reportError(String(error)));
+      if (!thread || app.closing()) return;
+      settleThread(app, thread.id).catch((error) => app.reportError(String(error)));
+      void indexMessages(app, thread.id);
     },
     reportError: app.reportError,
   };
@@ -240,5 +243,6 @@ export async function openApp({
   await recoverThreads(app);
   await app.checkSchedule();
   stopTimers = startTimers(app);
+  void indexMissingMessages(app);
   return app;
 }

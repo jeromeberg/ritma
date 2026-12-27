@@ -90,6 +90,10 @@ export type Runtime = {
     conversationId: number,
     before: number | undefined,
   ): Promise<{ messages: Message[]; hasEarlier: boolean }>;
+  messagesAfter(
+    conversationId: number,
+    after: number,
+  ): Promise<{ messages: Message[]; newest: number; hasLater: boolean }>;
   inspect(conversationId: number): Promise<Pick<Inspection, "systemPrompt"> & { tools: OfferedTool[] }>;
   watch(conversationId: number, listener: (update: ConversationUpdate) => void): Promise<() => void>;
   signIn: SignIn;

@@ -6,6 +6,7 @@ import type { FilePreview, Folder, SavedFile } from "../shared/files.ts";
 import type { ConnectorSettings } from "../shared/connectors.ts";
 import { LIST_OF, type ServerKind, type ToolLists } from "../shared/mcpServers.ts";
 import type { BundledPlugin, OpenPage, PluginDetails, PluginDraft, ViewToolResult } from "../shared/plugins.ts";
+import type { SearchResults } from "../shared/search.ts";
 import type {
   AgentFiles,
   ConfigChange,
@@ -18,6 +19,7 @@ import type {
   RoutineInput,
   SecretState,
   SignInState,
+  ThreadSummary,
   When,
 } from "../shared/types.ts";
 
@@ -135,6 +137,9 @@ export const api = {
     request<{ id: string }>("POST", `/agents/${agentId}/routines/${routine}/run`),
   earlier: (threadId: string, before: number) =>
     request<{ messages: Message[]; hasEarlier: boolean }>("GET", `/threads/${threadId}/messages?before=${before}`),
+  thread: (threadId: string) => request<ThreadSummary>("GET", `/threads/${threadId}`),
+  search: (text: string, signal: AbortSignal) =>
+    send<SearchResults>("GET", `/search?text=${encodeURIComponent(text)}`, { signal }),
   act: (threadId: string, action: ThreadAction) => request("POST", `/threads/${threadId}/${action}`),
   schedule: (threadId: string, when: When) => request("POST", `/threads/${threadId}/schedule`, { when }),
   inspect: (threadId: string) => request<Inspection>("GET", `/threads/${threadId}/inspection`),

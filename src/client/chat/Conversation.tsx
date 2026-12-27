@@ -15,7 +15,7 @@ type Props = {
   approvals: Approval[];
   bookmarks: Bookmark[];
   targetMessage: number | null;
-  onLoadEarlier: () => Promise<void>;
+  onLoadEarlier: (until?: number) => Promise<void>;
 };
 type RenderCall = (call: ToolRequest) => ReactNode;
 
@@ -119,7 +119,7 @@ export function Conversation({ transcript, approvals, bookmarks, targetMessage, 
   const { threadId, messages, live, hasEarlier } = transcript;
   const { container, onScroll } = useStickToBottom(transcript, targetMessage);
   const earlier = useAction();
-  useTargetMessage(targetMessage, transcript, () => void earlier.run(onLoadEarlier));
+  useTargetMessage(targetMessage, transcript, (until) => void earlier.run(() => onLoadEarlier(until)));
   const results = new Map(
     messages
       .filter((message): message is ToolResult => message.type === "tool")

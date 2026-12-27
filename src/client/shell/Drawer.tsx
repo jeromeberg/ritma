@@ -1,16 +1,12 @@
-import { type MouseEvent, type ReactNode, type SyntheticEvent, useEffect, useRef } from "react";
+import type { MouseEvent, ReactNode, SyntheticEvent } from "react";
+import { useModal } from "../ui/useModal.ts";
 import { ResizableColumn } from "./ResizableColumn.tsx";
 
 type Side = "left" | "right";
 type Props = { side: Side; label: string; open: boolean; inline: boolean; onClose: () => void; children: ReactNode };
 
 function ModalDrawer({ side, label, onClose, children }: Omit<Props, "open" | "inline">) {
-  const element = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = element.current;
-    dialog?.showModal();
-    return () => dialog?.close();
-  }, []);
+  const element = useModal();
   const closeOnBackdrop = (event: MouseEvent) => {
     if (event.target === element.current) onClose();
   };

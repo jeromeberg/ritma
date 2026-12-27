@@ -39,6 +39,14 @@ Type `/` in a chat:
 
 To send a message that starts with `/`, put a space first. Commands do not take files.
 
+## Search
+
+**Search** in the left sidebar, or Cmd+K (Ctrl+K), finds agents, threads by title and messages. Move with the arrow keys and press Enter to open a result. A message opens at its place in the conversation.
+
+All words have to match, and the last one can be unfinished. Case and accents make no difference. Messages need at least 2 characters, and the newest come first.
+
+Search covers what you and the agents wrote, also in finished threads and above a cleared mark. It does not cover thinking, tool calls and their results, reports or attachments. An answer can be found once the agent has finished it.
+
 ## Writing to another agent
 
 Start a message with `@` and an agent's id, such as `@coder fix the build`, to send it to that agent's main chat without leaving yours. Typing `@` lists the other agents. The other agent sees only the message and its attachments, not the conversation you are in, and answers in its own chat.

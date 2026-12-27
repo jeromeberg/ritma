@@ -197,6 +197,11 @@ export async function openRuntime(options: RuntimeOptions): Promise<Runtime> {
       const { items, next } = await (await conversationOf(id)).entries(query, PAGE_SIZE, undefined, context);
       return { messages: items.toReversed().flatMap(toMessage), hasEarlier: next !== undefined };
     },
+    async messagesAfter(id, after) {
+      const query = { minEntryId: (after + 1) as EntryId, order: "ascending" as const };
+      const { items, next } = await (await conversationOf(id)).entries(query, PAGE_SIZE, undefined, context);
+      return { messages: items.flatMap(toMessage), newest: items.at(-1)?.id ?? after, hasLater: next !== undefined };
+    },
     async inspect(id) {
       const { messages } = await (await conversationOf(id)).context(context);
       const tools = getCurrentTools(messages).map(({ name, description, parameters }) => ({

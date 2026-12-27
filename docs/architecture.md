@@ -10,7 +10,7 @@ Text files hold configuration, SQLite holds activity.
 | --- | --- | --- |
 | `<data dir>/config.yaml`, `agents/<id>/*`, `plugins/<id>/*` | Configuration and installed plugins, versioned in the data directory's own Git repository | You, in the interface or an editor; agents, through the self-edit tools |
 | `<data dir>/secrets.env` | Provider keys, plugin and connector keys, the login password | You, in the interface or an editor |
-| `<data dir>/state/ritma.sqlite` | Threads, approvals, usage ledger, events, routine checks, bookmarks | `src/server/store` |
+| `<data dir>/state/ritma.sqlite` | Threads, approvals, usage ledger, events, routine checks, bookmarks, search index | `src/server/store` |
 | `<data dir>/state/pi.sqlite` | Messages, model turns, tool calls, checkpoints | `pi-durable`, only through `src/server/runtime` |
 | `<data dir>/state/mcp-sign-ins.json` | Tokens of connectors you signed in to | `src/server/mcp` |
 | `<data dir>/state/plugin-drafts/<id>/` | Plugins that agents submitted for your review | `submit_plugin` |
@@ -30,6 +30,7 @@ usage      thread_id, agent_id, at, model, tokens, cost (null when unknown)
 events     thread_id, at, type, data
 routine_checks  the last time each routine was checked
 bookmarks  thread_id, message_id, message_at, excerpt, created_at
+message_search  full-text index: text, thread_id, at; the row id is the message id
 ```
 
 `needs_you` is null or a reason: a question, a reached budget, an uncertain tool call, or an error. A pending approval also counts as needing you; it is derived from the `approvals` table, never copied.
@@ -85,6 +86,12 @@ An approval for a file shows the difference between the current file and the res
 ## The Inbox
 
 The Inbox is a view, not a table. It is computed from pending approvals, threads that need you, configuration problems, missing keys, connectors that need a sign-in, and plugin drafts.
+
+## Search
+
+`message_search` holds a copy of what you and the agents wrote, taken from the messages in `pi.sqlite`. When a run ends, the messages after `threads.newest_indexed` are added, and the mark moves in the same transaction. After each start, the same step runs over all threads in the background, page by page. This fills the index the first time and repairs it after a crash.
+
+The interface receives only unfinished threads and the newest 200 finished ones. It asks for an older thread when you open it.
 
 ## Attachments and clearing
 

@@ -10,6 +10,7 @@ import { createThread } from "../threads/create.ts";
 import { conversationOf, requireThread } from "../threads/lookup.ts";
 import { describeOpenPage } from "../threads/openPage.ts";
 import { rescheduleThread } from "../threads/postpone.ts";
+import { describeThread } from "./state.ts";
 
 const threadParams = z.object({ id: z.string() });
 const when = z.discriminatedUnion("kind", [
@@ -66,6 +67,8 @@ export function registerThreads(server: FastifyInstance, app: App) {
     const { id } = createThread(app, { ...body, createdByThread: null, pageNote: page && describeOpenPage(app, page) });
     return { id };
   });
+
+  server.get("/api/threads/:id", async (request) => describeThread(app, threadParams.parse(request.params).id));
 
   server.post("/api/threads/:id/messages", { bodyLimit: MESSAGE_BODY_LIMIT }, async (request) => {
     const { text, files, page } = messageBody.parse(request.body);

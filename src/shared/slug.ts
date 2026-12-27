@@ -1,8 +1,9 @@
+import { simplify } from "./simplify.ts";
+
 const MAX_LENGTH = 30;
 
 export function slugWhileTyping(name: string): string {
-  const plain = name.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-  return plain
+  return simplify(name)
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-/, "")
     .slice(0, MAX_LENGTH);

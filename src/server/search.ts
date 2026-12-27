@@ -1,0 +1,56 @@
+import { setImmediate as nextTurn } from "node:timers/promises";
+import { matcherOf, type SearchResults } from "../shared/search.ts";
+import type { Message } from "../shared/types.ts";
+import type { App } from "./app.ts";
+import type { IndexedMessage } from "./store/search.ts";
+import { conversationOf } from "./threads/lookup.ts";
+
+const MAX_MESSAGES = 20;
+const MAX_THREADS = 5;
+
+function toIndexed(message: Message): IndexedMessage[] {
+  const isSearchable = message.type === "assistant" || (message.type === "user" && message.source === "user");
+  return isSearchable && message.text !== "" ? [{ id: message.id, at: message.at, text: message.text }] : [];
+}
+
+async function indexNextPage(app: App, threadId: string, conversationId: number): Promise<boolean> {
+  const indexed = app.store.search.newestIndexed(threadId);
+  const { messages, newest, hasLater } = await app.runtime.messagesAfter(conversationId, indexed);
+  if (app.closing() || newest === indexed) return false;
+  app.store.search.add(threadId, messages.flatMap(toIndexed), newest);
+  return hasLater;
+}
+
+async function indexThread(app: App, threadId: string) {
+  if (app.closing()) return;
+  const conversationId = conversationOf(app, threadId);
+  if (conversationId === null) return;
+  while (!app.closing() && (await indexNextPage(app, threadId, conversationId))) await nextTurn();
+}
+
+export async function indexMessages(app: App, threadId: string) {
+  try {
+    await app.lock(`search:${threadId}`, () => indexThread(app, threadId));
+  } catch {
+    if (!app.closing()) app.reportError("Some messages could not be added to the search. The next start tries again.");
+  }
+}
+
+export async function indexMissingMessages(app: App) {
+  for (const threadId of app.store.search.threadsToIndex()) {
+    await nextTurn();
+    if (app.closing()) return;
+    await indexMessages(app, threadId);
+  }
+}
+
+export function search(app: App, query: string): SearchResults {
+  const matches = matcherOf(query);
+  return {
+    threads: app.store.search
+      .workThreads()
+      .filter(({ title }) => matches(title))
+      .slice(0, MAX_THREADS),
+    messages: app.store.search.messages(query, MAX_MESSAGES),
+  };
+}
