@@ -4,7 +4,7 @@ A plugin is made for this app and adds a screen to it, and often tools for agent
 
 ## Who can use a plugin
 
-- **You:** a plugin with `page: true` has its own entry in the sidebar. Others open files from the Files tab.
+- **You:** a plugin with `page: true` has its own entry in the sidebar. Others show files in the Files tab as soon as you click them.
 - **You and an agent together:** **Ask an agent** on a plugin's page opens a chat beside it. It starts a thread, and the page shows what the agent changes. The page can say what you have open, such as a spreadsheet and the selected cells. You see this text above the message field, and it is sent with each message.
 - **Agents:** a new plugin is off for every agent. Turn it on in the agent's details under **Plugins**, or in `agent.yaml`:
 
@@ -48,7 +48,7 @@ server:
   hosts: ["imap.example.com:993"] # leave out for no network
 data: true # keeps files in /data
 page: true # view.html is a page
-opens: [eml] # file types it opens from the Files tab. Set page, opens or both
+opens: [eml] # file types it opens from the Files tab: after a click on "Open with", or at once without a page. Set page, opens or both
 confirm: [send] # calls from the page that you confirm first
 events: [received] # what it can report to wake agents. Needs data: true
 ```
