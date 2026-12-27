@@ -30,11 +30,16 @@ web_search:
 connectors: {} # links to outside services and programs, see connectors
 disabled_plugins: [] # installed plugins that are turned off, see plugins
 
+temporary_chats:
+  model: anthropic/claude-haiku-5-5 # for quick chats, leave out to use Ritma's model
+
 limits:
   running_threads: 3
   memory_characters: 8000
   container: { memory: 2g, cpus: 2, processes: 512 }
 ```
+
+A change of the model for temporary chats applies to the next message, also in open chats. If the model is not available, only quick chats stop working, and the Inbox says so.
 
 A model is written as `provider/model`, for example `ollama/qwen3.5:4b`.
 

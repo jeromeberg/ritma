@@ -1,4 +1,5 @@
 import type { OpenPage } from "../../shared/plugins.ts";
+import type { ThreadKind } from "../../shared/types.ts";
 import { api } from "../api.ts";
 import type { CommandContext, Confirmation } from "../commands.ts";
 import type { Contact } from "../mentions.ts";
@@ -8,7 +9,13 @@ import { FilePicker } from "../ui/FilePicker.tsx";
 import { ErrorNote } from "../ui/Notes.tsx";
 import { PendingFiles } from "./PendingFiles.tsx";
 import { suggestionId, SuggestionMenu } from "./SuggestionMenu.tsx";
-import { useComposer } from "./useComposer.ts";
+import { type SendMessage, useComposer } from "./useComposer.ts";
+
+const PLACEHOLDERS: Record<ThreadKind, string> = {
+  chat: "Write a message, / for commands or @ for another agent",
+  work: "Write a message, / for commands or @ for another agent",
+  quick: "Ask anything",
+};
 
 function ConfirmationNote({ confirmation: { text, link } }: { confirmation: Confirmation }) {
   return (
@@ -27,11 +34,19 @@ export function Composer({
   placeholder,
   contacts,
   page,
+  start,
+  autoFocus,
   ...context
-}: CommandContext & { placeholder: string; contacts: Contact[]; page?: OpenPage }) {
+}: CommandContext & {
+  placeholder?: string;
+  contacts: Contact[];
+  page?: OpenPage;
+  start?: SendMessage;
+  autoFocus?: boolean;
+}) {
   const { text, write, menu, selected, hint, confirmation, action, attachments, canSend, send, onKeyDown } =
-    useComposer(context, contacts, page);
-  const { threadId, isChat, busy } = context;
+    useComposer(context, contacts, page, start);
+  const { threadId, kind, busy } = context;
   const activeOption = menu[selected] && suggestionId(selected);
   return (
     <div className="mx-auto grid w-full max-w-184 shrink-0 gap-2 px-4 pb-4">
@@ -48,7 +63,8 @@ export function Composer({
           aria-label="Message"
           rows={2}
           value={text}
-          placeholder={placeholder}
+          placeholder={placeholder ?? PLACEHOLDERS[kind]}
+          autoFocus={autoFocus}
           aria-autocomplete="list"
           aria-controls={menu.length > 0 ? "suggestions" : undefined}
           aria-activedescendant={activeOption}
@@ -68,7 +84,7 @@ export function Composer({
           <p className="min-w-0 flex-1 truncate text-xs text-muted">
             {hint ? `/${hint.name} takes a ${hint.argument}. ${hint.description}.` : ""}
           </p>
-          {busy && isChat && (
+          {busy && kind !== "work" && (
             <Button icon="stop" onClick={() => action.run(() => api.act(threadId, "stop"))}>
               Stop
             </Button>

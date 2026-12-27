@@ -9,6 +9,7 @@ import { sourceOfTool } from "../mcp/sources.ts";
 import { summarizePlugin } from "../plugins/summary.ts";
 import { summarizeRoutines } from "../threads/routines.ts";
 import { hasWorkspace, requireThread } from "../threads/lookup.ts";
+import { currentQuickChats } from "../threads/quickChats.ts";
 import { currentMonth } from "../threads/usage.ts";
 
 function summarizeAgent(app: App, agent: AgentConfig): AgentSummary {
@@ -66,6 +67,9 @@ export function describeState(app: App): AppState {
   return {
     agents: agents.map((agent) => summarizeAgent(app, agent)),
     threads: app.store.threads.visible().map((thread) => summarizeThread(app, thread, approvals)),
+    quickChats: currentQuickChats(app)
+      .filter(({ conversationId }) => conversationId !== null)
+      .map((chat) => summarizeThread(app, chat, approvals)),
     approvals,
     bookmarks: app.store.bookmarks.all(),
     plugins: [...app.config.plugins.values()].map((plugin) => summarizePlugin(app, plugin)),

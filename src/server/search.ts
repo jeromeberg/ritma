@@ -34,7 +34,7 @@ async function indexNextPage(app: App, threadId: string, conversationId: number)
 }
 
 async function indexThread(app: App, threadId: string) {
-  if (app.closing()) return;
+  if (app.closing() || app.store.threads.get(threadId)?.kind === "quick") return;
   const conversationId = conversationOf(app, threadId);
   if (conversationId === null) return;
   while (!app.closing() && (await indexNextPage(app, threadId, conversationId))) await nextTurn();

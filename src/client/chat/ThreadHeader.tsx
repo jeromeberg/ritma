@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { QUICK_CHAT_HOURS, QUICK_CHAT_NAME } from "../../shared/quickChats.ts";
 import type { AgentSummary, ThreadSummary } from "../../shared/types.ts";
 import { Avatar } from "../Avatar.tsx";
 import { describeStatus, formatCost, isWaitingForYou } from "../format.ts";
@@ -72,12 +73,27 @@ function WorkTitle({ agent, thread, chatId }: Pick<Props, "agent" | "thread" | "
   );
 }
 
+function QuickChatTitle({ title }: { title: string }) {
+  return (
+    <>
+      <h1 className="truncate text-base leading-tight" title={title}>
+        {title}
+      </h1>
+      <p className="mt-0.5 truncate text-xs text-muted">
+        {QUICK_CHAT_NAME}, disappears {QUICK_CHAT_HOURS} hours after the last message
+      </p>
+    </>
+  );
+}
+
 export function ThreadHeader({ agent, thread, chatId, inspecting, left, right }: Props) {
   return (
     <header className="flex shrink-0 items-center gap-2 px-4 py-3">
       {left}
       <div className="min-w-0 flex-1">
-        {thread.kind === "work" ? (
+        {thread.kind === "quick" ? (
+          <QuickChatTitle title={thread.title} />
+        ) : thread.kind === "work" ? (
           <WorkTitle agent={agent} thread={thread} chatId={chatId} />
         ) : agent ? (
           <div className="flex">

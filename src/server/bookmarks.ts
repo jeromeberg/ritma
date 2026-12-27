@@ -36,6 +36,8 @@ export async function bookmarkedMessages(app: App): Promise<BookmarkedMessage[]>
 }
 
 export async function addBookmark(app: App, threadId: string, messageId: number) {
+  if (app.store.threads.get(threadId)?.kind === "quick")
+    throw new UserError("Messages of a quick chat cannot be bookmarked");
   const message = await findMessage(app, threadId, messageId);
   if (!message || !("text" in message)) throw new UserError("This message does not exist");
   const excerpt = message.text.replace(/\s+/g, " ").trim().slice(0, EXCERPT_LENGTH);

@@ -7,6 +7,21 @@ Each agent has one permanent main chat. Longer work happens in **threads**, whic
 - Open a thread to read everything, write to steer it, or cancel it.
 - Ritma can start threads for other agents.
 
+## Quick chats
+
+**Quick chat**, the first item in the left sidebar, or `q`, opens an empty chat to ask something without choosing an agent. Each one is new and starts with your first message. The page also lists your recent quick chats, so you can go back to one.
+
+- It can search the web, if a search key is set, and read web pages. It has no files, memory, skills or other tools, and starts no threads.
+- It takes images and text files, like an agent without `shell` or `files`.
+- It disappears 24 hours after the last message, but never in the middle of an answer. Then you can no longer open it.
+- It is not found by the search and its messages cannot be bookmarked. Nothing from it reaches your agents.
+- If an answer fails, you see it in the chat, not in the Inbox.
+- All quick chats together can spend $30 a month.
+
+Disappearing is not deleting: the text stays in the database file `state/pi.sqlite` in the data directory, and in its backups. What you write is sent to the model provider as in any other chat.
+
+Choose the model in **General settings** under **Temporary chats**. Without a choice, it is Ritma's model.
+
 ## Inbox
 
 Everything that waits for you, from all agents:
@@ -37,6 +52,8 @@ Type `/` in a chat:
 | `/stop` | In a chat, stops the current answer. In a thread, cancels it |
 | `/inbox`, `/routines`, `/plugins`, `/connectors`, `/bookmarks`, `/details`, `/settings` | Open that page |
 
+In a quick chat, only `/agent`, `/stop` and the commands that open a page exist, without `/details`.
+
 To send a message that starts with `/`, put a space first. Commands do not take files.
 
 ## Search
@@ -45,7 +62,7 @@ To send a message that starts with `/`, put a space first. Commands do not take 
 
 All words have to match, and the last one can be unfinished. Case and accents make no difference. Messages need at least 2 characters, and the newest come first.
 
-Search covers what you and the agents wrote, also in finished threads and above a cleared mark. The report of a thread is found in the thread itself. Search does not cover thinking, other tool calls and their results, or attachments. An answer can be found once the agent has finished it.
+Search covers what you and the agents wrote, also in finished threads and above a cleared mark. The report of a thread is found in the thread itself. Search does not cover quick chats, thinking, other tool calls and their results, or attachments. An answer can be found once the agent has finished it.
 
 ## Writing to another agent
 

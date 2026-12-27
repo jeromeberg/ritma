@@ -24,7 +24,8 @@ async function settle(app: App, thread: StoredThread) {
   if (thread.outcome) return finishThread(app, thread);
   if (thread.needsYou) return;
   const needsYou = reasonToAsk(thread, status);
-  if (needsYou) askForYou(app, thread, needsYou);
+  if (needsYou) return askForYou(app, thread, needsYou);
+  if (thread.kind === "quick") await finishThread(app, thread);
 }
 
 export async function settleThread(app: App, threadId: string) {

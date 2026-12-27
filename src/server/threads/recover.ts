@@ -1,5 +1,6 @@
 import type { App } from "../app.ts";
 import type { StoredThread } from "../store/threads.ts";
+import { findAgent } from "./lookup.ts";
 import { settleThread } from "./settle.ts";
 import { startWaitingThreads, submitTask } from "./start.ts";
 
@@ -11,7 +12,7 @@ async function recoverThread(app: App, thread: StoredThread) {
 
 export async function recoverThreads(app: App) {
   for (const thread of app.store.threads.unfinished()) {
-    if (thread.conversationId === null || !app.config.agents.has(thread.agentId)) continue;
+    if (thread.conversationId === null || !findAgent(app, thread)) continue;
     await recoverThread(app, thread).catch((error) => app.reportError(`Could not recover "${thread.title}": ${error}`));
   }
   app.runtime.resume();

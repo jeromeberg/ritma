@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { When } from "../../shared/types.ts";
+import type { ThreadKind, When } from "../../shared/types.ts";
 import type { App } from "../app.ts";
 import { requireModel } from "../models.ts";
 import type { StoredThread } from "../store/threads.ts";
@@ -22,7 +22,7 @@ export type ThreadRequest = {
 
 const TITLE_LENGTH = 80;
 
-function titleFrom(task: string): string {
+export function titleFrom(task: string): string {
   const line = task.trim().split("\n")[0] ?? "";
   return line.length > TITLE_LENGTH ? `${line.slice(0, TITLE_LENGTH - 1)}…` : line;
 }
@@ -31,7 +31,7 @@ export function createThread(app: App, request: ThreadRequest): StoredThread {
   const origin = request.origin ?? `request:${randomUUID()}`;
   const existing = app.store.threads.byOrigin(origin);
   if (existing) return existing;
-  const agent = agentOf(app, request);
+  const agent = agentOf(app, { agentId: request.agentId, kind: "work" });
   requireModel(app, request.model);
   const id = randomUUID();
   app.store.threads.insert({
@@ -68,18 +68,17 @@ export const reportsWithoutAnswer = ({ createdByThread, origin }: StoredThread) 
 
 export const chatOrigin = (agentId: string) => `chat:${agentId}`;
 
-export function ensureChat(app: App, agentId: string): StoredThread {
-  const origin = chatOrigin(agentId);
-  const existing = app.store.threads.byOrigin(origin);
-  if (existing) return existing;
+type NewChat = { agentId: string; kind: Exclude<ThreadKind, "work">; title: string; origin?: string };
+
+export function insertChat(app: App, { agentId, kind, title, origin }: NewChat): StoredThread {
   const id = randomUUID();
   app.store.threads.insert({
     id,
-    origin,
+    origin: origin ?? `${kind}:${id}`,
     agentId,
     queue: null,
-    kind: "chat",
-    title: "Chat",
+    kind,
+    title,
     task: "",
     model: null,
     createdByThread: null,
@@ -90,4 +89,9 @@ export function ensureChat(app: App, agentId: string): StoredThread {
     createdAt: app.now(),
   });
   return app.store.threads.get(id)!;
+}
+
+export function ensureChat(app: App, agentId: string): StoredThread {
+  const origin = chatOrigin(agentId);
+  return app.store.threads.byOrigin(origin) ?? insertChat(app, { agentId, kind: "chat", title: "Chat", origin });
 }

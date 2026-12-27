@@ -1,5 +1,5 @@
 import { MUCH_DISK_GIGABYTES } from "../shared/computer.ts";
-import { SECRETS_FILE } from "../shared/configFiles.ts";
+import { GLOBAL_FILE, SECRETS_FILE } from "../shared/configFiles.ts";
 import { eventTrigger } from "../shared/routines.ts";
 import type { ConfigProblem } from "../shared/types.ts";
 import type { App } from "./app.ts";
@@ -52,6 +52,12 @@ function routineProblems(app: App, agent: AgentConfig): ConfigProblem[] {
   }));
 }
 
+function temporaryChatProblems(app: App): ConfigProblem[] {
+  const { model } = app.config.global.temporary_chats;
+  if (!model || app.runtime.hasModel(model)) return [];
+  return [{ path: GLOBAL_FILE, message: `The model ${model} for temporary chats is not available.` }];
+}
+
 function missingSecrets(app: App): ConfigProblem[] {
   const names = requiredSecrets(app)
     .filter(({ name, inUse }) => inUse && app.secrets.get(name) === undefined)
@@ -79,6 +85,7 @@ export function collectProblems(app: App): ConfigProblem[] {
     ...app.config.problems,
     ...app.bundledPlugins.problems(),
     ...missingSecrets(app),
+    ...temporaryChatProblems(app),
     ...agents.flatMap((agent) => [...agentProblems(app, agent), ...routineProblems(app, agent)]),
     ...(container ? [{ path: "docker", message: container }] : []),
     ...app.errors(),

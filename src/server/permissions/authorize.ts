@@ -1,6 +1,6 @@
 import type { App } from "../app.ts";
 import type { PendingCall, Verdict } from "../runtime/types.ts";
-import { toolsetOf } from "../threads/lookup.ts";
+import { findAgent, toolsetOf } from "../threads/lookup.ts";
 import { startWaitingThreads } from "../threads/start.ts";
 import { decide } from "./decide.ts";
 
@@ -24,7 +24,7 @@ function requestApproval(app: App, threadId: string, call: PendingCall, detail: 
 
 export function authorize(app: App, call: PendingCall, answer: boolean | undefined): Verdict {
   const thread = app.store.threads.byConversation(call.conversationId);
-  const agent = thread && app.config.agents.get(thread.agentId);
+  const agent = thread && findAgent(app, thread);
   const tool = thread && app.runtime.toolIn(toolsetOf(thread), call.name);
   if (!thread || !agent || !tool) return deny("This tool is not available");
 

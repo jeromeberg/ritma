@@ -1,4 +1,3 @@
-import type { ThreadKind } from "../../shared/types.ts";
 import { ORCHESTRATOR_ID } from "../../shared/app.ts";
 import type { App } from "../app.ts";
 import type { AgentConfig } from "../config/schema.ts";
@@ -21,7 +20,18 @@ import { createWorkspace } from "../tools/workspace.ts";
 import { threadActions } from "./actions.ts";
 import { fileExchange } from "./fileExchange.ts";
 import { hasWorkspace, sandboxOf, threadOfConversation, toolsetOf, workingDirectory } from "./lookup.ts";
+import { quickChatProfile } from "./quickChats.ts";
 import { countWorkspaceChange } from "./workspaceChange.ts";
+
+function webTools(app: App, { tools }: AgentConfig): ToolDefinition[] {
+  const search = app.config.global.web_search;
+  return [
+    ...(tools.includes("web_search") && search
+      ? [webSearchTool(tavilyBackend(() => app.secrets.get(search.api_key_env)))]
+      : []),
+    ...(tools.includes("web_fetch") ? [webFetchTool()] : []),
+  ];
+}
 
 function configuredTools(app: App, agent: AgentConfig): ToolDefinition[] {
   const workspace = createWorkspace(
@@ -30,14 +40,10 @@ function configuredTools(app: App, agent: AgentConfig): ToolDefinition[] {
     (id) => workingDirectory(threadOfConversation(app, id)),
     () => countWorkspaceChange(app, agent.id),
   );
-  const search = app.config.global.web_search;
   return [
     ...(agent.tools.includes("shell") ? [shellTool(workspace)] : []),
     ...(agent.tools.includes("files") ? fileTools(workspace) : []),
-    ...(agent.tools.includes("web_search") && search
-      ? [webSearchTool(tavilyBackend(() => app.secrets.get(search.api_key_env)))]
-      : []),
-    ...(agent.tools.includes("web_fetch") ? [webFetchTool()] : []),
+    ...webTools(app, agent),
     ...(agent.tools.includes("browser") ? browserTools(app.browsers.of(agent.id)) : []),
     ...(agent.desktop
       ? desktopTools(app.desktops.of(agent.id), (id) =>
@@ -70,7 +76,7 @@ function withoutDuplicates(tools: ToolDefinition[]): ToolDefinition[] {
 export function installToolsets(app: App, agent: AgentConfig) {
   const common = [...configuredTools(app, agent), ...app.servers.tools(agent.id, fileExchange(app))];
   const actions = threadActions(app);
-  const byKind: Record<ThreadKind, ToolDefinition[]> = {
+  const byKind = {
     chat: [
       ...chatThreadTools(actions),
       ...(agent.id === ORCHESTRATOR_ID ? orchestratorTools(app, agent.id, actions) : []),
@@ -80,4 +86,9 @@ export function installToolsets(app: App, agent: AgentConfig) {
   };
   for (const kind of ["chat", "work"] as const)
     app.runtime.setToolset(toolsetOf({ agentId: agent.id, kind }), withoutDuplicates(byKind[kind]));
+}
+
+export function installQuickChatTools(app: App) {
+  const profile = quickChatProfile(app);
+  app.runtime.setToolset(toolsetOf({ agentId: profile.id, kind: "quick" }), webTools(app, profile));
 }

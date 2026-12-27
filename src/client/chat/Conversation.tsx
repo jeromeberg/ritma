@@ -12,6 +12,7 @@ type Props = {
   transcript: Transcript;
   approvals: Approval[];
   bookmarks: Bookmark[];
+  canBookmark: boolean;
   targetMessage: number | null;
   onLoadEarlier: (until?: number) => Promise<void>;
 };
@@ -34,16 +35,18 @@ function Entry({
   message,
   isTarget,
   bookmark,
+  canBookmark,
   threadId,
   renderCall,
 }: {
   message: Message;
   isTarget: boolean;
   bookmark: Bookmark | undefined;
+  canBookmark: boolean;
   threadId: string;
   renderCall: RenderCall;
 }) {
-  const canBookmark = (message.type === "user" || message.type === "assistant") && message.text !== "";
+  const hasBookmark = canBookmark && (message.type === "user" || message.type === "assistant") && message.text !== "";
   const isYours = message.type === "user" && message.source === "user";
   return (
     <div
@@ -51,12 +54,12 @@ function Entry({
       className={`group flex items-start gap-1 rounded-xl ${isYours ? "flex-row-reverse" : ""} ${isTarget ? "outline-2 outline-offset-8 outline-tone" : ""}`}
     >
       <MessageItem threadId={threadId} message={message} renderCall={renderCall} />
-      {canBookmark && <BookmarkButton threadId={threadId} messageId={message.id} bookmark={bookmark} />}
+      {hasBookmark && <BookmarkButton threadId={threadId} messageId={message.id} bookmark={bookmark} />}
     </div>
   );
 }
 
-export function Conversation({ transcript, approvals, bookmarks, targetMessage, onLoadEarlier }: Props) {
+export function Conversation({ transcript, approvals, bookmarks, canBookmark, targetMessage, onLoadEarlier }: Props) {
   const { threadId, messages, live, hasEarlier } = transcript;
   const { container, onScroll } = useStickToBottom(transcript, targetMessage);
   const earlier = useAction();
@@ -100,6 +103,7 @@ export function Conversation({ transcript, approvals, bookmarks, targetMessage, 
             threadId={threadId}
             isTarget={message.id === targetMessage}
             bookmark={bookmarks.find((bookmark) => bookmark.messageId === message.id)}
+            canBookmark={canBookmark}
             renderCall={renderCall}
           />
         ))}

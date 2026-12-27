@@ -5,7 +5,7 @@ import type { ConnectorSummary } from "./connectors.ts";
 import type { PluginDraftSummary, PluginSummary } from "./plugins.ts";
 import type { TerminalState } from "./terminal.ts";
 
-export type ThreadKind = "chat" | "work";
+export type ThreadKind = "chat" | "work" | "quick";
 export type ThreadStatus = "todo" | "doing" | "done";
 export type When = { kind: "now" } | { kind: "tonight" } | { kind: "at"; time: number };
 export type Outcome = "succeeded" | "failed" | "cancelled";
@@ -136,6 +136,7 @@ export type EndpointModel = {
 
 export type GeneralOptions = {
   timezone: string;
+  temporary_chats: { model?: string };
   night_window: { start: string; end: string };
   limits: {
     running_threads: number;
@@ -157,6 +158,7 @@ export type SignInState = {
 export type AppState = {
   agents: AgentSummary[];
   threads: ThreadSummary[];
+  quickChats: ThreadSummary[];
   approvals: Approval[];
   bookmarks: Bookmark[];
   plugins: PluginSummary[];

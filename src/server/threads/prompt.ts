@@ -19,6 +19,7 @@ const MEMORY_NOTE =
 const THREAD_NOTE =
   "You are in a work thread, not in the main chat. Work on the task until it is done, then call finish_thread with a short report. " +
   "If you need an answer from the user, reply with your question as plain text: the thread waits for them. Threads cannot start threads.";
+const QUICK_CHAT_NOTE = "This is a quick, temporary chat with the user, who wants a short and direct answer.";
 const REPORT_NOTE =
   "The user reads your report in your main chat. Put the complete result in it, as Markdown, not only where to find it.";
 
@@ -52,8 +53,19 @@ function describeEnvironment(app: App, agent: AgentConfig, thread: StoredThread)
   return lines.filter(Boolean).join("\n");
 }
 
+const quickChatPrompt = (app: App): PromptSections => ({
+  role: "",
+  memory: "",
+  environment: [
+    `You run in ${APP_NAME}, the user's personal agent system. Today is ${today(app)}.`,
+    QUICK_CHAT_NOTE,
+    UNTRUSTED_NOTE,
+  ].join("\n"),
+});
+
 export function renderPrompt(app: App, conversationId: number): PromptSections {
   const thread = threadOfConversation(app, conversationId);
+  if (thread.kind === "quick") return quickChatPrompt(app);
   const agent = agentOf(app, thread);
   return {
     role: agent.prompt.trim(),

@@ -30,6 +30,7 @@ const EMPTY: AppState = {
   connectors: [],
   pluginDrafts: [],
   threads: [],
+  quickChats: [],
   approvals: [],
   bookmarks: [],
   problems: [],

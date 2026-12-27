@@ -24,6 +24,7 @@ import { registerPluginDrafts } from "./pluginDrafts.ts";
 import { registerPlugins } from "./plugins.ts";
 import { registerPluginImages } from "./pluginImages.ts";
 import { registerPluginScreens } from "./pluginScreens.ts";
+import { registerQuickChats } from "./quickChats.ts";
 import { registerSearch } from "./search.ts";
 import { registerSecrets } from "./secrets.ts";
 import { registerProblems } from "./problems.ts";
@@ -70,6 +71,7 @@ export async function createServer(app: App): Promise<FastifyInstance> {
   registerHeaders(server);
   registerSession(server, app);
   registerThreads(server, app);
+  registerQuickChats(server, app);
   registerApprovals(server, app);
   registerChatGPT(server, app);
   registerEvents(server, app);

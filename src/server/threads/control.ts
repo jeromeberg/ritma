@@ -79,7 +79,7 @@ export async function continueThread(app: App, id: string) {
 
 export async function stopChat(app: App, id: string) {
   const { kind, conversationId } = requireThread(app, id);
-  if (kind !== "chat") throw new UserError("Only a main chat can be stopped. Cancel the thread instead.");
+  if (kind === "work") throw new UserError("Only a main chat can be stopped. Cancel the thread instead.");
   if (conversationId === null) return;
   app.store.events.record(id, app.now(), "stopped by you");
   await app.runtime.abort(conversationId);
@@ -88,7 +88,7 @@ export async function stopChat(app: App, id: string) {
 export async function cancelThread(app: App, id: string, by = "the user") {
   await app.lock(id, async () => {
     const thread = requireThread(app, id);
-    if (thread.kind === "chat" || thread.status === "done")
+    if (thread.kind !== "work" || thread.status === "done")
       throw new UserError("Only an unfinished thread can be cancelled");
     app.store.threads.setOutcome(id, "cancelled", { done: "", result: `Cancelled by ${by}.`, unresolved: "" });
     if (thread.conversationId !== null) await app.runtime.abort(thread.conversationId);

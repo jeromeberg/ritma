@@ -149,6 +149,15 @@ Each entry gives the choice and the reason.
 - **Files are never overwritten.** A second `notes.txt` becomes `notes-1.txt`.
 - **Files saved in a workspace are not marked as outside content** when the agent opens them later. The permission check contains what they could cause.
 
+## Quick chats
+
+- **A profile in code instead of an optional agent.** Prompts, tools, budgets and recovery work as for an agent, without a special case in each.
+- **The profile belongs to the kind of thread, not to its id.** A tool that names `~quick` as an agent finds nothing.
+- **They expire instead of being deleted**, because Pi cannot delete conversations. The guide says that the text stays on disk.
+- **Expiry is computed from stored times**, so it needs no timer and is right after a restart.
+- **Only web tools.** Everything else belongs to an agent. Both tools only read, so a quick chat never waits for an approval.
+- **The monthly limit is the default of an agent and has no setting.** It is only a guard against a surprise.
+
 ## General settings
 
 - **Keys can be written from the interface but never read back.** The server only says whether a key is saved. This protects against a glance or a leaked response, not against someone who is signed in: they could point a provider at their own server.

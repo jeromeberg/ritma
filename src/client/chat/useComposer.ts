@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useState } from "react";
+import type { Attachment } from "../../shared/attachments.ts";
 import type { OpenPage } from "../../shared/plugins.ts";
 import { api } from "../api.ts";
 import {
@@ -16,6 +17,8 @@ import { threadLink } from "../useLocation.ts";
 import type { Suggestion } from "./SuggestionMenu.tsx";
 import { toAttachment, useAttachments } from "./useAttachments.ts";
 
+export type SendMessage = (text: string, files: Attachment[]) => Promise<unknown>;
+
 const AS_MESSAGE = "Put a space first to send this as a message.";
 
 function problemWithCommand({ name, argument, command }: ParsedCommand, hasFiles: boolean): string | undefined {
@@ -29,14 +32,14 @@ function problemWithMention({ id, message, contact }: Mention, hasFiles: boolean
   if (!message && !hasFiles) return `Write a message after @${id}.`;
 }
 
-export function useComposer(context: CommandContext, contacts: Contact[], page?: OpenPage) {
+export function useComposer(context: CommandContext, contacts: Contact[], page?: OpenPage, start?: SendMessage) {
   const [text, setText] = useState("");
   const [selected, setSelected] = useState(0);
   const [dismissed, setDismissed] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation>();
   const action = useAction();
   const attachments = useAttachments(action.run);
-  const parsed = parseCommand(text, context.isChat);
+  const parsed = parseCommand(text, context.kind);
   const mention = parseMention(text, contacts);
   const hasFiles = attachments.files.length > 0;
   const canSend = !action.busy && (text.trim() !== "" || hasFiles);
@@ -56,18 +59,14 @@ export function useComposer(context: CommandContext, contacts: Contact[], page?:
       setConfirmation(result ?? undefined);
     });
   };
-  const deliver = async (threadId: string, message: string, delivered?: Confirmation) => {
+  const deliver = async (post: SendMessage, message: string, delivered?: Confirmation) => {
     const { files } = attachments;
-    if (
-      !(await action.run(() =>
-        api.send(threadId, message, files.map(toAttachment), threadId === context.threadId ? page : undefined),
-      ))
-    )
-      return;
+    if (!(await action.run(() => post(message, files.map(toAttachment))))) return;
     clearIfUnchanged();
     setConfirmation(delivered);
     attachments.removeAll(files);
   };
+  const sendHere: SendMessage = start ?? ((message, files) => api.send(context.threadId, message, files, page));
   const refuse = (reason: string) =>
     action.run(async () => {
       throw new Error(reason);
@@ -80,13 +79,13 @@ export function useComposer(context: CommandContext, contacts: Contact[], page?:
     const problem = problemWithMention(mentioned, hasFiles);
     if (problem) return refuse(problem);
     const { name, chatId } = mentioned.contact!;
-    return deliver(chatId, mentioned.message, {
+    return deliver((message, files) => api.send(chatId, message, files), mentioned.message, {
       text: `Sent to ${name}.`,
       link: { href: threadLink(chatId), label: "Open the chat" },
     });
   };
 
-  const commandSuggestions = matchingCommands(text, context.isChat).map((command): Suggestion => ({
+  const commandSuggestions = matchingCommands(text, context.kind).map((command): Suggestion => ({
     label: `/${command.name}`,
     argument: command.argument,
     description: command.description,
@@ -107,7 +106,7 @@ export function useComposer(context: CommandContext, contacts: Contact[], page?:
     if (highlighted && !isCommandWithFiles) return highlighted.choose();
     if (parsed) return void sendCommand(parsed);
     if (mention) return void sendMention(mention);
-    void deliver(context.threadId, text);
+    void deliver(sendHere, text);
   };
 
   const onMenuKey = (event: KeyboardEvent) => {

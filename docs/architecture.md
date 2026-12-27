@@ -19,7 +19,7 @@ Text files hold configuration, SQLite holds activity.
 | Docker volume per plugin that keeps data | For example spreadsheets | The plugin |
 | Docker container and images `ritma-snapshot`, for agents with a computer | Its system and snapshots | The agent; you |
 
-**Everything is a thread.** The `threads` table has two kinds of row: `chat`, the one permanent conversation of an agent, and `work`, a task with a status. Both have the same messages, inspector, cost and approvals.
+**Everything is a thread.** The `threads` table has three kinds of row: `chat`, the one permanent conversation of an agent, `work`, a task with a status, and `quick`, a temporary chat without an agent. All have the same messages, inspector, cost and approvals.
 
 ```text
 threads    id, agent_id, kind, title, conversation_id, created_by, model,
@@ -92,6 +92,12 @@ The Inbox is a view, not a table. It is computed from pending approvals, threads
 `message_search` holds a copy of what you and the agents wrote, taken from the messages in `pi.sqlite`. When a run ends, the messages after `threads.newest_indexed` are added, and the mark moves in the same transaction. After each start, the same step runs over all threads in the background, page by page. This fills the index the first time and repairs it after a crash.
 
 The interface receives only unfinished threads and the newest 200 finished ones. It asks for an older thread when you open it.
+
+## Quick chats
+
+A quick chat runs with a profile made in code, `threads/quickChats.ts`, instead of an agent. `findAgent` returns it for threads of the kind `quick` and for nothing else, so it is in no list of agents and no tool can reach it. Its id `~quick` is not a valid agent id. The row is created together with the first message, and removed again if that message is refused.
+
+While an answer is being written, the thread is `doing`; afterwards it is `done` with a time. It counts as expired 24 hours after that time, or after the last event if it stopped at an error. Nothing is stored for this. `threads/lookup.ts` treats an expired chat as gone, and the check every ten seconds tells open pages. The rows and the messages in `pi.sqlite` stay.
 
 ## Attachments and clearing
 

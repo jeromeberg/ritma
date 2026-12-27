@@ -26,6 +26,8 @@ const VISIBLE_DONE_THREADS = 200;
 const IS_NEXT_IN_QUEUE =
   "(queue IS NULL OR NOT EXISTS (SELECT 1 FROM threads AS earlier WHERE earlier.queue = threads.queue AND earlier.status = 'doing'))";
 const HAS_PENDING_APPROVAL = "EXISTS (SELECT 1 FROM approvals WHERE thread_id = threads.id AND status = 'pending')";
+const IS_ANSWERING = "(status = 'doing' AND needs_you IS NULL)";
+const LAST_ACTIVITY = "COALESCE(finished_at, (SELECT MAX(at) FROM events WHERE thread_id = threads.id))";
 
 function parseJson<T>(value: SQLOutputValue | undefined): T | null {
   return typeof value === "string" ? (JSON.parse(value) as T) : null;
@@ -90,6 +92,9 @@ export function createThreadStore(database: DatabaseSync) {
           thread.createdAt,
         );
     },
+    removeUnstarted(id: string) {
+      database.prepare("DELETE FROM threads WHERE id = ? AND conversation_id IS NULL").run(id);
+    },
     get: (id: string) => findOne("id = ?", id),
     byOrigin: (origin: string) => findOne("origin = ?", origin),
     byConversation: (conversationId: number) => findOne("conversation_id = ?", conversationId),
@@ -104,9 +109,14 @@ export function createThreadStore(database: DatabaseSync) {
     ofAgent: (agentId: string) =>
       findMany("WHERE agent_id = ? AND kind = 'work' ORDER BY created_at DESC, rowid DESC LIMIT 50", agentId),
     visible: () => [
-      ...findMany("WHERE status != 'done' ORDER BY created_at DESC, rowid DESC"),
-      ...findMany("WHERE status = 'done' ORDER BY finished_at DESC LIMIT ?", VISIBLE_DONE_THREADS),
+      ...findMany("WHERE kind != 'quick' AND status != 'done' ORDER BY created_at DESC, rowid DESC"),
+      ...findMany("WHERE kind != 'quick' AND status = 'done' ORDER BY finished_at DESC LIMIT ?", VISIBLE_DONE_THREADS),
     ],
+    quickChats: (activeSince: number) =>
+      findMany(
+        `WHERE kind = 'quick' AND (${IS_ANSWERING} OR ${LAST_ACTIVITY} > ?) ORDER BY ${LAST_ACTIVITY} DESC, rowid DESC`,
+        activeSince,
+      ),
     countRunning(): number {
       const row = database
         .prepare(

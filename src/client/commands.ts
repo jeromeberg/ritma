@@ -1,4 +1,5 @@
 import { slugFrom } from "../shared/slug.ts";
+import type { ThreadKind } from "../shared/types.ts";
 import { api } from "./api.ts";
 import {
   BOOKMARKS_LINK,
@@ -16,7 +17,7 @@ import {
 import { setPrefill } from "./usePrefill.ts";
 
 export type OpenForm = (form: { kind: "thread" } | { kind: "routine"; task: string }) => void;
-export type CommandContext = { threadId: string; agentId: string; isChat: boolean; busy: boolean; openForm: OpenForm };
+export type CommandContext = { threadId: string; agentId: string; kind: ThreadKind; busy: boolean; openForm: OpenForm };
 export type Confirmation = { text: string; link?: { href: string; label: string } };
 type Outcome = Confirmation | void;
 
@@ -24,7 +25,7 @@ export type Command = {
   name: string;
   argument?: string;
   description: string;
-  chatOnly?: boolean;
+  onlyIn?: ThreadKind[];
   run: (argument: string, context: CommandContext) => Outcome | Promise<Outcome>;
 };
 
@@ -61,27 +62,37 @@ async function clear(_argument: string, { threadId, busy }: CommandContext): Pro
   await api.clear(threadId);
 }
 
-async function stop(_argument: string, { threadId, isChat, busy }: CommandContext): Promise<Outcome> {
+async function stop(_argument: string, { threadId, kind, busy }: CommandContext): Promise<Outcome> {
+  const isChat = kind !== "work";
   if (isChat && !busy) throw new Error("The agent is not working.");
   await api.act(threadId, isChat ? "stop" : "cancel");
   return { text: isChat ? "Stopped." : "Thread cancelled." };
 }
 
+const WITH_AGENT: ThreadKind[] = ["chat", "work"];
+
 const COMMANDS: Command[] = [
-  { name: "thread", argument: "task", description: "Start a thread", run: startThread },
+  { name: "thread", argument: "task", description: "Start a thread", onlyIn: WITH_AGENT, run: startThread },
   {
     name: "routine",
     argument: "task",
     description: "Create a routine that runs on a schedule",
+    onlyIn: WITH_AGENT,
     run: (task, { openForm }) => openForm({ kind: "routine", task }),
   },
   { name: "agent", argument: "name", description: "Create an agent", run: createAgent },
-  { name: "remember", argument: "text", description: "Add something to the agent's memory", run: remember },
-  { name: "skill", argument: "name", description: "Create or edit a skill", run: openSkill },
+  {
+    name: "remember",
+    argument: "text",
+    description: "Add something to the agent's memory",
+    onlyIn: WITH_AGENT,
+    run: remember,
+  },
+  { name: "skill", argument: "name", description: "Create or edit a skill", onlyIn: WITH_AGENT, run: openSkill },
   {
     name: "clear",
     description: "Forget this conversation. Memory, files and threads stay.",
-    chatOnly: true,
+    onlyIn: ["chat"],
     run: clear,
   },
   { name: "stop", description: "Stop the agent, or cancel this thread", run: stop },
@@ -93,27 +104,28 @@ const COMMANDS: Command[] = [
   {
     name: "details",
     description: "Open this agent's details",
+    onlyIn: WITH_AGENT,
     run: (_argument, { agentId }) => go(detailsLink(agentId)),
   },
   { name: "settings", description: "Open general settings", run: () => go(generalLink()) },
 ];
 
-const availableCommands = (isChat: boolean) => COMMANDS.filter(({ chatOnly }) => isChat || !chatOnly);
+const availableCommands = (kind: ThreadKind) => COMMANDS.filter(({ onlyIn }) => !onlyIn || onlyIn.includes(kind));
 
-export function matchingCommands(text: string, isChat: boolean): Command[] {
+export function matchingCommands(text: string, kind: ThreadKind): Command[] {
   const typed = /^\/([a-z-]*)$/i.exec(text)?.[1]?.toLowerCase();
-  return typed === undefined ? [] : availableCommands(isChat).filter(({ name }) => name.startsWith(typed));
+  return typed === undefined ? [] : availableCommands(kind).filter(({ name }) => name.startsWith(typed));
 }
 
 export type ParsedCommand = { name: string; argument: string; command: Command | undefined };
 
-export function parseCommand(text: string, isChat: boolean): ParsedCommand | undefined {
+export function parseCommand(text: string, kind: ThreadKind): ParsedCommand | undefined {
   const match = /^\/([a-z-]+)(?:\s+([\s\S]*))?$/i.exec(text);
   if (!match) return undefined;
   const name = match[1]!.toLowerCase();
   return {
     name,
     argument: (match[2] ?? "").trim(),
-    command: availableCommands(isChat).find((command) => command.name === name),
+    command: availableCommands(kind).find((command) => command.name === name),
   };
 }

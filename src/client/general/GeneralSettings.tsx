@@ -12,10 +12,12 @@ import { useTextConfig } from "../useTextConfig.ts";
 import { LimitSettings } from "./LimitSettings.tsx";
 import { ProviderSettings } from "./ProviderSettings.tsx";
 import { SearchSettings } from "./SearchSettings.tsx";
+import { TemporaryChatSettings } from "./TemporaryChatSettings.tsx";
 
 const SECTIONS = {
   providers: { label: "Model providers" },
   search: { label: "Web search" },
+  temporary: { label: "Temporary chats" },
   limits: { label: "Time and limits" },
 } satisfies Record<string, Tab>;
 type Section = keyof typeof SECTIONS;
@@ -26,6 +28,8 @@ function SectionContent({ section, state }: { section: Section; state: AppState 
       return <ProviderSettings chatgpt={state.chatgpt} />;
     case "search":
       return <SearchSettings />;
+    case "temporary":
+      return <TemporaryChatSettings />;
     case "limits":
       return <LimitSettings />;
   }

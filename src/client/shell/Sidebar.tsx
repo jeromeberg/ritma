@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { APP_NAME } from "../../shared/app.ts";
+import { QUICK_CHAT_NAME } from "../../shared/quickChats.ts";
 import type { IconId } from "../../shared/icons.ts";
 import type { AgentSummary, AppState } from "../../shared/types.ts";
 import { chatOf } from "../chatOf.ts";
@@ -18,6 +19,7 @@ import {
   NEW_AGENT_LINK,
   pluginLink,
   PLUGINS_LINK,
+  QUICK_CHAT_LINK,
   ROUTINES_LINK,
   threadLink,
 } from "../useLocation.ts";
@@ -29,6 +31,7 @@ type Props = {
   selectedPlugin: string | undefined;
   minimized: boolean;
   onMinimize: (minimized: boolean) => void;
+  onQuickChat: () => void;
   onSearch: () => void;
   onHelp: () => void;
   onSignOut: () => void;
@@ -109,9 +112,17 @@ function ItemContent({ icon, picture, label, minimized, badge }: ItemLook) {
   );
 }
 
-function PageItem({ href, selected, ...content }: { href: string; selected: boolean } & ItemLook) {
+type PageItemProps = ItemLook & { href: string; selected: boolean; onClick?: () => void };
+
+function PageItem({ href, selected, onClick, ...content }: PageItemProps) {
   return (
-    <a href={href} aria-current={selected ? "page" : undefined} title={content.label} className={ITEM}>
+    <a
+      href={href}
+      onClick={onClick}
+      aria-current={selected ? "page" : undefined}
+      title={content.label}
+      className={ITEM}
+    >
       <ItemContent {...content} />
     </a>
   );
@@ -132,6 +143,7 @@ export function Sidebar({
   view,
   minimized,
   onMinimize,
+  onQuickChat,
   onSearch,
   onHelp,
   onSignOut,
@@ -152,7 +164,15 @@ export function Sidebar({
           className="max-md:hidden"
         />
       </div>
-      <ul aria-label="Agents" className="grid grid-cols-1 gap-0.5">
+      <PageItem
+        href={QUICK_CHAT_LINK}
+        selected={view === "quick"}
+        onClick={onQuickChat}
+        icon="quickChat"
+        label={QUICK_CHAT_NAME}
+        minimized={minimized}
+      />
+      <ul aria-label="Agents" className="mt-3 grid grid-cols-1 gap-0.5">
         {state.agents.map((agent) => (
           <li key={agent.id}>
             <AgentItem state={state} agent={agent} selected={agent.id === selectedAgent} minimized={minimized} />

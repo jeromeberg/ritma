@@ -36,7 +36,7 @@ const attachment = z.object({
     .transform((data) => Buffer.from(data, "base64"))
     .refine(({ length }) => length <= MAX_ATTACHMENT_BYTES, `A file can have at most ${ATTACHMENT_LIMIT_TEXT}`),
 });
-const messageBody = z
+export const messageBody = z
   .object({
     page: openPage.optional(),
     text: z.string().trim(),
@@ -48,7 +48,7 @@ const imageParams = z.object({
   messageId: z.coerce.number().int(),
   index: z.coerce.number().int().min(0),
 });
-const MESSAGE_BODY_LIMIT = Math.ceil(MAX_ATTACHMENTS * MAX_ATTACHMENT_BYTES * (4 / 3)) + 1024 * 1024;
+export const MESSAGE_BODY_LIMIT = Math.ceil(MAX_ATTACHMENTS * MAX_ATTACHMENT_BYTES * (4 / 3)) + 1024 * 1024;
 const pageQuery = z.object({ before: z.coerce.number().int().optional() });
 
 async function inspectThread(app: App, id: string): Promise<Inspection> {

@@ -1,5 +1,6 @@
 const DRAWINGS = {
   inbox: "M4 13l2.5-8h11L20 13v6H4zM4 13h5l1 2.5h4l1-2.5h5",
+  quickChat: "M5 5h14v11h-7l-4 4v-4H5zM13 7.500l-3 3.500h4l-3 3",
   bookmark: "M7 4h10v16l-5-4l-5 4z",
   routine: "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 8v4l3 2",
   settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4",

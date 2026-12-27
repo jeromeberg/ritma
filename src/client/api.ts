@@ -119,6 +119,8 @@ export const api = {
   createThread: (thread: NewThread) => request<{ id: string }>("POST", "/threads", thread),
   send: (threadId: string, text: string, files: Attachment[], page?: OpenPage) =>
     request("POST", `/threads/${threadId}/messages`, { text, files, page }),
+  startQuickChat: (text: string, files: Attachment[]) =>
+    request<{ id: string }>("POST", "/quick-chats", { text, files }),
   clear: (threadId: string) => request("POST", `/threads/${threadId}/clear`),
   createAgent: (agent: NewAgent) => request<{ chatId: string }>("POST", "/agents", agent),
   settings: (agentId: string) => request<AgentSettings>("GET", `/agents/${agentId}/settings`),

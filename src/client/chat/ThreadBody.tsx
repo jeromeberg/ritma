@@ -20,6 +20,7 @@ export type ThreadBodyProps = {
   onLoadEarlier: (until?: number) => Promise<void>;
   openForm: OpenForm;
   page?: OpenPage;
+  focusComposer?: boolean;
 };
 
 function WaitingThread({ thread }: { thread: ThreadSummary }) {
@@ -57,6 +58,7 @@ function Content({ agent, thread, transcript, approvals, bookmarks, targetMessag
       transcript={transcript}
       approvals={approvals}
       bookmarks={bookmarks}
+      canBookmark={thread.kind !== "quick"}
       targetMessage={targetMessage}
       onLoadEarlier={onLoadEarlier}
     />
@@ -69,12 +71,12 @@ export function ThreadBody(props: ThreadBodyProps) {
     <>
       <Content {...props} />
       <ReportCard thread={thread} />
-      <ThreadFooter {...props} />
+      <ThreadFooter {...props} focusComposer={thread.kind === "quick"} />
     </>
   );
 }
 
-export function ThreadFooter({ thread, transcript, contacts, openForm, page }: ThreadBodyProps) {
+export function ThreadFooter({ thread, transcript, contacts, openForm, page, focusComposer }: ThreadBodyProps) {
   return (
     <>
       <NeedsYouNotice key={thread.id} thread={thread} />
@@ -84,15 +86,12 @@ export function ThreadFooter({ thread, transcript, contacts, openForm, page }: T
           threadId={thread.id}
           agentId={thread.agentId}
           busy={transcript?.live.busy ?? false}
-          isChat={thread.kind === "chat"}
+          kind={thread.kind}
+          autoFocus={focusComposer}
           openForm={openForm}
           contacts={contacts}
           page={page}
-          placeholder={
-            thread.status === "done"
-              ? "Write to reopen this thread"
-              : "Write a message, / for commands or @ for another agent"
-          }
+          placeholder={thread.kind === "work" && thread.status === "done" ? "Write to reopen this thread" : undefined}
         />
       )}
     </>

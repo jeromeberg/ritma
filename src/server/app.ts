@@ -28,8 +28,9 @@ import { renderPrompt } from "./threads/prompt.ts";
 import { recoverThreads } from "./threads/recover.ts";
 import { runDueRoutines } from "./threads/routines.ts";
 import { settleThread } from "./threads/settle.ts";
-import { conversationSetup } from "./threads/lookup.ts";
-import { installToolsets } from "./threads/toolsets.ts";
+import { conversationSetup, findAgent } from "./threads/lookup.ts";
+import { watchExpiry } from "./threads/quickChats.ts";
+import { installQuickChatTools, installToolsets } from "./threads/toolsets.ts";
 import { wakeAgents } from "./threads/wake.ts";
 import { startWaitingThreads } from "./threads/start.ts";
 
@@ -96,12 +97,13 @@ async function applyConfiguration(app: App) {
     .catch((error) => app.reportError(`A computer could not be changed: ${error}`));
   app.browsers.endUnwanted().catch((error) => app.reportError(`A browser could not be ended: ${error}`));
   app.terminals.endUnwanted().catch((error) => app.reportError(`A terminal could not be ended: ${error}`));
+  installQuickChatTools(app);
   for (const agent of app.config.agents.values()) {
     installToolsets(app, agent);
     ensureChat(app, agent.id);
   }
   for (const thread of app.store.threads.unfinished()) {
-    if (thread.conversationId === null || !app.config.agents.has(thread.agentId)) continue;
+    if (thread.conversationId === null || !findAgent(app, thread)) continue;
     await app.runtime.configureConversation(thread.conversationId, conversationSetup(app, thread));
   }
   app.changed();
@@ -219,7 +221,9 @@ export async function openApp({
     onSignInChange: app.changed,
     extraProviders,
   });
+  const noticeExpiry = watchExpiry(app);
   app.checkSchedule = async () => {
+    noticeExpiry();
     runDueRoutines(app);
     await startWaitingThreads(app);
   };

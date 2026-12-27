@@ -4,6 +4,7 @@ const KEYS = [
   ["[ and ]", "previous and next agent"],
   ["/", "write a message or a command"],
   ["Cmd+K or Ctrl+K", "search, also while you write"],
+  ["q", "quick chat"],
   ["n", "new thread"],
   ["i", "inspector or conversation"],
   ["d", "agent details"],

@@ -67,6 +67,7 @@ export const configSchema = z.strictObject({
   connectors: connectorsSchema.default({}),
   disabled_plugins: z.array(serverIdentifier).default([]),
   web_search: z.strictObject({ backend: z.literal("tavily"), api_key_env: environmentName }).optional(),
+  temporary_chats: z.strictObject({ model: modelReference.optional() }).default({}),
   limits: limits.default(limits.parse({})),
 });
 

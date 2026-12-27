@@ -2,6 +2,7 @@ import type { App } from "../app.ts";
 import type { AgentConfig } from "../config/schema.ts";
 import type { StoredThread } from "../store/threads.ts";
 import { agentOf } from "./lookup.ts";
+import { QUICK_CHAT_ID } from "./quickChats.ts";
 import { currentMonth } from "./usage.ts";
 
 const money = (dollars: number) => `$${dollars.toFixed(2)}`;
@@ -10,6 +11,8 @@ export function monthlyLimitReached(app: App, agent: AgentConfig): string | unde
   const { dollars } = app.store.usage.ofMonth(agent.id, currentMonth(app));
   const limit = agent.budget.cost_per_month;
   if (dollars < limit) return undefined;
+  if (agent.id === QUICK_CHAT_ID)
+    return `Quick chats spent ${money(dollars)} this month; their limit is ${money(limit)}. They continue next month.`;
   return `${agent.name} spent ${money(dollars)} this month; its limit is ${money(limit)}. Raise cost_per_month in agent.yaml to continue.`;
 }
 

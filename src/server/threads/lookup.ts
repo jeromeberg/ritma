@@ -5,10 +5,14 @@ import type { AgentSandbox } from "../containers/open.ts";
 import { UserError } from "../errors.ts";
 import type { ConversationSetup } from "../runtime/types.ts";
 import type { StoredThread } from "../store/threads.ts";
+import { hasExpired, quickChatProfile } from "./quickChats.ts";
+
+type Owned = Pick<Thread, "agentId" | "kind">;
 
 export function requireThread(app: App, id: string): StoredThread {
   const thread = app.store.threads.get(id);
   if (!thread) throw new UserError("This thread does not exist");
+  if (hasExpired(app, thread)) throw new UserError("This quick chat has expired. Start a new one.");
   return thread;
 }
 
@@ -18,15 +22,20 @@ export function threadOfConversation(app: App, conversationId: number): StoredTh
   return thread;
 }
 
-export const conversationOf = (app: App, threadId: string): number | null =>
-  app.store.threads.get(threadId)?.conversationId ?? null;
+export function conversationOf(app: App, threadId: string): number | null {
+  const thread = app.store.threads.get(threadId);
+  return thread && !hasExpired(app, thread) ? thread.conversationId : null;
+}
 
-export function toolsetOf({ agentId, kind }: Pick<Thread, "agentId" | "kind">): string {
+export function toolsetOf({ agentId, kind }: Owned): string {
   return `agent:${agentId}:${kind}`;
 }
 
-export function agentOf(app: App, thread: Pick<Thread, "agentId">): AgentConfig {
-  const agent = app.config.agents.get(thread.agentId);
+export const findAgent = (app: App, { agentId, kind }: Owned): AgentConfig | undefined =>
+  kind === "quick" ? quickChatProfile(app) : app.config.agents.get(agentId);
+
+export function agentOf(app: App, thread: Owned): AgentConfig {
+  const agent = findAgent(app, thread);
   if (!agent) throw new UserError(`The agent ${thread.agentId} no longer exists`);
   return agent;
 }
