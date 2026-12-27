@@ -59,7 +59,11 @@ With the `browser` tool, an agent has its own Chromium with its own cookies. Wat
 
 ## Files
 
-For agents with the `shell` or `files` tool, the Files tab shows the workspace. It starts in the folder of the open thread, or in `chat`. You can go up to `/workspace`, preview text, Markdown and images, download, upload and delete. An upload never replaces a file: a second `notes.txt` becomes `notes-1.txt`. HTML and SVG are shown as text, because files made by an agent must not run in the app.
+For agents with the `shell` or `files` tool, the Files tab shows the workspace. It starts in the folder of the open thread, or in `chat`. You can go up to `/workspace`, edit text, view images, download, upload and delete. An upload never replaces a file: a second `notes.txt` becomes `notes-1.txt`. HTML and SVG are shown as text, because files made by an agent must not run in the app.
+
+Text files open in an editor with syntax colors. Save with the button, or with Ctrl+S (Cmd+S on a Mac) while you type. Markdown files open as a preview: switch between Code and Preview, which also shows what you have not saved yet. Files over 256 KB are shown in part and cannot be edited here.
+
+If an agent changes the open file, the new text appears by itself, unless you have unsaved changes: those stay. Saving is then refused, so that the agent's work is not lost. Copy what you want to keep, press Reload and add it again.
 
 ## The terminal
 

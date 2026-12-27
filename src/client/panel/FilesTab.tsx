@@ -149,6 +149,7 @@ export function FilesTab({
         onOpenWith={({ id }) => setOpenedWith(id)}
         onClose={close}
         onDeleted={close}
+        onSaved={({ size, changedAt }) => setFile({ ...file, size, changedAt })}
       />
     );
   return <FolderView key={folder} agent={agent} folder={folder} onFolder={openFolder} onFile={setFile} />;

@@ -1,4 +1,4 @@
-import base64, json, os, shutil, signal, stat, sys, uuid
+import base64, contextlib, hashlib, json, os, shutil, signal, stat, sys, uuid
 
 ROOT = "/workspace"
 PREVIEW_BYTES = 256 * 1024
@@ -78,12 +78,21 @@ def as_text(start, is_whole):
     return None
 
 
+def fingerprint_of(source):
+    digest = hashlib.sha256()
+    while chunk := source.read(CHUNK_BYTES):
+        digest.update(chunk)
+    return digest.hexdigest()
+
+
 def preview(path):
     source, size = open_file(path)
     with source:
         start = source.read(PREVIEW_BYTES)
-    text = None if image_type(start) else as_text(start, size <= PREVIEW_BYTES)
-    return {"size": size, "imageType": image_type(start), "text": text, "isWhole": size <= PREVIEW_BYTES}
+        is_whole = not source.read(1)
+    text = None if image_type(start) else as_text(start, is_whole)
+    fingerprint = hashlib.sha256(start).hexdigest() if is_whole and text is not None else None
+    return {"size": size, "imageType": image_type(start), "text": text, "isWhole": is_whole, "fingerprint": fingerprint}
 
 
 def read(path):
@@ -141,6 +150,17 @@ def receive(path, size):
         raise Refused("The upload was interrupted")
 
 
+@contextlib.contextmanager
+def received(folder, size):
+    temporary = os.path.join(folder, f".upload-{uuid.uuid4()}")
+    try:
+        receive(temporary, size)
+        yield temporary
+    finally:
+        if os.path.lexists(temporary):
+            os.unlink(temporary)
+
+
 def publish(temporary, folder, name):
     stem, extension = os.path.splitext(name)
     for copy in range(MAX_COPIES):
@@ -158,13 +178,37 @@ def save(folder, name, size):
         raise Refused("This name cannot be used")
     target = inside(folder)
     os.makedirs(target, exist_ok=True)
-    temporary = os.path.join(target, f".upload-{uuid.uuid4()}")
-    try:
-        receive(temporary, size)
+    with received(target, size) as temporary:
         return {"name": publish(temporary, target, name)}
-    finally:
-        if os.path.lexists(temporary):
-            os.unlink(temporary)
+
+
+def writable_mode(target):
+    source, _ = open_file(target)
+    with source:
+        mode = stat.S_IMODE(os.fstat(source.fileno()).st_mode)
+    if not os.access(target, os.W_OK):
+        raise Refused("This file is read-only")
+    return mode
+
+
+def refuse_if_changed(target, base):
+    source, _ = open_file(target)
+    with source:
+        if fingerprint_of(source) != base:
+            raise Refused("This file changed after you opened it, so your text was not saved. Copy what you want to keep, then reload the file")
+
+
+def replace(path, base, size):
+    target = inside(path)
+    mode = writable_mode(target)
+    with received(os.path.dirname(target), size) as temporary:
+        os.chmod(temporary, mode)
+        with open(temporary, "rb") as source:
+            fingerprint = fingerprint_of(source)
+        info = os.stat(temporary)
+        refuse_if_changed(target, base)
+        os.replace(temporary, target)
+    return {"fingerprint": fingerprint, "size": info.st_size, "changedAt": int(info.st_mtime * 1000)}
 
 
 def remove(path):
@@ -179,7 +223,7 @@ def remove(path):
     return {}
 
 
-ACTIONS = {"list": list_folder, "preview": preview, "read": read, "save": save, "remove": remove, "collect": collect}
+ACTIONS = {"list": list_folder, "preview": preview, "read": read, "save": save, "replace": replace, "remove": remove, "collect": collect}
 
 
 def main():

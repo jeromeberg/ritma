@@ -28,7 +28,7 @@ import { Sidebar } from "./shell/Sidebar.tsx";
 import { useMediaQuery } from "./shell/useMediaQuery.ts";
 import { useStored } from "./shell/useStored.ts";
 import { IconButton } from "./ui/Button.tsx";
-import { useLeaveGuard } from "./unsavedChanges.ts";
+import { confirmLeaving, useLeaveGuard } from "./unsavedChanges.ts";
 import { chatOf } from "./chatOf.ts";
 import { useEvents } from "./useEvents.ts";
 import {
@@ -82,9 +82,12 @@ function useLayout(place: Place) {
   const [drawer, setDrawer] = useState<"left" | "right" | null>(null);
   const placeKey = JSON.stringify(place);
   useEffect(() => setDrawer(null), [placeKey, hasSidebarColumn, hasPanelColumn]);
-  const togglePanel = () =>
-    hasPanelColumn ? setPanelOpen(!panelOpen) : setDrawer(drawer === "right" ? null : "right");
-  return { hasSidebarColumn, hasPanelColumn, minimized, setMinimized, panelOpen, drawer, setDrawer, togglePanel };
+  const panelShown = hasPanelColumn ? panelOpen : drawer === "right";
+  const showPanel = (shown: boolean) => (hasPanelColumn ? setPanelOpen(shown) : setDrawer(shown ? "right" : null));
+  const togglePanel = () => {
+    if (!panelShown || confirmLeaving("panel")) showPanel(!panelShown);
+  };
+  return { hasSidebarColumn, hasPanelColumn, minimized, setMinimized, panelShown, drawer, setDrawer, togglePanel };
 }
 
 function selectAgent(state: AppState | undefined, current: string | undefined, step: number) {
@@ -164,11 +167,10 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
   });
 
   if (!state) return <p className="p-6 text-muted">{connected ? "Loading" : "Connecting"}</p>;
-  const { drawer, setDrawer, hasSidebarColumn, hasPanelColumn } = layout;
+  const { drawer, setDrawer, hasSidebarColumn, hasPanelColumn, panelShown } = layout;
   const menuButton = !hasSidebarColumn && (
     <IconButton icon="sidebarLeft" label="Open the menu" onClick={() => setDrawer("left")} />
   );
-  const panelShown = hasPanelColumn ? layout.panelOpen : drawer === "right";
   const panelButton = agent && (
     <IconButton
       icon="sidebarRight"
@@ -253,12 +255,12 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
           )}
         </div>
         {agent && panelShown && (
-          <Drawer side="right" label="Side panel" inline={hasPanelColumn} open onClose={() => setDrawer(null)}>
+          <Drawer side="right" label="Side panel" inline={hasPanelColumn} open onClose={layout.togglePanel}>
             <SidePanel
               agent={agent}
               plugins={state.plugins}
               tab={isAlwaysShown(tab.name) || tab.agentId === agent.id ? tab.name : "threads"}
-              onTab={(name) => setTab({ name, agentId: agent.id })}
+              onTab={(name) => confirmLeaving("panel") && setTab({ name, agentId: agent.id })}
               selectedThread={threadId}
               openForm={setForm}
               threads={state.threads.filter((each) => each.kind === "work" && each.agentId === agent.id)}

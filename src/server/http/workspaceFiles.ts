@@ -27,6 +27,7 @@ const path = z
 const pathQuery = z.object({ path });
 const listQuery = z.object({ path, limit: z.coerce.number().int().min(1).max(100_000) });
 const saveQuery = z.object({ folder: path, name: path });
+const replaceQuery = z.object({ path, base: z.hash("sha256") });
 const size = z.coerce.number().int().min(0);
 
 function attachmentHeader(filePath: string): string {
@@ -76,6 +77,15 @@ export function registerWorkspaceFiles(server: FastifyInstance, app: App) {
       return filesOf(request.params).save(
         folder,
         name,
+        size.parse(request.headers["content-length"]),
+        request.body as Readable,
+      );
+    });
+    uploads.put("/api/agents/:id/workspace/file", async (request) => {
+      const { path: file, base } = replaceQuery.parse(request.query);
+      return filesOf(request.params).replace(
+        file,
+        base,
         size.parse(request.headers["content-length"]),
         request.body as Readable,
       );

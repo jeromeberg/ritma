@@ -1,16 +1,20 @@
 import { useEffect } from "react";
 
-const forms = new Set<symbol>();
+type Area = "page" | "panel";
 
-export const confirmLeaving = () => forms.size === 0 || confirm("Leave without saving your changes?");
+const forms = new Map<symbol, Area>();
 
-export function useUnsavedChanges(hasChanges: boolean) {
+const hasUnsaved = (area?: Area) => (area ? [...forms.values()].includes(area) : forms.size > 0);
+
+export const confirmLeaving = (area?: Area) => !hasUnsaved(area) || confirm("Leave without saving your changes?");
+
+export function useUnsavedChanges(hasChanges: boolean, area: Area = "page") {
   useEffect(() => {
     if (!hasChanges) return;
     const form = Symbol();
-    forms.add(form);
+    forms.set(form, area);
     return () => void forms.delete(form);
-  }, [hasChanges]);
+  }, [hasChanges, area]);
 }
 
 export function useLeaveGuard() {

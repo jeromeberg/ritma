@@ -1,4 +1,4 @@
-import { type MouseEvent, type ReactNode, useEffect, useRef } from "react";
+import { type MouseEvent, type ReactNode, type SyntheticEvent, useEffect, useRef } from "react";
 import { ResizableColumn } from "./ResizableColumn.tsx";
 
 type Side = "left" | "right";
@@ -14,12 +14,16 @@ function ModalDrawer({ side, label, onClose, children }: Omit<Props, "open" | "i
   const closeOnBackdrop = (event: MouseEvent) => {
     if (event.target === element.current) onClose();
   };
+  const askToClose = (event: SyntheticEvent) => {
+    event.preventDefault();
+    onClose();
+  };
   return (
     <dialog
       ref={element}
       aria-label={label}
       onClick={closeOnBackdrop}
-      onCancel={onClose}
+      onCancel={askToClose}
       className={`fixed inset-y-0 m-0 h-dvh max-h-none max-w-[calc(100vw-2.5rem)] bg-chrome text-ink shadow-2xl ${side === "left" ? "right-auto left-0" : "right-0 left-auto"}`}
     >
       {children}

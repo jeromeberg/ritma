@@ -2,7 +2,7 @@ import type { AgentSettings, Appearance } from "../shared/agents.ts";
 import type { Attachment } from "../shared/attachments.ts";
 import type { ComputerInfo } from "../shared/computer.ts";
 import type { LiveKind } from "../shared/live.ts";
-import type { FilePreview, Folder } from "../shared/files.ts";
+import type { FilePreview, Folder, SavedFile } from "../shared/files.ts";
 import type { ConnectorSettings } from "../shared/connectors.ts";
 import { LIST_OF, type ServerKind, type ToolLists } from "../shared/mcpServers.ts";
 import type { BundledPlugin, OpenPage, PluginDetails, PluginDraft, ViewToolResult } from "../shared/plugins.ts";
@@ -35,6 +35,11 @@ async function send<T>(method: string, path: string, options: RequestInit): Prom
   if (!response.ok) throw new Error(result.error ?? `The server answered with status ${response.status}`);
   return result;
 }
+
+const asBytes = (content: Blob): RequestInit => ({
+  headers: { "content-type": "application/octet-stream" },
+  body: content,
+});
 
 export type LiveInput = Record<string, unknown> & { type: "mouse" | "key" | "text" };
 type ThreadAction = "cancel" | "continue" | "stop";
@@ -146,8 +151,10 @@ export const api = {
     send<{ name: string }>(
       "POST",
       `/agents/${agentId}/workspace/file?folder=${inQuery(folder)}&name=${inQuery(file.name)}`,
-      { headers: { "content-type": "application/octet-stream" }, body: file },
+      asBytes(file),
     ),
+  replaceFile: (agentId: string, path: string, base: string, text: string) =>
+    send<SavedFile>("PUT", `${workspacePath(agentId, "/file", path)}&base=${base}`, asBytes(new Blob([text]))),
   computer: (agentId: string) => request<ComputerInfo>("GET", `/agents/${agentId}/computer`),
   changeComputer: (agentId: string, action: ComputerAction) => {
     const [method, path] = computerRequest(action);

@@ -2,7 +2,7 @@ import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { Readable } from "node:stream";
 import { z } from "zod";
-import type { FilePreview, Folder } from "../../shared/files.ts";
+import type { FilePreview, Folder, SavedFile } from "../../shared/files.ts";
 import type { AgentSandbox, Containers } from "../containers/open.ts";
 import { UserError } from "../errors.ts";
 
@@ -11,6 +11,7 @@ type Action =
   | ["preview", string]
   | ["read", string]
   | ["save", string, string, number]
+  | ["replace", string, string, number]
   | ["remove", string]
   | ["collect", string, number, number];
 type OpenedFile = { size: number; imageType: string | null; content: Readable };
@@ -89,6 +90,8 @@ export function workspaceFiles(containers: Containers, sandbox: AgentSandbox) {
     remove: (path: string) => run(["remove", path]),
     save: (folder: string, name: string, size: number, content: Readable) =>
       run<{ name: string }>(["save", folder, name, size], TRANSFER_TIMEOUT_SECONDS, content),
+    replace: (path: string, base: string, size: number, content: Readable) =>
+      run<SavedFile>(["replace", path, base, size], TRANSFER_TIMEOUT_SECONDS, content),
     async open(path: string, signal: AbortSignal): Promise<OpenedFile> {
       const child = await containers.open(sandbox, {
         ...commandFor(["read", path]),

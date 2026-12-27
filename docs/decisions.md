@@ -75,6 +75,9 @@ Each entry gives the choice and the reason.
 
 - **Python in the container** reads the workspace, because the image has it and it handles any file name. An agent that removes Python from its computer loses files, desktop and terminal until a reset.
 - **`@xterm/xterm` and `@xterm/addon-fit`** draw the terminal. A terminal emulator is not something to write by hand. They load only when a terminal opens.
+- **CodeMirror 6** (`@codemirror/*` and `@lezer/highlight`) edits and colors text files. It works on phones, needs no worker or looser content security policy, and is much smaller than Monaco. It loads only when a text file opens, and each language only when a file needs it.
+- **Saving a file can be refused.** You and the agent work on the same files. The app sends the fingerprint of the text you opened, and the container replaces the file only if it still matches. Merging both versions could silently break code. A program that writes in the instant between this check and the replacement can still lose its change, because nothing can lock files against the agent's programs.
+- **A saved file is replaced in one step**, so nobody reads half a file. It keeps its mode, and a link keeps pointing to it, but a hard link to the old file is separated.
 - **`docker system dial-stdio` instead of `node-pty`**, which is a native module. It also follows the Docker context.
 - **One terminal per agent.** Two windows show the same one.
 - **A process tree instead of marks in the environment** to find what to stop. Services and `sudo` clear the environment, but cannot leave the tree.
