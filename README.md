@@ -22,6 +22,7 @@ A small self-hosted personal AI agent system (harness), to run on your own serve
 - **Spreadsheets**: edit spreadsheets together with your agents. Opens XLSX and CSV files.
 - **Calendar**: iCloud, other CalDAV servers, or calendars kept on your own server.
 - **Mail**: iCloud, Gmail and other IMAP/SMTP providers.
+- **3D viewer**: look at 3D models from the Files tab. Opens STL, OBJ, 3MF, PLY and GLB files.
 
 ## Installation
 

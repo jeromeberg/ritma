@@ -1,0 +1,38 @@
+.notice {
+  padding: 24px;
+}
+.model-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  & > header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  & button[aria-pressed="true"] {
+    border-color: var(--tone);
+    color: var(--tone);
+  }
+  & .canvas {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--sunken);
+    cursor: grab;
+  }
+  & .canvas:active {
+    cursor: grabbing;
+  }
+  & canvas {
+    display: block;
+  }
+  & > footer {
+    padding: 6px 12px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+  }
+}

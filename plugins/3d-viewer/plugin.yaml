@@ -1,0 +1,6 @@
+name: 3D viewer
+description: Look at 3D models from the Files tab
+icon: cube
+version: 1.0.0
+author: ritma
+opens: [stl, obj, 3mf, ply, glb]
