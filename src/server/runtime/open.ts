@@ -127,6 +127,11 @@ export async function openRuntime(options: RuntimeOptions): Promise<Runtime> {
     return conversation;
   };
 
+  const entryOf = async (id: number, messageId: number): Promise<EntryRecord | undefined> => {
+    const range = { minEntryId: messageId as EntryId, maxEntryId: messageId as EntryId };
+    return (await (await conversationOf(id)).entries(range, 1, undefined, context)).items[0];
+  };
+
   const status = async (id: number): Promise<ConversationStatus> => {
     const live = await harness.snapshot(LiveDoc, id as ConversationId, context);
     const entries = await newestEntries(await conversationOf(id));
@@ -160,9 +165,12 @@ export async function openRuntime(options: RuntimeOptions): Promise<Runtime> {
       return catalog.models.getModel(provider, modelId)?.input.includes("image") ?? false;
     },
     prepareImage,
+    async message(id, messageId) {
+      const entry = await entryOf(id, messageId);
+      return entry && toMessage(entry)[0];
+    },
     async userImage(id, messageId, index) {
-      const range = { minEntryId: messageId as EntryId, maxEntryId: messageId as EntryId };
-      return userImage((await (await conversationOf(id)).entries(range, 1, undefined, context)).items[0], index);
+      return userImage(await entryOf(id, messageId), index);
     },
     modelNames: (providerId) => catalog.models.getModels(providerId).map(({ id }) => `${providerId}/${id}`),
     setToolset(name, tools) {

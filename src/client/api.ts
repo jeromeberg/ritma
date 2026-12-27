@@ -9,6 +9,7 @@ import type { BundledPlugin, OpenPage, PluginDetails, PluginDraft, ViewToolResul
 import type { SearchResults } from "../shared/search.ts";
 import type {
   AgentFiles,
+  BookmarkedMessage,
   ConfigChange,
   Connections,
   EndpointModel,
@@ -216,6 +217,7 @@ export const api = {
   difference: (agentId: string, commit: string) =>
     request<{ difference: string }>("GET", `/agents/${agentId}/history/${commit}`),
   undo: (agentId: string, commit: string) => request("POST", `/agents/${agentId}/history/${commit}/undo`),
+  bookmarkedMessages: () => request<BookmarkedMessage[]>("GET", "/bookmarks/messages"),
   addBookmark: (threadId: string, messageId: number) => request("POST", "/bookmarks", { threadId, messageId }),
   removeBookmark: (id: number) => request("DELETE", `/bookmarks/${id}`),
   liveControl: (kind: LiveKind, agentId: string, action: "take" | "return") =>

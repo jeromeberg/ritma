@@ -73,6 +73,7 @@ export type Runtime = {
   hasModel(reference: string): boolean;
   readsImages(reference: string): boolean;
   prepareImage(reference: string, bytes: Uint8Array, mimeType: string): Promise<PreparedImage | undefined>;
+  message(conversationId: number, messageId: number): Promise<Message | undefined>;
   userImage(conversationId: number, messageId: number, index: number): Promise<ToolImage | undefined>;
   modelNames(providerId: string): string[];
   setToolset(name: string, tools: ToolDefinition[]): void;

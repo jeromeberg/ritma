@@ -1,4 +1,5 @@
-import type { Message } from "../shared/types.ts";
+import { setImmediate as letOthersRun } from "node:timers/promises";
+import type { Bookmark, BookmarkedMessage, Message } from "../shared/types.ts";
 import type { App } from "./app.ts";
 import { UserError } from "./errors.ts";
 import { conversationOf } from "./threads/lookup.ts";
@@ -7,8 +8,31 @@ const EXCERPT_LENGTH = 200;
 
 async function findMessage(app: App, threadId: string, messageId: number): Promise<Message | undefined> {
   const conversationId = conversationOf(app, threadId);
-  const page = conversationId === null ? undefined : await app.runtime.messagesBefore(conversationId, messageId + 1);
-  return page?.messages.find(({ id }) => id === messageId);
+  return conversationId === null ? undefined : app.runtime.message(conversationId, messageId);
+}
+
+function withoutToolsAndThinking(message: Message | undefined): Message | null {
+  if (message?.type === "user") return message;
+  return message?.type === "assistant" ? { ...message, thinking: "", calls: [] } : null;
+}
+
+async function readBookmarked(app: App, { threadId, messageId }: Bookmark): Promise<BookmarkedMessage> {
+  const thread = app.store.threads.get(threadId);
+  const message = await findMessage(app, threadId, messageId).catch(() => undefined);
+  return {
+    messageId,
+    thread: thread ? { agentId: thread.agentId, kind: thread.kind, title: thread.title } : null,
+    message: withoutToolsAndThinking(message),
+  };
+}
+
+export async function bookmarkedMessages(app: App): Promise<BookmarkedMessage[]> {
+  const messages: BookmarkedMessage[] = [];
+  for (const bookmark of app.store.bookmarks.all()) {
+    messages.push(await readBookmarked(app, bookmark));
+    await letOthersRun();
+  }
+  return messages;
 }
 
 export async function addBookmark(app: App, threadId: string, messageId: number) {

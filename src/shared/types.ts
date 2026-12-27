@@ -179,6 +179,12 @@ export type Message = { id: number; at: number | null } & (
   | { type: "cleared" }
 );
 
+export type BookmarkedMessage = {
+  messageId: number;
+  thread: Pick<Thread, "agentId" | "kind" | "title"> | null;
+  message: Message | null;
+};
+
 export type LiveTool = { callId: string; name: string; status: string; output: string };
 
 export type LiveState = {
