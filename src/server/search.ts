@@ -1,16 +1,28 @@
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { matcherOf, type SearchResults } from "../shared/search.ts";
-import type { Message } from "../shared/types.ts";
+import type { Message, ToolRequest } from "../shared/types.ts";
 import type { App } from "./app.ts";
 import type { IndexedMessage } from "./store/search.ts";
 import { conversationOf } from "./threads/lookup.ts";
+import { FINISH_THREAD } from "./tools/threadTools.ts";
 
 const MAX_MESSAGES = 20;
 const MAX_THREADS = 5;
 
+function reportTexts(calls: ToolRequest[]): string[] {
+  const report = calls.find(({ name }) => name === FINISH_THREAD)?.arguments;
+  return [report?.done, report?.result, report?.unresolved].filter((text) => typeof text === "string");
+}
+
+function searchableText(message: Message): string {
+  if (message.type === "user" && message.source === "user") return message.text;
+  if (message.type === "assistant") return [message.text, ...reportTexts(message.calls)].filter(Boolean).join("\n");
+  return "";
+}
+
 function toIndexed(message: Message): IndexedMessage[] {
-  const isSearchable = message.type === "assistant" || (message.type === "user" && message.source === "user");
-  return isSearchable && message.text !== "" ? [{ id: message.id, at: message.at, text: message.text }] : [];
+  const text = searchableText(message);
+  return text ? [{ id: message.id, at: message.at, text }] : [];
 }
 
 async function indexNextPage(app: App, threadId: string, conversationId: number): Promise<boolean> {

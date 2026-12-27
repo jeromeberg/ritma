@@ -119,6 +119,15 @@ test("what you and the agent wrote is found, tool calls, notes and reports are n
   assert.deepEqual(app.errors(), []);
 });
 
+test("the report of a thread is found in that thread", async (t) => {
+  const directory = createDataDirectory(t, agents("coder"));
+  const { app } = await openTestApp(t, directory, () => finishCall("The capybara won"));
+  const request = { agentId: "coder", title: "Race", task: "watch", model: null, createdByThread: null };
+  const { id } = createThread(app, request);
+  await until("it is indexed", () => found(app, "capybara").length === 1);
+  assert.equal(search(app, "capybara").messages[0]?.threadId, id);
+});
+
 test("all words have to match, the last one as a prefix, without regard to case and accents", (t) => {
   const find = openStoreAt(t, ["Le café est fermé", "CAFE is open", "the cafeteria", "Crème bru\u0302le\u0301e"]);
   assert.deepEqual(find("cafe"), ["the cafeteria", "CAFE is open", "Le café est fermé"]);

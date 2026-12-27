@@ -45,7 +45,7 @@ To send a message that starts with `/`, put a space first. Commands do not take 
 
 All words have to match, and the last one can be unfinished. Case and accents make no difference. Messages need at least 2 characters, and the newest come first.
 
-Search covers what you and the agents wrote, also in finished threads and above a cleared mark. It does not cover thinking, tool calls and their results, reports or attachments. An answer can be found once the agent has finished it.
+Search covers what you and the agents wrote, also in finished threads and above a cleared mark. The report of a thread is found in the thread itself. Search does not cover thinking, other tool calls and their results, or attachments. An answer can be found once the agent has finished it.
 
 ## Writing to another agent
 

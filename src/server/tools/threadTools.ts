@@ -89,9 +89,11 @@ export function chatThreadTools(actions: ThreadActions): ToolDefinition[] {
   ];
 }
 
+export const FINISH_THREAD = "finish_thread";
+
 export function finishThreadTool(actions: ThreadActions): ToolDefinition {
   return builtinTool({
-    name: "finish_thread",
+    name: FINISH_THREAD,
     description:
       "End this thread with a short report. Call it once, on its own, when the work is done or cannot be done.",
     parameters: z.object({
