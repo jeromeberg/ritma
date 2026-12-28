@@ -9,6 +9,7 @@ import { type Tab, Tabs } from "../ui/Tabs.tsx";
 import { confirmLeaving } from "../unsavedChanges.ts";
 import { generalLink } from "../useLocation.ts";
 import { useTextConfig } from "../useTextConfig.ts";
+import { AppVersion } from "./AppVersion.tsx";
 import { ChatSettings } from "./ChatSettings.tsx";
 import { LimitSettings } from "./LimitSettings.tsx";
 import { ProviderSettings } from "./ProviderSettings.tsx";
@@ -27,7 +28,12 @@ type Section = keyof typeof SECTIONS;
 function SectionContent({ section, state }: { section: Section; state: AppState }): ReactNode {
   switch (section) {
     case "general":
-      return <TimeSettings />;
+      return (
+        <>
+          <TimeSettings />
+          <AppVersion />
+        </>
+      );
     case "providers":
       return <ProviderSettings chatgpt={state.chatgpt} />;
     case "search":

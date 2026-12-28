@@ -15,6 +15,7 @@ The app runs on your own computer or server. This page is for the person who run
 | Update | `git pull`, then `docker compose up --build --detach` | Stop, `git pull`, `npm install`, `npm run build`, `npm run build:image`, `npm start` |
 | Read log | `docker compose logs --follow app` | In the terminal |
 
+- The installed version is at the bottom of **General settings > General**.
 - Never run Docker Compose and Node.js at the same time: both use `~/.ritma`.
 - To change from Docker Compose to Node.js on Linux, first run `sudo chown -R "$USER" ~/.ritma`.
 - Do not run Docker's `prune` commands while the app is stopped. They can delete agents' computers and files.

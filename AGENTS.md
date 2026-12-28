@@ -17,6 +17,7 @@
 | `npm run dev` | Client with live reload; needs the server or demo running |
 | `npm run smoke -- anthropic/claude-haiku-5-5` | Optional. One short thread with a real model, using your data directory's keys. Costs money |
 | `npm run docs:dev` | Documentation website with live reload. `npm run docs:build` builds it and finds dead links |
+| `npm version minor -m "chore: release %s"` | Raise the version shown in General settings, commit and tag it. Only when asked |
 | `node spikes/runtime.ts` | Check that Pi recovers after a crash. Run it before upgrading Pi |
 
 ## Conventions
