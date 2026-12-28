@@ -85,6 +85,11 @@
     },
     "@ironcalc/nodejs-linux-arm-musleabihf": "0.5.1",
     "@ironcalc/nodejs-linux-arm64-musl": "0.5.1",
-    "@ironcalc/nodejs-linux-x64-musl": "0.5.1"
+    "@ironcalc/nodejs-linux-x64-musl": "0.5.1",
+    "@docsearch/react": {
+      "react": "$react",
+      "react-dom": "$react-dom",
+      "@types/react": "$@types/react"
+    }
   }
 }
