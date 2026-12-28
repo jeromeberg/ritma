@@ -2,6 +2,7 @@ import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import type { Readable } from "node:stream";
 import { APP_NAME } from "../../shared/app.ts";
+import { UserError } from "../errors.ts";
 import { type Computers, openComputers } from "./computers.ts";
 import { type McpServerContainers, openMcpServerContainers } from "./mcpServers.ts";
 import {
@@ -37,6 +38,8 @@ export type Containers = {
   startBrowser(agentId: string, limits: ContainerLimits): Promise<string>;
   stopBrowser(agentId: string): Promise<void>;
   isAlive(name: string): Promise<boolean>;
+  requireDocker(): Promise<void>;
+  removeAgent(agentId: string): Promise<void>;
   close(): Promise<void>;
 };
 
@@ -197,6 +200,21 @@ export function openContainers(dataDirectory: string, reportError: (message: str
       const child = dockerStream(args, { timeoutSeconds: command.timeoutSeconds });
       child.once("close", finished).once("error", finished);
       return child;
+    },
+    async requireDocker() {
+      await dockerOrThrow(["version"]).catch(() => {
+        throw new UserError("Docker does not answer, and the agent's files are there. Start it, then try again.");
+      });
+    },
+    async removeAgent(agentId) {
+      await cleaned;
+      await running.get(agentId)?.name.catch(() => undefined);
+      running.delete(agentId);
+      await computers.remove(agentId);
+      const names = [nameOf(agentId), browserOf(agentId)];
+      await docker(["rm", "--force", ...names]);
+      await docker(["network", "rm", ...names]);
+      await dockerOrThrow(["volume", "rm", "--force", ...names]);
     },
     async close() {
       mcpServers.close();

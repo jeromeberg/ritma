@@ -5,6 +5,7 @@ import { networkInterfaces } from "node:os";
 import type { App } from "../src/server/app.ts";
 import type { AddressInfo } from "node:net";
 import type { ComputerInfo } from "../src/shared/computer.ts";
+import { deleteAgent } from "../src/server/deleteAgent.ts";
 import { decide } from "../src/server/permissions/decide.ts";
 import type { Script } from "../src/server/runtime/scripted.ts";
 import { sendMessage } from "../src/server/threads/control.ts";
@@ -346,4 +347,20 @@ test("a computer needs my decision", async (t) => {
     401,
   );
   await call("PATCH", "/api/agents/locked/settings", { computer: false });
+});
+
+test("deleting an agent deletes its computer, snapshots and files", async (t) => {
+  const { app, instance } = await openComputerApp(t);
+  await shell(app, "echo kept > /workspace/note.txt");
+  await app.containers.computers.snapshot("pc");
+  assert.equal((await app.containers.computers.info("pc")).snapshots.length, 1);
+
+  await deleteAgent(app, "pc");
+
+  assert.deepEqual(app.errors(), []);
+  const name = `ritma-${instance}-pc`;
+  assert.equal(docker("ps", "--all", "--quiet", "--filter", `name=${name}`), "");
+  assert.equal(docker("volume", "ls", "--quiet", "--filter", `name=${name}`), "");
+  assert.equal(docker("network", "ls", "--quiet", "--filter", `name=${name}`), "");
+  assert.equal(docker("image", "ls", "--quiet", "--filter", `reference=ritma-snapshot:${instance}-pc.*`), "");
 });

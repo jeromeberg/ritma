@@ -12,6 +12,7 @@ export type SignInStore = {
   refreshOnce(owner: ServerOwner, refresh: () => Promise<void>): Promise<void>;
   remove(owner: ServerOwner): void;
   ownersOf(id: string): string[];
+  serversOf(owner: string): string[];
   secretsOf(owner: ServerOwner): string[];
 };
 
@@ -54,6 +55,8 @@ export function openSignInStore(path: string): SignInStore {
     },
     ownersOf: (id) =>
       [...saved.keys()].filter((key) => key.endsWith(`/${id}`)).map((key) => key.slice(0, -id.length - 1)),
+    serversOf: (owner) =>
+      [...saved.keys()].filter((key) => key.startsWith(`${owner}/`)).map((key) => key.slice(owner.length + 1)),
     secretsOf(owner) {
       const { client, tokens } = saved.get(keyOf(owner)) ?? {};
       return [client?.client_secret, tokens?.access_token, tokens?.refresh_token, tokens?.id_token].filter(

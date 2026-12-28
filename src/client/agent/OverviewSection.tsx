@@ -1,10 +1,13 @@
 import { THINKING_LEVELS, type ThinkingLevel } from "../../shared/agents.ts";
+import { ORCHESTRATOR_ID } from "../../shared/app.ts";
+import type { AgentSummary } from "../../shared/types.ts";
 import { api } from "../api.ts";
 import { AppearancePicker } from "../AppearancePicker.tsx";
 import { FileEditor } from "../FileEditor.tsx";
 import { ModelPicker } from "../models/ModelPicker.tsx";
 import { Field, Select } from "../ui/Field.tsx";
 import { SavedInput } from "../ui/SavedInput.tsx";
+import { DeleteAgent } from "./DeleteAgent.tsx";
 import { Section } from "./Section.tsx";
 import { type SettingsFields, SettingsForm } from "./SettingsForm.tsx";
 
@@ -51,7 +54,8 @@ function IdentityFields({ draft, change, defaultModel }: SettingsFields & { defa
   );
 }
 
-export function OverviewSection({ agentId, defaultModel }: { agentId: string; defaultModel: string | null }) {
+export function OverviewSection({ agent, defaultModel }: { agent: AgentSummary; defaultModel: string | null }) {
+  const agentId = agent.id;
   return (
     <>
       <Section title="Prompt" lead="Who the agent is and how it should work. It is sent with every message.">
@@ -69,6 +73,7 @@ export function OverviewSection({ agentId, defaultModel }: { agentId: string; de
           {(fields) => <IdentityFields {...fields} defaultModel={defaultModel} />}
         </SettingsForm>
       </Section>
+      {agentId !== ORCHESTRATOR_ID && <DeleteAgent agent={agent} />}
     </>
   );
 }

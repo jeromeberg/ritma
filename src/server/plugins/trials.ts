@@ -17,6 +17,7 @@ const noSignIns: SignInStore = {
   refreshOnce: async () => undefined,
   remove: () => undefined,
   ownersOf: () => [],
+  serversOf: () => [],
   secretsOf: () => [],
 };
 

@@ -124,6 +124,7 @@ export const api = {
     request<{ id: string }>("POST", "/quick-chats", { text, files }),
   clear: (threadId: string) => request("POST", `/threads/${threadId}/clear`),
   createAgent: (agent: NewAgent) => request<{ chatId: string }>("POST", "/agents", agent),
+  deleteAgent: (agentId: string) => request("DELETE", `/agents/${agentId}`),
   settings: (agentId: string) => request<AgentSettings>("GET", `/agents/${agentId}/settings`),
   changeSettings: (agentId: string, changes: Partial<AgentSettings>) =>
     request<AgentSettings>("PATCH", `/agents/${agentId}/settings`, changes),

@@ -8,9 +8,11 @@ An agent is a permanent assistant with its own chat, prompt, memory, skills, fil
 
 **Ritma** is the main agent: only Ritma can configure the app and give work to other agents.
 
-- **Create one:** click **New agent**, or ask Ritma. A new agent has no tools until you turn them on.
+- **Create one:** click **New agent**, or ask Ritma. A new agent starts with files and web pages, and with web search if its key is set. You can change its tools before you create it.
 - **Change it:** click the title above its chat to open its details. **Text config** there shows its files, and **History** undoes changes.
-- **Remove it:** delete its own computer under **Tools**, if it has one, then the folder `~/.ritma/agents/<id>` on the server. There is no button for this, and agents cannot do it. Its workspace stays in a Docker volume until you delete it with `docker volume rm`.
+- **Delete it:** click **Delete agent** at the end of **Overview** in its details. Only you can do this, and Ritma cannot be deleted.
+
+Deleting an agent stops its work and removes its settings, memory, skills, routines, computer, snapshots, browser profile and connector sign-ins. It also deletes every file in its workspace for good. Its settings, memory and skills stay in the Git history of `~/.ritma`, and its old chats stay in the search. Its id cannot be used again.
 
 ## Files of an agent
 

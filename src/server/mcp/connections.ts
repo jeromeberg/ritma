@@ -43,6 +43,7 @@ export type McpConnections = {
   finishSignIn(answer: SignInAnswer): Promise<void>;
   signOut(owner: ServerOwner): Promise<void>;
   forget(id: string): void;
+  forgetAgent(agentId: string): void;
   deleteData(pluginId: string): Promise<void>;
   ready(): Promise<unknown>;
   close(): Promise<void>;
@@ -198,6 +199,10 @@ export function createMcpConnections(
     forget(id) {
       const owners = new Set([YOU, ...app.config.agents.keys(), ...signInStore.ownersOf(id)]);
       for (const owner of owners) forget({ owner, id });
+    },
+    forgetAgent(agentId) {
+      const servers = new Set([...sourcesOf(app.config).map(({ id }) => id), ...signInStore.serversOf(agentId)]);
+      for (const id of servers) forget({ owner: agentId, id });
     },
     async deleteData(pluginId) {
       const remove = () => app.containers.mcpServers.removeData(pluginId);

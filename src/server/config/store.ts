@@ -18,7 +18,7 @@ import {
   readText,
   undoneFiles,
 } from "./edit.ts";
-import { changePluginFiles, removePluginFiles } from "./editPlugin.ts";
+import { changePluginFiles, removeFolder } from "./editPlugin.ts";
 import { editYaml, removeKeys, setListed } from "./editYaml.ts";
 import type { HashCache, PluginConfig } from "./plugin.ts";
 import { diskFolder, type PluginFiles, readPluginFiles, firstEntries } from "./pluginFolder.ts";
@@ -37,6 +37,7 @@ export type ConfigStore = {
   readGlobalFile(): string;
   editGlobalFile(change: (current: string) => string, author?: string): Promise<void>;
   createAgent(agentId: string, files: FileChanges, author?: string): Promise<void>;
+  removeAgent(agentId: string): Promise<void>;
   readFile(agentId: string, file: AgentFile): string;
   editFile(agentId: string, file: AgentFile, change: (current: string) => string, author: string): Promise<void>;
   removeSkill(agentId: string, file: SkillFile, author: string): Promise<void>;
@@ -192,7 +193,7 @@ export async function openConfigStore(directory: string): Promise<ConfigStore> {
     const changed: string[] = [];
     for (const agent of users) changed.push(...(await removeFromAgent(agent.id, kind, id)));
     changed.push(...(await removeFromGlobal(kind, id)));
-    return kind === "plugin" ? [...changed, ...removePluginFiles(directory, id)] : changed;
+    return kind === "plugin" ? [...changed, ...removeFolder(directory, pluginFolderPath(id))] : changed;
   };
 
   const setConnector = (id: string, settings: ConnectorSettings) => {
@@ -234,6 +235,8 @@ export async function openConfigStore(directory: string): Promise<ConfigStore> {
         author,
         `Create ${agentId}`,
       ),
+    removeAgent: (agentId) =>
+      change(async () => removeFolder(directory, `agents/${agentId}`), "user", `Delete ${agentId}`),
     readFile: (agentId, file) => readAgentFile(directory, agentId, file),
     editFile: (agentId, file, edit, author) =>
       changeAgent(

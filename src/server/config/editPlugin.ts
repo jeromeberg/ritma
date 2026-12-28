@@ -45,8 +45,7 @@ export async function changePluginFiles(directory: string, id: string, files: Pl
   return [...new Set([...before, ...[...files.keys()].map((path) => `${folder}/${path}`)])];
 }
 
-export function removePluginFiles(directory: string, id: string): string[] {
-  const folder = pluginFolderPath(id);
+export function removeFolder(directory: string, folder: string): string[] {
   const paths = pathsOf(directory, folder);
   replaceFolder(join(directory, folder), join(directory, "state"), null);
   return paths;

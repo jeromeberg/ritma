@@ -23,7 +23,7 @@ type Props = { agent: AgentSummary; state: AppState; section: string; item: stri
 const SECTIONS: Record<string, { label: string; render: (props: Props) => ReactNode }> = {
   overview: {
     label: "Overview",
-    render: ({ agent, state }) => <OverviewSection agentId={agent.id} defaultModel={state.defaultModel} />,
+    render: ({ agent, state }) => <OverviewSection agent={agent} defaultModel={state.defaultModel} />,
   },
   memory: { label: "Memory", render: ({ agent, state }) => <MemorySection agent={agent} limit={state.memoryLimit} /> },
   skills: { label: "Skills", render: ({ agent, item }) => <SkillsSection agent={agent} item={item} /> },
@@ -41,6 +41,14 @@ function DetailsHeader({ agent, state, children }: Pick<Props, "agent" | "state"
   const chat = chatOf(state.threads, agent.id);
   return (
     <header className="flex flex-wrap items-center gap-4">
+      {chat && (
+        <div className="basis-full">
+          <a href={threadLink(chat.id)} className={`${buttonClass("quiet")} -ml-3`}>
+            <Icon name="chevronLeft" className="size-4" />
+            Back to chat
+          </a>
+        </div>
+      )}
       <Avatar {...agent} size="large" />
       <div className="min-w-0 flex-1 basis-52">
         <h1 className="text-xl tracking-tight wrap-anywhere">{agent.name}</h1>
@@ -52,12 +60,6 @@ function DetailsHeader({ agent, state, children }: Pick<Props, "agent" | "state"
           <Icon name="routine" className="size-4" />
           Routines
         </a>
-        {chat && (
-          <a href={threadLink(chat.id)} className={buttonClass()}>
-            <Icon name="chevronLeft" className="size-4" />
-            Back to chat
-          </a>
-        )}
       </div>
     </header>
   );

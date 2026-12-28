@@ -106,6 +106,8 @@ export function createThreadStore(database: DatabaseSync) {
       )[0],
     hasWaitingIn: (queue: string) => findOne("status = 'todo' AND queue = ?", queue) !== undefined,
     unfinished: () => findMany("WHERE status = 'doing' ORDER BY created_at, rowid"),
+    unfinishedOf: (agentId: string) =>
+      findMany("WHERE agent_id = ? AND kind != 'quick' AND status != 'done' ORDER BY created_at, rowid", agentId),
     ofAgent: (agentId: string) =>
       findMany("WHERE agent_id = ? AND kind = 'work' ORDER BY created_at DESC, rowid DESC LIMIT 50", agentId),
     visible: () => [
