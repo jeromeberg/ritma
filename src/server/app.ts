@@ -120,7 +120,7 @@ function createChangeFeed() {
   };
 }
 
-function createErrorLog(changed: () => void) {
+function createErrorLog(now: () => number, changed: () => void) {
   let errors: ConfigProblem[] = [];
   return {
     errors: () => errors,
@@ -130,9 +130,10 @@ function createErrorLog(changed: () => void) {
     },
     reportError(message: string) {
       console.error(message);
-      errors = [...errors.filter((error) => error.message !== message), { path: SERVER_PROBLEM, message }].slice(
-        -KEPT_ERRORS,
-      );
+      errors = [
+        ...errors.filter((error) => error.message !== message),
+        { path: SERVER_PROBLEM, message, at: now() },
+      ].slice(-KEPT_ERRORS);
       changed();
     },
   };
@@ -179,7 +180,7 @@ export async function openApp({
   const stateDirectory = join(directory, "state");
   const secrets = openSecrets(directory);
   const feed = createChangeFeed();
-  const errorLog = createErrorLog(feed.changed);
+  const errorLog = createErrorLog(now, feed.changed);
   let closing = false;
 
   const parts = {

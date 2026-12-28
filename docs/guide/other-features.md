@@ -8,7 +8,7 @@ These features are for you. Agents have no tools for them, but what they need fr
 
 ## Inbox
 
-The Inbox shows everything that waits for you, from all agents. Open it in the sidebar or press `a`.
+The Inbox shows everything that waits for you, from all agents. Open it in the sidebar or press `a`. Requests from agents and server errors show when they arrived.
 
 | Item | What to do |
 | --- | --- |

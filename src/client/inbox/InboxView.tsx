@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { AgentSummary, AppState, SignInState, ThreadSummary } from "../../shared/types.ts";
 import { Avatar } from "../Avatar.tsx";
 import { ChatGPTSignIn } from "../general/ChatGPTSignIn.tsx";
+import { formatTime } from "../format.ts";
 import { DraftNotice } from "../plugins/DraftNotice.tsx";
 import { ConnectorSignIn } from "./ConnectorSignIn.tsx";
 import { EmptyNote } from "../ui/Notes.tsx";
@@ -25,8 +26,10 @@ const SYSTEM_ICONS: Record<InboxItem["kind"], IconName> = {
   problem: "alert",
 };
 
-const placeOf = (thread: ThreadSummary | undefined) =>
-  thread?.kind === "work" ? `In the thread ${thread.title}` : "In the main chat";
+const originOf = (thread: ThreadSummary | undefined, at: number | undefined) =>
+  [thread?.kind === "work" ? `In the thread ${thread.title}` : "In the main chat", at && formatTime(at)]
+    .filter(Boolean)
+    .join(", ");
 
 function ConversationLink({ threadId }: { threadId: string }) {
   return (
@@ -41,7 +44,11 @@ function ItemContent({ item, chatgpt }: { item: InboxItem; chatgpt: SignInState 
     case "approval":
       return (
         <>
-          <ApprovalCard approval={item.approval} agent={item.agent} origin={placeOf(item.thread)} />
+          <ApprovalCard
+            approval={item.approval}
+            agent={item.agent}
+            origin={originOf(item.thread, item.approval.createdAt)}
+          />
           <ConversationLink threadId={item.approval.threadId} />
         </>
       );
@@ -50,7 +57,7 @@ function ItemContent({ item, chatgpt }: { item: InboxItem; chatgpt: SignInState 
       return (
         <>
           <ThreadRequest thread={item.thread} agent={item.agent} needsYou={item.needsYou} />
-          <p className="text-xs text-muted">{placeOf(item.thread)}</p>
+          <p className="text-xs text-muted">{originOf(item.thread, item.needsYou.at)}</p>
           <ConversationLink threadId={item.thread.id} />
         </>
       );

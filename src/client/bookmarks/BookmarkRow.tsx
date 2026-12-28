@@ -58,8 +58,9 @@ export function BookmarkRow({ bookmark, message, origin: { agent, place } }: Pro
         <ErrorNote>{error}</ErrorNote>
       </div>
       <IconButton
-        icon="trash"
+        icon="bookmark"
         label="Remove bookmark"
+        className="shrink-0 text-tone [&>svg]:fill-current"
         disabled={busy}
         onClick={() => run(() => api.removeBookmark(bookmark.id))}
       />

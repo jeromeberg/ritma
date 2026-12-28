@@ -6,6 +6,7 @@ import type { AttachedContent, PreparedImage } from "../runtime/types.ts";
 import type { StoredThread } from "../store/threads.ts";
 import { markUntrusted } from "../tools/untrusted.ts";
 import { agentOf, hasWorkspace, sandboxOf, workingDirectory } from "./lookup.ts";
+import { countWorkspaceChange } from "./workspaceChange.ts";
 
 export type AttachedFile = { name: string; type: string; data: Buffer };
 type CheckedFile = AttachedFile & { prepared: PreparedImage | undefined; text: string | undefined };
@@ -70,6 +71,7 @@ async function saveFile(
     timeoutSeconds: SAVE_TIMEOUT_SECONDS,
   });
   if (code !== 0) throw new UserError(`${name} could not be saved. ${stderr.trim()}`.trim());
+  countWorkspaceChange(app, agent.id);
   return stdout;
 }
 

@@ -1,6 +1,7 @@
 import { GLOBAL_FILE, SERVER_PROBLEM } from "../../shared/configFiles.ts";
 import type { ConfigProblem } from "../../shared/types.ts";
 import { api } from "../api.ts";
+import { formatTime } from "../format.ts";
 import { Button } from "../ui/Button.tsx";
 import { ErrorNote } from "../ui/Notes.tsx";
 import { useAction } from "../useAction.ts";
@@ -25,7 +26,7 @@ function DismissErrors() {
   );
 }
 
-export function ProblemNote({ problem: { path, message } }: { problem: ConfigProblem }) {
+export function ProblemNote({ problem: { path, message, at } }: { problem: ConfigProblem }) {
   const link = placeToFix(path);
   const isServerError = path === SERVER_PROBLEM;
   return (
@@ -34,6 +35,7 @@ export function ProblemNote({ problem: { path, message } }: { problem: ConfigPro
         {isServerError ? "Something failed on the server" : `Problem in ${path}`}
       </p>
       <pre className="text-muted">{message}</pre>
+      {at !== undefined && <p className="text-xs text-muted">{formatTime(at)}</p>}
       {link && (
         <a className="justify-self-start text-tone hover:underline" href={link}>
           Open the settings

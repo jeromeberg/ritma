@@ -4,6 +4,7 @@ import { countInbox, inboxItems } from "../src/client/inbox/items.ts";
 import type { ConnectorSummary } from "../src/shared/connectors.ts";
 import type { PluginDraftSummary } from "../src/shared/plugins.ts";
 import type { AgentSummary, AppState, Approval, NeedsYou, ServerStatus, ThreadSummary } from "../src/shared/types.ts";
+import { createDataDirectory, openTestApp } from "./support/app.ts";
 
 const server = (name: string, status: ServerStatus["status"]): ServerStatus => ({
   name,
@@ -73,4 +74,14 @@ test("the inbox lists everything that needs you once, most urgent first", () => 
   );
   assert.equal(countInbox(BUSY), 8);
   assert.equal(new Set(inboxItems(BUSY).map(({ key }) => key)).size, 8);
+});
+
+test("a server error keeps the time it was last seen", async (t) => {
+  let time = 1_000;
+  const directory = createDataDirectory(t, { agents: { coder: {} } });
+  const { app } = await openTestApp(t, directory, () => ({ text: "ok" }), { now: () => time });
+  app.reportError("The disk is full");
+  time = 2_000;
+  app.reportError("The disk is full");
+  assert.deepEqual(app.errors(), [{ path: "server", message: "The disk is full", at: 2_000 }]);
 });

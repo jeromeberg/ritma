@@ -12,10 +12,11 @@ const setup = (budget: Record<string, number>) => ({ agents: { coder: { tools: [
 
 test("a thread stops at its turn limit and continues when told to", async (t) => {
   const script: Script = (r, signal) => (toolResults(r).length >= 5 ? finishCall() : listForever(r, signal));
-  const { app } = await openTestApp(t, createDataDirectory(t, setup({ turns_per_run: 3 })), script);
+  const at = Date.now();
+  const { app } = await openTestApp(t, createDataDirectory(t, setup({ turns_per_run: 3 })), script, { now: () => at });
   const { id } = createThread(app, request);
   const needsYou = await until("it pauses", () => app.store.threads.get(id)?.needsYou);
-  assert.deepEqual(needsYou, { kind: "budget", detail: "The run reached its limit of 3 turns." });
+  assert.deepEqual(needsYou, { kind: "budget", detail: "The run reached its limit of 3 turns.", at });
   await continueThread(app, id);
   await until("it is done", () => app.store.threads.get(id)?.status === "done");
 });
@@ -37,12 +38,12 @@ async function openPricedApp(
 }
 
 test("a thread stops at its cost limit; continuing extends it", async (t) => {
-  const { app } = await openPricedApp(t, { cost_per_thread: 0.025 }, () => ({
-    call: { name: "web_fetch", arguments: { url: "http://10.0.0.1/" } },
-  }));
+  const at = Date.now();
+  const callForever = () => ({ call: { name: "web_fetch", arguments: { url: "http://10.0.0.1/" } } });
+  const { app } = await openPricedApp(t, { cost_per_thread: 0.025 }, callForever, () => at);
   const { id } = createThread(app, request);
   const needsYou = await until("it pauses", () => app.store.threads.get(id)?.needsYou);
-  assert.deepEqual(needsYou, { kind: "budget", detail: "This thread spent $0.03; its limit is $0.03." });
+  assert.deepEqual(needsYou, { kind: "budget", detail: "This thread spent $0.03; its limit is $0.03.", at });
   assert.equal(app.store.usage.ofThread(id).dollars.toFixed(2), "0.03");
   await continueThread(app, id);
   await until("it pauses again", () => app.store.threads.get(id)?.needsYou);

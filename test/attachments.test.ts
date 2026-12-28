@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import type { App } from "../src/server/app.ts";
+import { describeState } from "../src/server/http/state.ts";
 import type { ScriptedRequest } from "../src/server/runtime/scripted.ts";
 import { safeName } from "../src/server/threads/attach.ts";
 import { PIXEL } from "./support/pixel.ts";
@@ -110,6 +111,7 @@ test("files are saved in the agent's own workspace without overwriting", async (
   ];
   const sent = await call("POST", `/api/threads/${chatOf(app, "alice").id}/messages`, { text: "keep these", files });
   assert.equal(sent.status, 200, sent.body);
+  assert.equal(describeState(app).agents.find(({ id }) => id === "alice")?.workspaceChanges, files.length);
   const [message] = await until("it is stored", async () =>
     (await userMessages(app, "alice")).length > 0 ? userMessages(app, "alice") : undefined,
   );

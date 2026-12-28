@@ -10,7 +10,7 @@ export type ThreadStatus = "todo" | "doing" | "done";
 export type When = { kind: "now" } | { kind: "tonight" } | { kind: "at"; time: number };
 export type Outcome = "succeeded" | "failed" | "cancelled";
 export type Report = { done: string; result: string; unresolved: string };
-export type NeedsYou = { kind: "question" | "budget" | "uncertain" | "error"; detail: string };
+export type NeedsYou = { kind: "question" | "budget" | "uncertain" | "error"; detail: string; at?: number };
 export type Cost = { dollars: number; hasUnknown: boolean; tokens: number };
 
 export type Thread = {
@@ -120,7 +120,7 @@ export type Bookmark = {
 export type AgentFiles = { "agent.yaml": string; "prompt.md": string; "memory.md": string; "routines.yaml": string };
 export type ConfigChange = { commit: string; author: string; at: number; message: string };
 
-export type ConfigProblem = { path: string; message: string; secret?: string };
+export type ConfigProblem = { path: string; message: string; secret?: string; at?: number };
 
 export type Connection = { id: string; connected: boolean; needsKey: boolean; hasKey: boolean; models: string[] };
 export type Connections = {

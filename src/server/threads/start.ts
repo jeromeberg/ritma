@@ -34,7 +34,7 @@ export async function submitTask(app: App, thread: StoredThread) {
 
 async function startThread(app: App, thread: StoredThread) {
   const limit = monthlyLimitReached(app, agentOf(app, thread));
-  if (limit) return app.store.threads.setNeedsYou(thread.id, { kind: "budget", detail: limit });
+  if (limit) return app.store.threads.setNeedsYou(thread.id, { kind: "budget", detail: limit, at: app.now() });
   await ensureConversation(app, thread);
   app.store.threads.markDoing(thread.id, app.now());
   app.store.events.record(thread.id, app.now(), "started");
@@ -49,7 +49,11 @@ async function startNext(app: App): Promise<boolean> {
     const thread = app.store.threads.get(next.id);
     if (thread?.status !== "todo") return;
     await startThread(app, thread).catch((error) => {
-      app.store.threads.setNeedsYou(thread.id, { kind: "error", detail: String(error.message ?? error) });
+      app.store.threads.setNeedsYou(thread.id, {
+        kind: "error",
+        detail: String(error.message ?? error),
+        at: app.now(),
+      });
     });
   });
   app.changed();
