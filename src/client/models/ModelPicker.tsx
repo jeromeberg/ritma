@@ -29,7 +29,7 @@ export function ModelPicker({ value, fallback, onChange }: Props) {
         onClick={() => setIsOpen(true)}
         className={`${CONTROL} flex items-center gap-2 text-left max-md:min-h-10`}
       >
-        <span className="min-w-0 flex-1 truncate">
+        <span className="min-w-0 flex-1 truncate contain-inline-size">
           {value ?? fallback.label}
           {value === null && fallback.model && <span className="text-muted"> ({fallback.model})</span>}
         </span>
