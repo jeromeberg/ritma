@@ -48,5 +48,6 @@ Single keys work while you are not writing.
 | `p`               | Plugins                            |
 | `c`               | Connectors                         |
 | `g`               | General settings                   |
+| `Cmd+Return`, `Ctrl+Return` | Send the message, also on a tablet |
 | `Esc`             | Leave a text field, close a drawer |
 | `?`               | Show the shortcuts                 |

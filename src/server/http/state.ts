@@ -12,6 +12,7 @@ import { summarizePlugin } from "../plugins/summary.ts";
 import { summarizeRoutines } from "../threads/routines.ts";
 import { hasWorkspace, requireThread } from "../threads/lookup.ts";
 import { currentQuickChats } from "../threads/quickChats.ts";
+import { quickChatThinking, thinkingOf } from "../threads/thinking.ts";
 import { currentMonth } from "../threads/usage.ts";
 
 function summarizeAgent(app: App, agent: AgentConfig): AgentSummary {
@@ -48,6 +49,7 @@ function summarizeThread(app: App, thread: StoredThread, approvals: Pick<Approva
   const { origin: _origin, conversationId, costAllowance: _allowance, ...visible } = thread;
   return {
     ...visible,
+    thinking: thinkingOf(app, thread),
     hasConversation: conversationId !== null,
     cost: app.store.usage.ofThread(thread.id),
     pendingApprovals: approvals.filter((approval) => approval.threadId === thread.id).length,
@@ -81,6 +83,7 @@ export function describeState(app: App): AppState {
     memoryLimit: app.config.global.limits.memory_characters,
     defaultModel: defaultModel(app.config) ?? null,
     newAgentTools: newAgentTools(app),
+    quickChatThinking: quickChatThinking(app),
     timezone: app.config.global.timezone,
     chatgpt: app.runtime.signIn.state(),
   };

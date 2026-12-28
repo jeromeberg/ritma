@@ -59,7 +59,7 @@ Unknown settings are refused.
 | `avatar`      | `bob`    | See below                                                                                 |
 | `color`       | `slate`  | slate, teal, blue, violet, pink, red, orange or green                                     |
 | `model`       | default  | `provider/model`. Without it, the [default model](model-providers.md#default-model)       |
-| `thinking`    | `medium` | off, minimal, low, medium or high. More is slower and costs more                          |
+| `thinking`    | `medium` | off, minimal, low, medium or high. More is slower and costs more. You can change it for one [chat](chats.md)                          |
 | `tools`       | none     | See below                                                                                 |
 | `network`     | `false`  | Its container reaches the internet and the local network. The [shell](files.md) then asks |
 | `computer`    | `false`  | An [own computer](computer.md) in place of the normal container                           |

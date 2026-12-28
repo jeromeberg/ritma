@@ -1,6 +1,7 @@
 import type { OpenPage } from "../../shared/plugins.ts";
 import type { AgentSummary, Approval, Bookmark, ThreadSummary } from "../../shared/types.ts";
 import type { OpenForm } from "../commands.ts";
+import { api } from "../api.ts";
 import { formatTime } from "../format.ts";
 import type { Contact } from "../mentions.ts";
 import type { Transcript } from "../useEvents.ts";
@@ -91,6 +92,7 @@ export function ThreadFooter({ thread, transcript, contacts, openForm, page, foc
           openForm={openForm}
           contacts={contacts}
           page={page}
+          thinking={{ ...thread.thinking, onChange: (level) => api.setThinking(thread.id, level) }}
           placeholder={thread.kind === "work" && thread.status === "done" ? "Write to reopen this thread" : undefined}
         />
       )}

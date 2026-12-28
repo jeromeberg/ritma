@@ -44,6 +44,7 @@ export const THINKING_LEVELS = ["off", "minimal", "low", "medium", "high"] as co
 export const PERMISSIONS = ["allow", "ask", "deny"] as const;
 
 export type ThinkingLevel = (typeof THINKING_LEVELS)[number];
+export type ThinkingChoice = { level: ThinkingLevel; levels: ThinkingLevel[] };
 export type Permission = (typeof PERMISSIONS)[number];
 export type Budget = { turns_per_run: number; cost_per_thread: number; cost_per_month: number };
 

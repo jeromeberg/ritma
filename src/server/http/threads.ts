@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { THINKING_LEVELS } from "../../shared/agents.ts";
 import { ATTACHMENT_LIMIT_TEXT, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS } from "../../shared/attachments.ts";
 import { MAX_PAGE_TEXT } from "../../shared/plugins.ts";
 import type { Inspection } from "../../shared/types.ts";
@@ -10,6 +11,7 @@ import { createThread } from "../threads/create.ts";
 import { conversationOf, requireThread } from "../threads/lookup.ts";
 import { describeOpenPage } from "../threads/openPage.ts";
 import { rescheduleThread } from "../threads/postpone.ts";
+import { setThinking } from "../threads/thinking.ts";
 import { describeThread } from "./state.ts";
 
 const threadParams = z.object({ id: z.string() });
@@ -18,6 +20,7 @@ const when = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("tonight") }),
   z.object({ kind: z.literal("at"), time: z.number().int() }),
 ]);
+const thinkingBody = z.object({ level: z.enum(THINKING_LEVELS) });
 const scheduleBody = z.object({ when });
 const openPage = z.object({ plugin: z.string(), text: z.string().trim().min(1).max(MAX_PAGE_TEXT) });
 const threadBody = z.object({
@@ -96,6 +99,11 @@ export function registerThreads(server: FastifyInstance, app: App) {
   server.get("/api/threads/:id/inspection", async (request) =>
     inspectThread(app, threadParams.parse(request.params).id),
   );
+
+  server.post("/api/threads/:id/thinking", async (request) => {
+    await setThinking(app, threadParams.parse(request.params).id, thinkingBody.parse(request.body).level);
+    return { ok: true };
+  });
 
   server.post("/api/threads/:id/schedule", async (request) => {
     await rescheduleThread(app, threadParams.parse(request.params).id, scheduleBody.parse(request.body).when);

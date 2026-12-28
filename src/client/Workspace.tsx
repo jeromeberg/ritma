@@ -243,7 +243,12 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
             </div>
           )}
           {place.view === "quick" && (
-            <QuickChatView chats={state.quickChats} contacts={contactsOf(state)} openForm={setForm} />
+            <QuickChatView
+              chats={state.quickChats}
+              contacts={contactsOf(state)}
+              openForm={setForm}
+              thinking={state.quickChatThinking}
+            />
           )}
           {place.view === "inbox" && <InboxView state={state} />}
           {place.view === "bookmarks" && <BookmarksView state={state} />}

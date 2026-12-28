@@ -1,7 +1,13 @@
 import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
+import type { ThinkingLevel } from "../../shared/agents.ts";
 import type { NeedsYou, Outcome, Report, Thread, ThreadKind, ThreadStatus } from "../../shared/types.ts";
 
-export type StoredThread = Thread & { origin: string; conversationId: number | null; costAllowance: number };
+export type StoredThread = Thread & {
+  origin: string;
+  conversationId: number | null;
+  costAllowance: number;
+  thinking: ThinkingLevel | null;
+};
 
 export type NewThread = {
   id: string;
@@ -44,6 +50,7 @@ function toThread(row: Row): StoredThread {
     createdByThread: row.created_by_thread as string | null,
     conversationId: row.conversation_id as number | null,
     model: row.model as string | null,
+    thinking: row.thinking as ThinkingLevel | null,
     notBefore: row.not_before as number | null,
     night: row.night === 1,
     status: row.status as ThreadStatus,
@@ -129,6 +136,9 @@ export function createThreadStore(database: DatabaseSync) {
     },
     setConversation(id: string, conversationId: number) {
       database.prepare("UPDATE threads SET conversation_id = ? WHERE id = ?").run(conversationId, id);
+    },
+    setThinking(id: string, level: ThinkingLevel) {
+      database.prepare("UPDATE threads SET thinking = ? WHERE id = ?").run(level, id);
     },
     setTiming(id: string, notBefore: number | null, night: boolean) {
       database.prepare("UPDATE threads SET not_before = ?, night = ? WHERE id = ?").run(notBefore, Number(night), id);

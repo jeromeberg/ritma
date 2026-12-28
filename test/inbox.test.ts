@@ -37,6 +37,7 @@ const EMPTY: AppState = {
   memoryLimit: 8_000,
   defaultModel: "scripted/test",
   newAgentTools: [],
+  quickChatThinking: { level: "medium", levels: [] },
   timezone: "UTC",
   chatgpt: { status: "not_used", url: null, error: null },
 };

@@ -95,6 +95,7 @@ const MIGRATIONS = [
     text, thread_id UNINDEXED, at UNINDEXED, tokenize = 'unicode61 remove_diacritics 2', prefix = '2 3'
   );
   `,
+  `ALTER TABLE threads ADD COLUMN thinking TEXT`,
 ];
 
 function applyMigrations(database: DatabaseSync) {

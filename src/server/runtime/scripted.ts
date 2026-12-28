@@ -12,12 +12,13 @@ import { textOf } from "./messages.ts";
 export const SCRIPTED_MODEL = "scripted/test";
 
 type ScriptedMessage = { role: string; text: string; toolName?: string; isError?: boolean };
-export type ScriptedRequest = { system: string; tools: string[]; messages: ScriptedMessage[] };
+export type ScriptedRequest = { system: string; tools: string[]; messages: ScriptedMessage[]; thinking: string };
 type ScriptedReply = { text?: string; calls?: { name: string; arguments: Record<string, unknown> }[]; error?: string };
 export type Script = (request: ScriptedRequest, signal: AbortSignal) => ScriptedReply | Promise<ScriptedReply>;
 
-function toRequest({ messages }: TranscriptContext): ScriptedRequest {
+function toRequest({ messages }: TranscriptContext, thinking: string): ScriptedRequest {
   return {
+    thinking,
     system: getCurrentSystemPrompt(messages),
     tools: getCurrentTools(messages).map((tool) => tool.name),
     messages: messages.flatMap((message): ScriptedMessage[] => {
@@ -42,12 +43,14 @@ function toAssistantMessage({ text, calls = [], error }: ScriptedReply) {
 export function createScriptedProvider(script: Script, tokensPerSecond?: number): Provider {
   const faux = fauxProvider({
     provider: "scripted",
-    models: [{ id: "test" }],
+    models: [{ id: "test", reasoning: true }],
     ...(tokensPerSecond === undefined ? {} : { tokensPerSecond }),
   });
   const respond: FauxResponseFactory = async (context, options) => {
     faux.appendResponses([respond]);
-    return toAssistantMessage(await script(toRequest(context), options?.signal ?? new AbortController().signal));
+    return toAssistantMessage(
+      await script(toRequest(context, options?.reasoning ?? "off"), options?.signal ?? new AbortController().signal),
+    );
   };
   faux.setResponses(Array.from({ length: 50 }, () => respond));
   return faux.provider;

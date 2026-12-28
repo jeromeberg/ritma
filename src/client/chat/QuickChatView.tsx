@@ -1,3 +1,5 @@
+import { useState } from "react";
+import type { ThinkingChoice, ThinkingLevel } from "../../shared/agents.ts";
 import { QUICK_CHAT_HOURS, QUICK_CHAT_NAME } from "../../shared/quickChats.ts";
 import type { ThreadSummary } from "../../shared/types.ts";
 import { api } from "../api.ts";
@@ -8,12 +10,7 @@ import { go, threadLink } from "../useLocation.ts";
 import { Composer } from "./Composer.tsx";
 import type { SendMessage } from "./useComposer.ts";
 
-type Props = { chats: ThreadSummary[]; contacts: Contact[]; openForm: OpenForm };
-
-const start: SendMessage = async (text, files) => {
-  const { id } = await api.startQuickChat(text, files);
-  go(threadLink(id));
-};
+type Props = { chats: ThreadSummary[]; contacts: Contact[]; openForm: OpenForm; thinking: ThinkingChoice };
 
 function RecentChats({ chats }: Pick<Props, "chats">) {
   if (chats.length === 0) return null;
@@ -36,7 +33,12 @@ function RecentChats({ chats }: Pick<Props, "chats">) {
   );
 }
 
-export function QuickChatView({ chats, contacts, openForm }: Props) {
+export function QuickChatView({ chats, contacts, openForm, thinking }: Props) {
+  const [level, setLevel] = useState<ThinkingLevel>();
+  const start: SendMessage = async (text, files) => {
+    const { id } = await api.startQuickChat(text, files, level);
+    go(threadLink(id));
+  };
   return (
     <main className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -58,6 +60,7 @@ export function QuickChatView({ chats, contacts, openForm }: Props) {
         openForm={openForm}
         contacts={contacts}
         start={start}
+        thinking={{ levels: thinking.levels, level: level ?? thinking.level, onChange: setLevel }}
         autoFocus
       />
     </main>

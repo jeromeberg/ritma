@@ -8,6 +8,7 @@ import { SharedPage } from "../plugins/chat/SharedPage.tsx";
 import { FilePicker } from "../ui/FilePicker.tsx";
 import { ErrorNote } from "../ui/Notes.tsx";
 import { PendingFiles } from "./PendingFiles.tsx";
+import { ThinkingControl, type ThinkingSetting } from "./ThinkingControl.tsx";
 import { suggestionId, SuggestionMenu } from "./SuggestionMenu.tsx";
 import { type SendMessage, useComposer } from "./useComposer.ts";
 
@@ -36,6 +37,7 @@ export function Composer({
   page,
   start,
   autoFocus,
+  thinking,
   ...context
 }: CommandContext & {
   placeholder?: string;
@@ -43,6 +45,7 @@ export function Composer({
   page?: OpenPage;
   start?: SendMessage;
   autoFocus?: boolean;
+  thinking: ThinkingSetting;
 }) {
   const { text, write, menu, selected, hint, confirmation, action, attachments, canSend, send, onKeyDown } =
     useComposer(context, contacts, page, start);
@@ -81,6 +84,7 @@ export function Composer({
           <FilePicker label="Files to attach" onFiles={attachments.add}>
             {(open) => <IconButton icon="attach" label="Attach files" onClick={open} />}
           </FilePicker>
+          <ThinkingControl {...thinking} />
           <p className="min-w-0 flex-1 truncate text-xs text-muted">
             {hint ? `/${hint.name} takes a ${hint.argument}. ${hint.description}.` : ""}
           </p>

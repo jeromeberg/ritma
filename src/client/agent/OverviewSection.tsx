@@ -4,20 +4,13 @@ import type { AgentSummary } from "../../shared/types.ts";
 import { api } from "../api.ts";
 import { AppearancePicker } from "../AppearancePicker.tsx";
 import { FileEditor } from "../FileEditor.tsx";
+import { THINKING_LABELS } from "../thinkingLabels.ts";
 import { ModelPicker } from "../models/ModelPicker.tsx";
 import { Field, Select } from "../ui/Field.tsx";
 import { SavedInput } from "../ui/SavedInput.tsx";
 import { DeleteAgent } from "./DeleteAgent.tsx";
 import { Section } from "./Section.tsx";
 import { type SettingsFields, SettingsForm } from "./SettingsForm.tsx";
-
-const THINKING_LABELS: Record<ThinkingLevel, string> = {
-  off: "Off",
-  minimal: "Minimal",
-  low: "Low",
-  medium: "Medium",
-  high: "High",
-};
 
 function IdentityFields({ draft, change, defaultModel }: SettingsFields & { defaultModel: string | null }) {
   return (

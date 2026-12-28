@@ -1,4 +1,4 @@
-import type { AgentSettings, Appearance } from "../shared/agents.ts";
+import type { AgentSettings, Appearance, ThinkingLevel } from "../shared/agents.ts";
 import type { Attachment } from "../shared/attachments.ts";
 import type { ComputerInfo } from "../shared/computer.ts";
 import type { LiveKind } from "../shared/live.ts";
@@ -120,8 +120,9 @@ export const api = {
   createThread: (thread: NewThread) => request<{ id: string }>("POST", "/threads", thread),
   send: (threadId: string, text: string, files: Attachment[], page?: OpenPage) =>
     request("POST", `/threads/${threadId}/messages`, { text, files, page }),
-  startQuickChat: (text: string, files: Attachment[]) =>
-    request<{ id: string }>("POST", "/quick-chats", { text, files }),
+  startQuickChat: (text: string, files: Attachment[], thinking?: ThinkingLevel) =>
+    request<{ id: string }>("POST", "/quick-chats", { text, files, thinking }),
+  setThinking: (threadId: string, level: ThinkingLevel) => request("POST", `/threads/${threadId}/thinking`, { level }),
   clear: (threadId: string) => request("POST", `/threads/${threadId}/clear`),
   createAgent: (agent: NewAgent) => request<{ chatId: string }>("POST", "/agents", agent),
   deleteAgent: (agentId: string) => request("DELETE", `/agents/${agentId}`),

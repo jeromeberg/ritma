@@ -25,6 +25,7 @@ import { REPORT_ENTRY, textOf, toLiveState, toMessage } from "./messages.ts";
 import { createImagePreparer, userImage } from "./images.ts";
 import { createProviderCatalog, splitReference } from "./providers.ts";
 import { createSignIn } from "./signIn.ts";
+import { thinkingChoice } from "./thinking.ts";
 import { toRegistration } from "./tools.ts";
 import type {
   AttachedContent,
@@ -163,6 +164,10 @@ export async function openRuntime(options: RuntimeOptions): Promise<Runtime> {
     readsImages(reference) {
       const { provider, modelId } = splitReference(reference);
       return catalog.models.getModel(provider, modelId)?.input.includes("image") ?? false;
+    },
+    thinkingChoice(reference, wanted) {
+      const { provider, modelId } = splitReference(reference);
+      return thinkingChoice(catalog.models.getModel(provider, modelId), wanted);
     },
     prepareImage,
     async message(id, messageId) {

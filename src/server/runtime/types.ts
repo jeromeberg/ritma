@@ -1,3 +1,4 @@
+import type { ThinkingChoice, ThinkingLevel } from "../../shared/agents.ts";
 import type { Inspection, LiveState, Message, OfferedTool, SignInState, ToolRequest } from "../../shared/types.ts";
 import type { GlobalConfig } from "../config/schema.ts";
 
@@ -40,7 +41,7 @@ export type RuntimeHost = {
 
 export type ConversationSetup = {
   model: string;
-  thinking: "off" | "minimal" | "low" | "medium" | "high";
+  thinking: ThinkingLevel;
   toolset: string;
   turnsPerRun: number;
 };
@@ -72,6 +73,7 @@ export type Runtime = {
   configureProviders(config: GlobalConfig): void;
   hasModel(reference: string): boolean;
   readsImages(reference: string): boolean;
+  thinkingChoice(reference: string, wanted: ThinkingLevel): ThinkingChoice;
   prepareImage(reference: string, bytes: Uint8Array, mimeType: string): Promise<PreparedImage | undefined>;
   message(conversationId: number, messageId: number): Promise<Message | undefined>;
   userImage(conversationId: number, messageId: number, index: number): Promise<ToolImage | undefined>;

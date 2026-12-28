@@ -56,11 +56,11 @@ export function sandboxOf(app: App, agent: AgentConfig): AgentSandbox {
   };
 }
 
-export function conversationSetup(app: App, thread: Thread): ConversationSetup {
+export function conversationSetup(app: App, thread: StoredThread): ConversationSetup {
   const agent = agentOf(app, thread);
   return {
     model: thread.model ?? modelOf(app.config, agent),
-    thinking: agent.thinking,
+    thinking: thread.thinking ?? agent.thinking,
     toolset: toolsetOf(thread),
     turnsPerRun: agent.budget.turns_per_run,
   };
