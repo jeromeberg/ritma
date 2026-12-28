@@ -107,5 +107,6 @@ Ritma also has these, in its main chat:
 | `delete_agent_skill` | Deletes a skill of any agent | always |
 
 - The tools that change a file replace one exact piece of text, `old_text`, which must occur once. Leave it empty to add to the end. Read the file first.
+- `create_agent` without `tools` gives the agent `files` and `web_fetch`, and `web_search` if its key is set. An empty list gives it none.
 - `create_agent` does not set thinking, permissions, budget, plugins or connectors. Set them afterwards with `change_configuration` on the new `agent.yaml`.
 - Agents that are not Ritma cannot see or change other agents. Tell the user to ask Ritma.

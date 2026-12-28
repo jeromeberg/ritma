@@ -9,6 +9,7 @@ A thread is a task that an agent works on in the background. It keeps longer wor
 - **Start one:** ask the agent, type `/thread <task>`, or click **New thread** in the side panel. It can start now, tonight or at a time you choose.
 - **Follow it:** open it from the side panel to see its work, write to it or answer its question. Threads are listed as **To do**, **Doing** and **Done**.
 - **Continue it:** write to a finished thread.
+- **Set how much it thinks:** use the button below the message field, as in a [chat](chats.md#main-chat). It starts with the level of the agent.
 
 ## Configuration
 

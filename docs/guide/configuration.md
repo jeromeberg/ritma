@@ -18,7 +18,7 @@ Everything is in `~/.ritma` on the server:
 | `plugins/<id>/` | Installed [plugins](plugins.md)                               |
 | `state/`        | Conversations and other data. Do not edit it                  |
 
-- Settings in the app are saved as soon as you change them, and text once you leave the field. Files under **Text config** have a **Save** button.
+- An agent's prompt, profile, tools and limits, and the General, Chats and Limits tabs of the general settings, are saved as soon as you change them, and text once you leave the field. Keys, skills, dialogs and files under **Text config** have a button.
 - A saved change applies within two seconds, without a restart.
 - A file with a mistake is not used: the last valid version stays, and the [Inbox](other-features.md#inbox) shows the error.
 - Changes are recorded with Git in this folder, except keys and `state/`. **History** in an agent's details undoes changes to that agent.

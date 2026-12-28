@@ -1,14 +1,12 @@
 import { defineConfig } from "vitepress";
 import { SIDEBAR } from "./sidebar.ts";
 
-const BASE = "/ritma/";
 const REPOSITORY = "https://github.com/jeromeberg/ritma";
 
 export default defineConfig({
   title: "Ritma",
   description: "Personal AI agents on your own server",
-  base: BASE,
-  head: [["link", { rel: "icon", type: "image/svg+xml", href: `${BASE}logo.svg` }]],
+  head: [["link", { rel: "icon", type: "image/svg+xml", href: "/logo.svg" }]],
   cleanUrls: true,
   ignoreDeadLinks: "localhostLinks",
   srcExclude: ["architecture.md", "decisions.md"],
