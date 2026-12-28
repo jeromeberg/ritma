@@ -3,6 +3,7 @@ import type { AgentSummary, AppState, Approval, ThreadSummary } from "../../shar
 import type { App } from "../app.ts";
 import type { AgentConfig } from "../config/schema.ts";
 import { defaultModel, modelOf } from "../models.ts";
+import { newAgentTools } from "../newAgent.ts";
 import { collectProblems } from "../problems.ts";
 import type { StoredThread } from "../store/threads.ts";
 import { canAlwaysAllow } from "../permissions/alwaysAllow.ts";
@@ -79,6 +80,7 @@ export function describeState(app: App): AppState {
     problems: collectProblems(app),
     memoryLimit: app.config.global.limits.memory_characters,
     defaultModel: defaultModel(app.config) ?? null,
+    newAgentTools: newAgentTools(app),
     timezone: app.config.global.timezone,
     chatgpt: app.runtime.signIn.state(),
   };

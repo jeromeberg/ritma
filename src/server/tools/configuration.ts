@@ -5,6 +5,7 @@ import { AGENT_FILES, type AgentFile, isSkillFile, skillFile } from "../config/l
 import type { ConfigStore } from "../config/store.ts";
 import { applyEdit, describeEdit, type TextEdit } from "../config/textEdit.ts";
 import { type NewAgent, newAgentSchema } from "../newAgent.ts";
+import type { AgentTool } from "../../shared/agents.ts";
 import type { ToolDefinition } from "../runtime/types.ts";
 import { builtinTool } from "./define.ts";
 import { textEditFields } from "./textEditFields.ts";
@@ -13,6 +14,7 @@ type Target = { agentId: string; file: AgentFile } | "global";
 type ConfigurationAccess = {
   config: ConfigStore;
   agentId: string;
+  newAgentTools(): AgentTool[];
   createAgent(agent: NewAgent, author: string): Promise<{ id: string }>;
 };
 
@@ -52,7 +54,12 @@ function editTarget(config: ConfigStore, target: Target, edit: TextEdit, author:
     : config.editFile(target.agentId, target.file, change, author);
 }
 
-export function configurationTools({ config, agentId, createAgent }: ConfigurationAccess): ToolDefinition[] {
+export function configurationTools({
+  config,
+  agentId,
+  newAgentTools,
+  createAgent,
+}: ConfigurationAccess): ToolDefinition[] {
   const author = agentAuthor(agentId);
   return [
     builtinTool({
@@ -123,6 +130,7 @@ export function configurationTools({ config, agentId, createAgent }: Configurati
       effect: "outside",
       repeatable: false,
       alwaysAsks: true,
+      describeCall: ({ tools }) => (tools ? "" : `It starts with the tools ${newAgentTools().join(", ")}.`),
       async execute(agent) {
         const { id } = await createAgent(agent, author);
         return { text: `Created the agent ${id}.` };

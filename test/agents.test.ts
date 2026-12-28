@@ -77,3 +77,22 @@ test("routines are listed for every agent", async (t) => {
   );
   assert.deepEqual([off?.model, off?.enabled, off?.nextRun], ["scripted/other", false, null]);
 });
+
+test("a new agent starts with files and web tools, and searches only with a key", async (t) => {
+  const directory = createDataDirectory(t, {
+    agents: { ritma: {} },
+    config: { web_search: { backend: "tavily", api_key_env: "TAVILY_API_KEY" } },
+    secrets: { APP_PASSWORD: "demo" },
+  });
+  const { app } = await openTestApp(t, directory, () => ({ text: "ok" }));
+  const { call } = await openSignedInServer(t, app, "demo");
+  const toolsAfterCreating = async (agent: { name: string; tools?: string[] }) => {
+    const { body } = await call("POST", "/api/agents", { model: SCRIPTED_MODEL, ...agent });
+    return app.config.agents.get(JSON.parse(body).id)?.tools;
+  };
+  assert.deepEqual(await toolsAfterCreating({ name: "Offline" }), ["files", "web_fetch"]);
+  app.secrets.set("TAVILY_API_KEY", "key");
+  assert.deepEqual(describeState(app).newAgentTools, ["files", "web_fetch", "web_search"]);
+  assert.deepEqual(await toolsAfterCreating({ name: "Searcher" }), ["files", "web_fetch", "web_search"]);
+  assert.deepEqual(await toolsAfterCreating({ name: "Bare", tools: [] }), []);
+});

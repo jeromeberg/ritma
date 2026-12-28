@@ -3,7 +3,7 @@ import type { App } from "../app.ts";
 import type { AgentConfig } from "../config/schema.ts";
 import { modelOf } from "../models.ts";
 import type { ToolDefinition } from "../runtime/types.ts";
-import { createAgent } from "../newAgent.ts";
+import { createAgent, newAgentTools } from "../newAgent.ts";
 import { browserTools } from "../tools/browser.ts";
 import { configurationTools } from "../tools/configuration.ts";
 import { desktopTools } from "../tools/desktop.ts";
@@ -65,6 +65,7 @@ function orchestratorTools(app: App, agentId: string, actions: ThreadActions): T
     ...configurationTools({
       config: app.config,
       agentId,
+      newAgentTools: () => newAgentTools(app),
       createAgent: (settings, author) => createAgent(app, settings, author),
     }),
   ];

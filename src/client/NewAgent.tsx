@@ -22,7 +22,12 @@ export function NewAgent({ state }: { state: AppState }) {
   });
   const [model, setModel] = useState<string | null>(null);
   const [appearance, setAppearance] = useState<Appearance>({ avatar: "bob", color: "blue" });
-  const [tools, setTools] = useState<ToolSettings>({ tools: [], network: false, computer: false, desktop: false });
+  const [tools, setTools] = useState<ToolSettings>({
+    tools: state.newAgentTools,
+    network: false,
+    computer: false,
+    desktop: false,
+  });
   const { busy, error, run } = useAction();
   const change = (changes: Partial<typeof values>) => setValues((current) => ({ ...current, ...changes }));
   const create = (event: FormEvent) => {

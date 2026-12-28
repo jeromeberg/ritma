@@ -1,4 +1,4 @@
-import type { AgentAvatar, AgentColor } from "./agents.ts";
+import type { AgentAvatar, AgentColor, AgentTool } from "./agents.ts";
 import type { DesktopState } from "./desktop.ts";
 import type { ControlState } from "./live.ts";
 import type { ConnectorSummary } from "./connectors.ts";
@@ -168,6 +168,7 @@ export type AppState = {
   problems: ConfigProblem[];
   memoryLimit: number;
   defaultModel: string | null;
+  newAgentTools: AgentTool[];
   timezone: string;
   chatgpt: SignInState;
 };

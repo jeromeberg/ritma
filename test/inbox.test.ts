@@ -36,6 +36,7 @@ const EMPTY: AppState = {
   problems: [],
   memoryLimit: 8_000,
   defaultModel: "scripted/test",
+  newAgentTools: [],
   timezone: "UTC",
   chatgpt: { status: "not_used", url: null, error: null },
 };

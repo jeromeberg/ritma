@@ -1,6 +1,6 @@
 import { stringify } from "yaml";
 import { z } from "zod";
-import { AGENT_AVATARS, AGENT_COLORS, AGENT_TOOLS } from "../shared/agents.ts";
+import { AGENT_AVATARS, AGENT_COLORS, AGENT_TOOLS, type AgentTool } from "../shared/agents.ts";
 import type { App } from "./app.ts";
 import { agentIdentifier, modelReference } from "./config/schema.ts";
 import { UserError } from "./errors.ts";
@@ -19,7 +19,10 @@ export const newAgentSchema = z.object({
     .pipe(modelReference)
     .optional()
     .describe("Written as provider/model. Without it, the agent uses the default model"),
-  tools: z.array(z.enum(AGENT_TOOLS)).default([]),
+  tools: z
+    .array(z.enum(AGENT_TOOLS))
+    .optional()
+    .describe("Without it, the agent gets files and web_fetch, and web_search if a key for it is set"),
   network: z.boolean().optional(),
   computer: z.boolean().optional(),
   desktop: z.boolean().optional().describe("Needs computer: true"),
@@ -27,6 +30,12 @@ export const newAgentSchema = z.object({
 });
 
 export type NewAgent = z.infer<typeof newAgentSchema>;
+
+export function newAgentTools({ config, secrets }: Pick<App, "config" | "secrets">): AgentTool[] {
+  const search = config.global.web_search;
+  const canSearch = search !== undefined && secrets.get(search.api_key_env) !== undefined;
+  return ["files", "web_fetch", ...(canSearch ? (["web_search"] as const) : [])];
+}
 
 function idFrom(name: string): string {
   const id = slugFrom(name);
@@ -37,7 +46,7 @@ function idFrom(name: string): string {
 
 export async function createAgent(
   app: App,
-  { prompt, ...settings }: NewAgent,
+  { prompt, tools = newAgentTools(app), ...settings }: NewAgent,
   author = "user",
 ): Promise<{ id: string; chatId: string }> {
   const id = idFrom(settings.name);
@@ -47,7 +56,7 @@ export async function createAgent(
   await app.config.createAgent(
     id,
     new Map([
-      ["agent.yaml", stringify(settings)],
+      ["agent.yaml", stringify({ ...settings, tools })],
       ["prompt.md", prompt && `${prompt}\n`],
       ["memory.md", ""],
     ]),
