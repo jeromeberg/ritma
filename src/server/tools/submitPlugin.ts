@@ -30,7 +30,7 @@ export function submitPluginTool(app: App, agentId: string): ToolDefinition {
     name: "submit_plugin",
     description:
       "Submit a plugin you built in your workspace as a draft for the user to review. The folder holds plugin.yaml, view.html (its page) and optionally skill.md, README.md, images/ and server/. " +
-      "Its server is started once, without network and with placeholder keys, and you get its tools or the error; one with its own image is only started by the user. Read the documentation page about plugins first.",
+      "Its server is started once, without network and with placeholder keys, and you get its tools or the error; one with its own image is only started by the user. Read the documentation page build-plugins first.",
     parameters: z.object({
       folder: z.string().min(1).describe("The folder of the plugin, relative to your working directory"),
       id: serverIdentifier.describe("The id of the plugin: a new one, or that of an installed plugin to update it"),

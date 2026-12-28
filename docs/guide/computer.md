@@ -1,42 +1,71 @@
-# An agent's own computer
+---
+description: An own Debian computer for an agent with sudo to install programs, with an optional desktop, snapshots and reset
+---
 
-Without it, the `shell` and `files` tools run in a locked container that is made new each time the app starts. With `computer: true`, they run on a machine that stays: a Debian system where the agent can install programs with `sudo apt-get update && sudo apt-get install`. Files in `/workspace` are the same in both, so they carry over when you switch.
+# Own computer
+
+An agent can have its own computer: a Debian container that stays, where it can install programs with `sudo`. A desktop with windows is optional.
+
+## Computer
+
+Turn on **Own computer** in the agent's details under **Tools**, together with **Shell** or **Files**. It replaces the agent's [normal container](files.md) and starts when the agent first uses it.
+
+Manage it in the same place, under **This agent's computer**:
+
+| Button       | Does                                                            |
+| ------------ | --------------------------------------------------------------- |
+| **Restart**  | Stops everything that runs on it and starts it again            |
+| **Snapshot** | Saves the system and its programs. **Restore** brings them back |
+| **Reset**    | Starts with a clean system. Snapshots stay                      |
+| **Delete**   | Deletes the computer and its snapshots                          |
+
+The agent's files in `/workspace` stay in every case. Turning the switch off keeps the computer until you delete it.
+
+## Desktop
+
+Turn on **Desktop** for a screen of 1280 by 800 pixels with Firefox. It runs Openbox with LXDE tools: a panel with a menu, a file manager and a terminal.
+
+Watch it in the **Desktop** tab of the side panel, and click **Take control** to use it yourself. The agent can read everything on this computer, so sign in to personal accounts in the [Browser](browser.md) instead.
+
+The desktop needs a model that reads images and a container memory of at least 1 GB. It closes after 15 minutes without use.
+
+## Configuration
+
+In `agent.yaml`:
 
 ```yaml
+tools: [shell, files]
 computer: true
-desktop: true # optional, needs computer
+desktop: true
 ```
 
-Switch both on or off in the agent's details under **Tools**. An agent that asks for it always needs your approval.
+| Setting    | Default | Meaning                                                         |
+| ---------- | ------- | --------------------------------------------------------------- |
+| `computer` | `false` | The agent has its own computer. `network` has no effect with it |
+| `desktop`  | `false` | The computer has a desktop. Needs `computer: true`              |
 
-## What it can and cannot do
+Memory, processors and processes follow `limits.container` in [config.yaml](configuration.md#config-yaml). Disk space is not limited. The Inbox warns above 10 GB.
 
-- The agent is a normal user with `sudo` and can change the whole system. A mistake there affects only its own computer.
-- The internet works over IPv4. Your private network and the server are blocked, and `sudo` cannot undo that. If the block cannot be set up, the computer does not start. Names are looked up at 1.1.1.1 and 9.9.9.9.
-- With internet, `shell` asks before each command. The interface offers the rule `shell: allow`. Its risk: a misled agent could then send its files to anyone without asking you.
-- Memory, processors and processes are limited by `limits.container` in `config.yaml`. **Disk space is not limited.** A computer that fills the disk affects the whole server. The Inbox warns above 10 GB.
-- Services do not start again by themselves after a restart. Neither do programs that were running. `/tmp` is emptied.
-- The Browser tool stays in its own container.
+## For agents
 
-## Looking after it
+An agent can propose a computer for itself with `propose_settings_change`.
 
-Under **Tools**, in **This agent's computer**:
+| Tool | Does | Default |
+| --- | --- | --- |
+| `shell` | Runs a command on the computer, see [Files and shell](files.md#for-agents) | ask |
+| `desktop_screenshot` | Looks at the desktop, and starts it if needed | allow |
+| `desktop_act` | `move`, `click`, `double_click`, `right_click`, `drag`, `scroll`, `type` or `press`. Returns a picture afterwards | ask |
 
-| Action   | Installed programs and system | `/workspace`      | Snapshots |
-| -------- | ----------------------------- | ----------------- | --------- |
-| Restart  | kept, running programs stop   | kept              | kept      |
-| Snapshot | copied                        | not included      | one more  |
-| Restore  | replaced by the snapshot      | kept as it is now | kept      |
-| Reset    | lost                          | kept              | kept      |
-| Delete   | lost                          | kept              | lost      |
+- **Install programs** as a normal user with `sudo`, which needs no password:
 
-It survives restarts of the app and of the server. Switching it off stops it and keeps it until you delete it. If you remove an agent, delete its computer first.
+  ```sh
+  sudo apt-get update && sudo apt-get install -y ffmpeg
+  ```
 
-## The desktop
-
-`desktop: true` adds a visible desktop with a panel, a terminal, a file manager and Firefox. It starts when you or the agent first use it and stops after 15 minutes without use. The computer goes on.
-
-- It needs about 1 GB of memory in `limits.container`, and a model that can read images.
-- The agent looks with `desktop_screenshot` and acts with `desktop_act`, which asks each time unless a rule allows it.
-- **Take control** in the Desktop tab makes the agent wait. An action that waited is not carried out; the agent sees the desktop as you left it and decides again.
-- What you type is never logged or sent to a model by the app. But the agent controls this machine and can read what is on it. **Do not sign in to personal accounts here.** Use the Browser tool for that.
+- **Start a program on the desktop** from its menu, or with the shell once the desktop is visible: `setsid -f lxterminal > /dev/null 2>&1`.
+- **`desktop_act`** takes positions in pixels as `x` and `y`. `drag` also needs `to_x` and `to_y`, `scroll` a `direction`, and `type` and `press` a `text`, such as `ctrl+s`.
+- **Network:** the computer reaches the internet over IPv4, but never the private network or the server.
+- **After a restart**, programs and files are kept. Services are not started again, and `/tmp` is empty.
+- Only one conversation can use the desktop at a time, and the agent waits while the user has control.
+- The file tools work on the computer too.
+- Remove what is no longer needed, because disk space is shared with the server.

@@ -1,86 +1,109 @@
+---
+description: Create, change and remove agents, the full agent.yaml reference, and the tools every agent has
+---
+
 # Agents
 
-An agent is a directory, `agents/<id>/`, in the data directory. The directory name is its id: lowercase letters, digits and dashes, up to 30 characters.
+An agent is a permanent assistant with its own chat, prompt, memory, skills, files, tools and budget. For longer work, it starts [threads](threads.md) in the background.
 
-| File             | Holds                                                         |
-| ---------------- | ------------------------------------------------------------- |
-| `agent.yaml`     | Name, model, tools, permissions, plugins, connectors, budget  |
-| `prompt.md`      | Who the agent is and how it works                             |
-| `memory.md`      | What it remembers, see `memory`                               |
-| `routines.yaml`  | Work on a schedule or on an event of a plugin, see `routines` |
-| `skills/<id>.md` | Instructions for particular kinds of work, see `skills`       |
+**Ritma** is the main agent: only Ritma can configure the app and give work to other agents.
 
-**Ritma** is your main agent. Its id is `ritma`, whatever you name it, and it is the only one that can hand work to other agents and configure the application.
+- **Create one:** click **New agent**, or ask Ritma. A new agent has no tools until you turn them on.
+- **Change it:** click the title above its chat to open its details. **Text config** there shows its files, and **History** undoes changes.
+- **Remove it:** delete its own computer under **Tools**, if it has one, then the folder `~/.ritma/agents/<id>` on the server. There is no button for this, and agents cannot do it. Its workspace stays in a Docker volume until you delete it with `docker volume rm`.
 
-In the interface, click the title above a chat to open the agent's details. They edit the same files. **New agent** in the sidebar or `/agent` creates one.
+## Files of an agent
+
+An agent is the folder `agents/<id>/` in the [data directory](configuration.md#data-directory). The id is made from its first name, with lowercase letters, digits and dashes, up to 30 characters. An id cannot be used again after the agent is removed. The id of Ritma is always `ritma`.
+
+| File             | Holds                                                      |
+| ---------------- | ---------------------------------------------------------- |
+| `agent.yaml`     | Settings, below                                            |
+| `prompt.md`      | Who the agent is and how it works. Sent with every message |
+| `memory.md`      | [Memory](memory.md)                                        |
+| `routines.yaml`  | [Routines](routines.md)                                    |
+| `skills/<id>.md` | [Skills](skills.md)                                        |
 
 ## agent.yaml
 
 ```yaml
 name: Coder
-description: Writes and tests code # Ritma reads this to choose an agent
+description: Writes and tests code
 avatar: sidepart
 color: violet
-model: anthropic/claude-opus-5-6 # provider/model
-thinking: medium # off, minimal, low, medium, high
+model: anthropic/claude-opus-5-6
+thinking: medium
 tools: [shell, files, web_search, web_fetch, browser]
-network: false # network inside the container
-computer: false # a machine that stays, see computer.md
-desktop: false # a visible desktop on it, needs computer
-plugins: [spreadsheet] # see plugins
-connectors: [notes] # see connectors
+network: false
+computer: false
+desktop: false
+plugins: [spreadsheet]
+connectors: [notes]
 permissions:
   "mcp__notes__*": ask
   mcp__notes__search: allow
 budget:
   turns_per_run: 50
-  cost_per_thread: 2 # dollars
+  cost_per_thread: 2
   cost_per_month: 30
 ```
 
-Only `name` and `model` are required.
+Unknown settings are refused.
 
-- **avatar:** the character of the agent, `bob` by default: bob, twintails, long, ponytail, buns, braids, curls, waves, pixie, topbun, puffs, hijab, beret, cat, sidebraid, ringlets, tousled, spiky, sidepart, curlytop, quiff, bowl, curtains, locs, buzz, beanie, cap, mohawk, topknot, shaggy, afro, beard
-- **color:** slate, teal, blue, violet, pink, red, orange, green. It colors the hair, the clothes and the background
+| Setting       | Default  | Meaning                                                                                   |
+| ------------- | -------- | ----------------------------------------------------------------------------------------- |
+| `name`        |          | Required. The name in the app                                                             |
+| `description` | empty    | What the agent is for. Ritma reads it to decide who gets a task                           |
+| `avatar`      | `bob`    | See below                                                                                 |
+| `color`       | `slate`  | slate, teal, blue, violet, pink, red, orange or green                                     |
+| `model`       |          | Required. `provider/model`, see [Model providers](model-providers.md)                     |
+| `thinking`    | `medium` | off, minimal, low, medium or high. More is slower and costs more                          |
+| `tools`       | none     | See below                                                                                 |
+| `network`     | `false`  | Its container reaches the internet and the local network. The [shell](files.md) then asks |
+| `computer`    | `false`  | An [own computer](computer.md) in place of the normal container                           |
+| `desktop`     | `false`  | A [desktop](computer.md#desktop) on that computer. Needs `computer: true`                 |
+| `plugins`     | none     | Ids of [plugins](plugins.md) it may use                                                   |
+| `connectors`  | none     | Ids of [connectors](connectors.md) it may use                                             |
+| `permissions` | none     | See [Permissions](permissions.md)                                                         |
+| `budget`      | as above | See [Budgets](budgets.md)                                                                 |
 
-`icon` from older files is ignored. You can remove it.
+| Value in `tools` | Gives the agent                                                           |
+| ---------------- | ------------------------------------------------------------------------- |
+| `shell`          | [Commands](files.md#shell) in its container                               |
+| `files`          | Reading and writing [files](files.md) in its container                    |
+| `web_search`     | [Web search](web.md)                                                      |
+| `web_fetch`      | Reading [web pages](web.md)                                               |
+| `browser`        | A [browser](browser.md)                                                   |
+| `build_plugins`  | Submitting [plugins it built](build-plugins.md). Needs `shell` or `files` |
 
-## Tools
+Avatars: bob, twintails, long, ponytail, buns, braids, curls, waves, pixie, topbun, puffs, hijab, beret, cat, sidebraid, ringlets, tousled, spiky, sidepart, curlytop, quiff, bowl, curtains, locs, buzz, beanie, cap, mohawk, topknot, shaggy, afro, beard.
 
-| Tool            | Gives the agent                                                 |
-| --------------- | --------------------------------------------------------------- |
-| `shell`         | Commands in its own container                                   |
-| `files`         | Listing, reading and writing files in its own container         |
-| `web_search`    | Web search, needs a Tavily key                                  |
-| `web_fetch`     | Reading web pages                                               |
-| `browser`       | A real browser that you can watch and take over                 |
-| `build_plugins` | Submitting plugins it wrote in its workspace, for you to review |
+## For agents
 
-Every agent can also edit its own files, read this guide, and start and manage its own threads.
+Every agent has these tools, without turning them on:
 
-## Permissions
+| Tool | Does | Asks the user |
+| --- | --- | --- |
+| `read_own_file` | Reads its `prompt.md`, `memory.md`, `agent.yaml` or `routines.yaml` | no |
+| `edit_own_prompt_or_memory` | Changes its `prompt.md` or `memory.md` | no |
+| `propose_settings_change` | Changes its `agent.yaml` or `routines.yaml`, for example to get a tool, a plugin or another model | always |
+| `save_routine` | Creates, changes or pauses a [routine](routines.md) | always |
+| `read_skill` | Reads one of its [skills](skills.md) | no |
+| `save_skill` | Creates or replaces one of its skills | no |
+| `delete_skill` | Deletes one of its skills | no |
+| `read_documentation` | Reads a page of this guide | no |
 
-`allow`, `ask` or `deny`, for an exact tool name or a prefix ending in `*`. The most specific rule wins. Without a rule, reading and work in the agent's own workspace are allowed, and everything else asks. `shell` asks when `network` is true.
+Ritma also has these, in its main chat:
 
-Changes to settings and routines always ask, whatever the rules say.
+| Tool | Does | Asks the user |
+| --- | --- | --- |
+| `create_agent` | Creates an agent with name, description, avatar, color, model, tools, network, computer, desktop and prompt | always |
+| `list_configuration` | Lists `config.yaml` and the files of all agents | no |
+| `read_configuration` | Reads one of these files, such as `agents/coder/agent.yaml` | no |
+| `change_configuration` | Changes one of these files, or creates a skill | always |
+| `read_agent_memory` | Reads the memory of another agent | always |
+| `delete_agent_skill` | Deletes a skill of any agent | always |
 
-**Allow everything** in the agent's details writes the rule `"*": allow`. It also writes `ask` for the plugin and connector tools the agent has at that moment whose names contain delete, remove or send. Tools added later, the shell and the browser are not covered by that, so add your own rules for them.
-
-```yaml
-permissions:
-  "*": allow
-  mcp__calendar__delete_event: ask
-```
-
-## What an agent can configure
-
-| Who                     | What                                                    | Approval           |
-| ----------------------- | ------------------------------------------------------- | ------------------ |
-| Every agent             | Its own prompt, memory and skills                       | No                 |
-| Every agent             | Its own `agent.yaml` and `routines.yaml`                | Always             |
-| Ritma, in its main chat | `config.yaml`, new agents, and the files of every agent | Always for changes |
-| Ritma, in its main chat | Reading another agent's memory                          | Always             |
-
-No agent can read or write `secrets.env`, approve a call, or raise its own budget without you. No agent can install or remove a plugin. Adding a connector, or turning a plugin or connector on or off, is a settings change that you approve. When a change needs a key, the Inbox asks you for it.
-
-Every change is in the agent's History, with who made it, and can be undone.
+- The tools that change a file replace one exact piece of text, `old_text`, which must occur once. Leave it empty to add to the end. Read the file first.
+- `create_agent` does not set thinking, permissions, budget, plugins or connectors. Set them afterwards with `change_configuration` on the new `agent.yaml`.
+- Agents that are not Ritma cannot see or change other agents. Tell the user to ask Ritma.

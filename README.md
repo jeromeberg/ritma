@@ -1,6 +1,6 @@
 # Ritma
 
-A small self-hosted personal AI agent system (harness), to run on your own server or computer. With permanent agents, threads, memory, browser, isolated debian systems, virtual desktops, and much more...
+A small self-hosted personal AI agent system (harness), to run on your own server or computer. With permanent agents, threads, memory, browser, isolated virtual computers with optional desktop, and much more.
 
 ## Features
 
@@ -14,7 +14,7 @@ A small self-hosted personal AI agent system (harness), to run on your own serve
 
 - **Shell and files**: agents can run commands and work with files. You can browse the files and open a terminal.
 - **Browser**: agents can use Chromium. You can watch and take control at any time.
-- **Own computer**: an optional isolated Debian system for your agent, with `sudo` and an optional virtual desktop.
+- **Own computer**: an isolated Linux system for your agent, with `sudo` and an optional desktop.
 
 **Safety**
 
@@ -62,7 +62,7 @@ docker compose up --build -d
 With Docker Desktop "Host networking" must be enabled in settings.
 
 > [!IMPORTANT]
-> To access the app on another machine, set `HOST` in `.env` (e.g. `HOST=192.168.1.7`). Read documentation for more details.
+> To access the app on another machine, set `HOST` in `.env` (e.g. `HOST=192.168.1.7`). Do not expose the app publicly to the internet. See [Open it from other devices](docs/guide/server.md#open-it-from-other-devices).
 
 ### On your machine
 

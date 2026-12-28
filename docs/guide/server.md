@@ -1,38 +1,56 @@
-# Running the server
+---
+description: Start, stop, update and back up the app, environment variables, the password, access from other devices, and what leaves the server
+---
 
-`npm start` runs the app at http://localhost:4310.
+# Server
 
-| Variable   | Default     | Sets                                       |
-| ---------- | ----------- | ------------------------------------------ |
-| `DATA_DIR` | `~/.ritma`  | Where configuration, secrets and state are |
-| `PORT`     | `4310`      | The port                                   |
-| `HOST`     | `127.0.0.1` | The address it listens on                  |
+The app runs on your own computer or server. This page is for the person who runs it: agents cannot start, stop or update the app, or change its password.
 
-## Run it in Docker
+## Start, stop and update
 
-`docker compose up --build --detach` builds all images and runs the app in a container. It needs `APP_PASSWORD` in the file `.env` next to `compose.yaml`. `PORT` and `HOST` can be set there too. An `APP_PASSWORD` in `secrets.env` wins over the one in `.env`.
+| Task | Docker Compose | Node.js |
+| --- | --- | --- |
+| Start | `docker compose up --detach` | `npm start` |
+| Stop | `docker compose down` | Ctrl+C |
+| Update | `git pull`, then `docker compose up --build --detach` | Stop, `git pull`, `npm install`, `npm run build`, `npm run build:image`, `npm start` |
+| Read log | `docker compose logs --follow app` | In the terminal |
 
-| Task         | Command                                               |
-| ------------ | ----------------------------------------------------- |
-| Read the log | `docker compose logs --follow app`                    |
-| Update       | `git pull`, then `docker compose up --build --detach` |
-| Stop         | `docker compose down`                                 |
+- Never run Docker Compose and Node.js at the same time: both use `~/.ritma`.
+- To change from Docker Compose to Node.js on Linux, first run `sudo chown -R "$USER" ~/.ritma`.
+- Do not run Docker's `prune` commands while the app is stopped. They can delete agents' computers and files.
 
-- **Data:** the data directory is `~/.ritma`, the same one that `npm start` uses, so both show the same agents, files and plugins. Never run both at the same time: they would stop each other's containers and could damage the chats. On Linux, files that the container creates belong to root. Before you go back to `npm start`, run `sudo chown -R "$USER" ~/.ritma`.
-- **Network:** the app uses the network of the host, so that own computers are kept away from all networks the server is on. Docker Desktop needs **Enable host networking** in its settings under **Resources > Network**.
-- **Local models:** on macOS and Windows, use `http://host.docker.internal:<port>` for a model that runs on your machine.
-- **Security:** the app's container gets the Docker socket, which is as powerful as root on the Docker host. Agents, plugins and connectors never get it.
+## Configuration
 
-It starts again after a restart of Docker, so the next section is not needed.
+Set these environment variables in `.env` with Docker Compose, or before `npm start`:
 
-## Keep it running on Linux
+| Variable       | Default     | Sets                                                                     |
+| -------------- | ----------- | ------------------------------------------------------------------------ |
+| `APP_PASSWORD` |             | The password to sign in, if `secrets.env` has none                       |
+| `HOST`         | `127.0.0.1` | The address it listens on                                                |
+| `PORT`         | `4310`      | The port                                                                 |
+| `DATA_DIR`     | `~/.ritma`  | The [data directory](configuration.md#data-directory). Only with Node.js |
 
-Create `~/.config/systemd/user/ritma.service`, with the path to the repository and the output of `which node`:
+### Password
+
+Change it after `APP_PASSWORD=` in `~/.ritma/secrets.env`. If that line is empty, the one in `.env` counts. A change signs out every device.
+
+There are no user accounts: whoever has the password controls the app. After 5 wrong passwords, nobody can sign in for a minute.
+
+## Open it from other devices
+
+| Way | How |
+| --- | --- |
+| Home network | Set `HOST` to the server's address in your network, such as `192.168.1.7` |
+| From anywhere | Connect your devices with a private network such as [Tailscale](https://tailscale.com) or WireGuard. Set `HOST` to the server's address in it |
+| SSH, without `HOST` | Run `ssh -N -L 4310:127.0.0.1:4310 you@server` on your device and open http://localhost:4310 |
+
+The app listens on this one address only, and no longer on `localhost`. With Docker Desktop, `HOST` may not work: use SSH or Node.js there.
+
+## Start with Linux
+
+Docker Compose starts the app again by itself. With Node.js, create `~/.config/systemd/user/ritma.service` with your path and the output of `which node`:
 
 ```ini
-[Unit]
-Description=ritma
-
 [Service]
 WorkingDirectory=/home/you/ritma
 ExecStart=/usr/bin/node src/server/main.ts
@@ -45,36 +63,66 @@ WantedBy=default.target
 ```sh
 systemctl --user enable --now ritma
 loginctl enable-linger "$USER"
-journalctl --user -u ritma -f
 ```
 
-## Reach it from elsewhere
-
-The server listens only on its own machine and does not encrypt traffic. Do not expose it to the internet.
-
-- **SSH tunnel:** run `ssh -N -L 4310:127.0.0.1:4310 you@server`, then open http://localhost:4310.
-- **Private network** such as WireGuard or Tailscale, which also works on a phone: start with `HOST=<the machine's private address> npm start`, or with Docker set `HOST` in `.env` and run `docker compose up --detach`. Then open `http://<that address>:4310`. The private network encrypts the traffic. Never use `HOST=0.0.0.0`.
+To set `HOST` or `PORT`, add a line such as `Environment=HOST=192.168.1.7` under `[Service]`. Read the log with `journalctl --user -u ritma -f`.
 
 ## Back up
 
-Back up the data directory and the Docker volumes. `docker volume ls --filter name=ritma-` lists them:
+Your data is in the folder `~/.ritma` and in Docker volumes:
 
-| Volume | Holds |
-| --- | --- |
-| `ritma-<instance>-<agent>` | An agent's files |
-| `ritma-<instance>-<agent>_browser` | Its browser profile, including sign-ins |
-| `ritma-<instance>-plugin_<id>_data` | What a plugin saved. For spreadsheets, one `.ic` file and one `.xlsx` copy of each |
+| Volume                              | Holds                                  |
+| ----------------------------------- | -------------------------------------- |
+| `ritma-<instance>-<agent>`          | An agent's files                       |
+| `ritma-<instance>-<agent>_browser`  | Its browser with sign-ins              |
+| `ritma-<instance>-plugin_<id>_data` | Data of a plugin, such as spreadsheets |
 
-To copy the spreadsheets out, with the name from the list:
+1. Stop the app.
+2. Copy the folder. With Docker on Linux, put `sudo` before it:
+
+   ```sh
+   tar -czf ritma-data.tar.gz -C ~ .ritma
+   ```
+
+3. List the volumes with `docker volume ls --filter name=ritma-`, and copy each one:
+
+   ```sh
+   docker run --rm --user 0 -v <volume>:/data:ro -v "$PWD":/backup ritma-agent tar -cf /backup/<volume>.tar -C /data .
+   ```
+
+With Docker Compose, also keep `.env`. The copies contain your keys and sign-ins. They do not contain programs installed on an agent's [own computer](computer.md), or its snapshots.
+
+### Restore or move to another server
+
+1. On a new server, [install](installation.md) the app first. Stop it everywhere.
+2. Put the folder back at the same path.
+3. Delete old volumes with the same names, then restore each one:
+
+   ```sh
+   docker run --rm --user 0 -v <volume>:/data -v "$PWD":/backup:ro ritma-agent tar -xpf /backup/<volume>.tar -C /data
+   ```
+
+`<instance>` is made from the path of the folder. If the path is different on the new server, restore each volume under a name with the new code:
 
 ```sh
-docker run --rm -v ritma-<instance>-plugin_spreadsheet_data:/data:ro -v "$PWD":/backup ritma-agent tar -cf /backup/spreadsheets.tar -C /data .
+printf %s "$(realpath ~/.ritma)" | shasum -a 256 | cut -c1-10
 ```
 
-The instance is computed from the path of the data directory, so another path uses other volumes.
+### Delete files for good
 
-## Stop and clean up
+The volumes of a removed agent stay. Delete them with `docker volume rm <volume>`. For a plugin, use **Delete data** on the Plugins page.
 
-Stopping the app removes its containers and networks and keeps the volumes. An agent's own computer is only stopped: it is the container `ritma-<instance>-<agent>_computer`, with a small `_guard` container beside it. Its snapshots are images named `ritma-snapshot`. Delete them in the interface.
+## What leaves your server
 
-Do not run `docker system prune` or `docker container prune` while the app is stopped: that deletes stopped computers.
+| To                     | What                                                          |
+| ---------------------- | ------------------------------------------------------------- |
+| Model provider         | Messages, prompt, memory and everything the agent reads       |
+| Tavily                 | What agents search for                                        |
+| Websites               | Addresses agents open, and what they type there               |
+| Plugins and connectors | What agents or you send to them                               |
+| 1.1.1.1 and 9.9.9.9    | Names of servers that computers, plugins and programs look up |
+
+## For agents
+
+- No tool manages the server. For an update, a restart, a backup or a new password, give the user the steps from this page.
+- Settings of the app that Ritma can change are in [Configuration](configuration.md).

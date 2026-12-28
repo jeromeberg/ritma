@@ -70,7 +70,7 @@ src/client     React interface
   connectors   the Connectors page
   servers      status and keys, shown for plugins and connectors
   ui           shared controls
-docs/guide     how to use and configure the application, for you and for agents
+docs/guide     how to use and configure the application, for you and for agents, published as a website
 ```
 
 `runtime` knows nothing about agents, budgets or permissions. It is given callbacks: which tools and prompt a conversation has, whether a call may run, and what to do when a run ends.

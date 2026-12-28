@@ -1,61 +1,79 @@
+---
+description: Link agents to outside services and programs through MCP, with all connector settings
+---
+
 # Connectors
 
-A connector links agents to something outside this app through MCP: a remote service, or an existing program that runs here in a container. It has no page. To add a screen to the app, use a plugin instead.
+A connector links agents to an outside service or program that has an MCP server, a common standard for tools of AI agents. Unlike a [plugin](plugins.md), it adds no screen to the app.
 
-The **Connectors** page in the sidebar adds, edits, turns off and removes connectors, and shows the status for each agent. **Connect a service** needs the address of the service's MCP server. **Add a program** needs the command that starts it.
+1. Ask Ritma to add one, or open **Connectors** in the sidebar. Click **Connect a service** for an address, or **Add a program** for a command that runs on your server.
+2. Enter the key if it needs one, or click **Sign in** when the button appears.
+3. Turn it on in the agent's details, under **Connectors**.
 
-## Who can use a connector
+## Configuration
 
-A new connector is off for every agent. Turn it on in the agent's details under **Connectors**, or in `agent.yaml`:
-
-```yaml
-connectors: [notes, github]
-permissions:
-  "mcp__notes__*": allow
-```
-
-A tool is named `mcp__<connector>__<tool>`. When that is longer than 64 characters or has other characters than letters, digits, `_` and `-`, it is changed and ends in a short code. Choosing a permission in the agent's details writes the exact name. The tools of a connector ask until you allow them. The "read only" label comes from the connector, so it never changes a permission.
-
-Each agent gets its own connection, with its own sign-in. Turning a connector off on the Connectors page stops it everywhere and keeps each agent's choice. Removing it also removes its permission rules and sign-ins. Its keys stay in `secrets.env`.
-
-## Settings
-
-Connectors are in `config.yaml`:
+In [config.yaml](configuration.md#config-yaml), with a service and a program as examples:
 
 ```yaml
 connectors:
   notes:
     name: Notes
     description: Read and write notes
-    icon: globe
+    icon: book
     server:
-      type: http # or sse, for older servers
+      type: http
       url: https://notes.example.com/mcp
       headers: { Authorization: CONNECTOR_NOTES__AUTHORIZATION }
   github:
     name: GitHub
-    enabled: false # off for everyone
     server:
       type: local
       command: npx
       args: [-y, some-mcp-server]
       env: { TOKEN: CONNECTOR_GITHUB__TOKEN }
-      hosts: any # leave out for no network
+      hosts: any
 ```
 
-- **id:** `notes` above. Lowercase letters, digits and single dashes, up to 30 characters. A connector and a plugin cannot have the same id.
-- **icon:** robot, compass, code, globe, book, pencil, chart, calendar, mail, search, wrench, beaker, music, camera, heart, bolt, cube, branch.
-- **hosts:** a list of `name:port` such as `["api.example.com:443"]`, or `any` for the whole internet. Private and local networks are never reachable. A program started with `npx` downloads itself, so it needs `any`.
-- **env, headers:** names of variables in `secrets.env`, never values. The names must begin with `CONNECTOR_`, the id in capitals with `_` for `-`, and `__`. A header variable holds the whole value, for example `Bearer abc`. The Inbox asks for missing values.
-- **image:** another Docker image for a program. The standard one has Node.js 24 and Python 3.
-- `env` cannot set variables that affect Docker or the system, such as `PATH`, `HOME` or `HTTP_PROXY`.
+The key, such as `notes`, is the id: lowercase letters, digits and single dashes, up to 30 characters. A plugin and a connector cannot have the same id.
 
-A program runs as a normal user in a read-only container and can write only to `/tmp`. It keeps nothing after it stops. An agent can propose a change to `config.yaml` when it has the tools for that, and you always approve it first.
+| Setting | Meaning |
+| --- | --- |
+| `name` | Required. Up to 60 characters |
+| `description` | Up to 500 characters |
+| `icon` | robot, compass, code, globe, book, pencil, chart, calendar, mail, search, wrench, beaker, music, camera, heart, bolt, cube or branch. Default: wrench |
+| `enabled` | `false` turns it off for everyone |
+| `server` | Required. A service or a program, below |
 
-## Signing in
+| `server` of a service | Meaning |
+| --- | --- |
+| `type` | `http`, or `sse` for an older service |
+| `url` | The address of its MCP server. It can be in the private network |
+| `headers` | Headers, each with the name of a variable that holds the whole value, such as `Bearer abc`. Leave it out for a service with a sign-in |
 
-Some remote services want you to sign in. Leave out the Authorization header, and the Inbox and the Connectors page have a button for it. A sign-in belongs to one agent, one connector and its address. The service must let apps register themselves. Signing out deletes the sign-in here but does not revoke it there.
+| `server` of a program | Meaning |
+| --- | --- |
+| `type` | `local` |
+| `command` | The command, such as `npx` |
+| `args` | A list of arguments |
+| `env` | Environment variables, each with the name of a variable that holds the value. `PATH`, `HOME`, `HTTP_PROXY` and similar ones cannot be set |
+| `hosts` | What it may reach: a list such as `["api.example.com:443"]`, or `any`. Default: nothing. `npx` needs `any`. Private networks are never reachable |
+| `image` | Another Docker image. The standard one has Node.js 24 and Python 3 |
 
-## When a connector fails
+A program runs in its own container and keeps nothing after it stops.
 
-Its status shows why. It tries again after 5 seconds, then less often, up to every 10 minutes. **Reconnect** tries at once.
+To give it to an agent, in `agent.yaml`:
+
+```yaml
+connectors: [notes]
+permissions:
+  "mcp__notes__*": ask
+  mcp__notes__search: allow
+```
+
+## For agents
+
+- **Add or change one:** only Ritma can, with `change_configuration` on `config.yaml`. To turn it on for an agent, add its id to `connectors` in `agent.yaml`.
+- **Tools** are named `mcp__<connector id>__<tool>` and ask by default. See [Permissions](permissions.md).
+- **Keys:** write only names of variables, never values. A name is `CONNECTOR_`, the id in capitals with `_` for `-`, `__` and a name, such as `CONNECTOR_MY_NOTES__TOKEN`. The [Inbox](other-features.md#inbox) asks the user for the value.
+- **Sign-in:** each agent has its own. It works only with services that let apps register themselves. For others, use a key.
+- **If it fails**, its status on the Connectors page says why. It tries again by itself, or at once with **Reconnect**.

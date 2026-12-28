@@ -1,20 +1,40 @@
+---
+description: Reusable instructions for one kind of work, the skill file format, and the tools to read and save skills
+---
+
 # Skills
 
-A skill is a Markdown file with instructions for one kind of work, for example how you want release notes written. The agent always sees the description, and loads the whole skill only when it needs it.
+A skill holds instructions for one kind of work, such as how you want release notes written. You explain it once, and the agent reads it when it needs it.
 
-`agents/<agent id>/skills/release-notes.md`:
+Ask the agent to save one, type `/skill release-notes`, or click **New skill** in the agent's details under **Skills**. [Plugins](plugins.md) can bring skills too.
+
+## Configuration
+
+A skill is the file `agents/<agent id>/skills/<skill id>.md`:
 
 ```markdown
 ---
-description: Write release notes from a list of changes
+description: Use when asked to write release notes from a list of changes
 ---
 
 Group the changes by what the reader can now do. Leave out internal changes. One line each, in the present tense.
 ```
 
-- The file name is the skill's id: lowercase letters, digits and dashes, up to 30 characters.
-- Write the description so the agent knows **when** to use the skill. Put it in quotes if it contains a colon followed by a space.
-- Without a description, the first line of text is used. Other keys are allowed.
-- A file can have up to 40,000 characters.
+| Part          | Rules                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------ |
+| Skill id      | Lowercase letters, digits and dashes, up to 30 characters                                        |
+| `description` | When to use the skill, up to 500 characters. Quote it if it contains a colon followed by a space |
+| Instructions  | Markdown. The whole file can have up to 40,000 characters                                        |
 
-In the interface, open the agent's details, then **Skills**, or type `/skill`. Agents use `read_skill`, `save_skill` and `delete_skill` for their own skills. Ritma can change the skills of others with your approval.
+## For agents
+
+| Tool           | Does                                                      | Asks the user |
+| -------------- | --------------------------------------------------------- | ------------- |
+| `read_skill`   | Reads the instructions of a skill, also one from a plugin | no            |
+| `save_skill`   | Creates a skill or replaces it completely. Read it first  | no            |
+| `delete_skill` | Deletes one of its skills                                 | no            |
+
+- The agent always sees the id and description of its skills, but not the instructions. Read the skill before work that it covers.
+- Write the description so that it says **when** to use the skill, not only what it is about.
+- A skill belongs to one agent. Ritma changes the skills of others with `change_configuration` and `delete_agent_skill`, which always ask.
+- The user can undo changes in **History**.

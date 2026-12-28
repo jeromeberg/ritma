@@ -1,12 +1,41 @@
+---
+description: What an agent remembers between conversations, the memory.md file, its size limit, and how to change it
+---
+
 # Memory
 
-`agents/<agent id>/memory.md` is everything an agent remembers between conversations. It is part of every prompt. There is no other, hidden memory.
+Memory holds the facts an agent knows in every conversation, such as your preferences. There is no other, hidden memory.
 
-- In the interface, open the agent's details, then **Memory**, to add, edit or remove entries.
-- `/remember I prefer short answers` adds a line.
-- The agent edits its own memory without asking. History shows each change and can undo it.
-- The limit is `limits.memory_characters` in `config.yaml`, 8,000 by default. A change over the limit is refused, so the agent has to condense.
+Tell the agent to remember something, type `/remember I prefer short answers`, or edit the list in the agent's details under **Memory**.
 
-Write one fact per line, starting with `- `. Lines starting with `#` are headings.
+## Configuration
 
-Never put passwords or keys in memory: it is sent to the model.
+Memory is the file `agents/<id>/memory.md`, best with one fact per line:
+
+```markdown
+# Preferences
+
+- Prefers short answers
+- Lives in Paris
+```
+
+It can have 8,000 characters. Change this for all agents under **General settings > Time and limits**, or in [config.yaml](configuration.md#config-yaml):
+
+```yaml
+limits:
+  memory_characters: 8000
+```
+
+## For agents
+
+| Tool                        | Does                                                             | Asks the user |
+| --------------------------- | ---------------------------------------------------------------- | ------------- |
+| `edit_own_prompt_or_memory` | Changes its own `memory.md`. An empty `old_text` adds to the end | no            |
+| `read_own_file`             | Reads its own `memory.md`                                        | no            |
+| `read_agent_memory`         | Reads the memory of another agent. Only Ritma has it             | always        |
+
+- The whole memory is part of every chat and thread of the agent, so it does not have to be read first.
+- Save lasting facts and preferences, not details of one task. Never save keys or passwords.
+- A change that goes over the limit is refused. Shorten or merge old facts first.
+- Put instructions for one kind of work in a [skill](skills.md), and how the agent should always behave in its `prompt.md`.
+- The user can undo a change in **History**.

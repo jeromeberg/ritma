@@ -60,7 +60,8 @@
     "timezones-ical-library": "3.2.0",
     "tsdav": "2.5.3",
     "typescript": "7.1.2",
-    "vite": "8.4.5"
+    "vite": "8.4.5",
+    "vitepress": "1.6.4"
   },
   "scripts": {
     "test": "node --test --test-timeout=180000 'test/!(computer|desktop|terminal).test.ts' && node --test --test-timeout=180000 --test-concurrency=1 'test/{computer,desktop,terminal}.test.ts'",
@@ -74,7 +75,9 @@
     "build:image": "docker build --tag ritma-agent docker/agent && docker build --tag ritma-browser docker/browser && docker build --tag ritma-computer docker/computer",
     "demo": "node scripts/demo.ts",
     "dev": "vite",
-    "smoke": "node scripts/smoke.ts"
+    "smoke": "node scripts/smoke.ts",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs"
   },
   "overrides": {
     "htmlparser2": {

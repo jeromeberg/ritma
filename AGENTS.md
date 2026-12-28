@@ -16,6 +16,7 @@
 | `npm run demo` | Run the app with a scripted model, on `.demo-data` |
 | `npm run dev` | Client with live reload; needs the server or demo running |
 | `npm run smoke -- anthropic/claude-haiku-5-5` | Optional. One short thread with a real model, using your data directory's keys. Costs money |
+| `npm run docs:dev` | Documentation website with live reload. `npm run docs:build` builds it and finds dead links |
 | `node spikes/runtime.ts` | Check that Pi recovers after a crash. Run it before upgrading Pi |
 
 ## Conventions
@@ -40,7 +41,7 @@
 - Only the user installs plugins. A plugin gets keys with its own prefix, its listed hosts and its own data, nothing else. Its page runs in a sandboxed frame and never in the app's origin.
 - Agents change configuration only through `tools/selfEdit.ts`, `skills.ts`, `routine.ts` and `configuration.ts`. Everything except an agent's own prompt, memory and skills keeps `alwaysAsks`.
 - Content from outside is passed through `markUntrusted`.
-- `docs/guide` is read by agents through `read_documentation`. Update it when you change a setting, a command or a file format.
+- `docs/guide` is one guide for users, on the website, and for agents, through `read_documentation`. Update it when you change a setting, a command or a file format. One page per feature, directly in the folder, with a `description` that tells agents when to read it. Each file format has its complete reference on one page. List a new page in `docs/.vitepress/sidebar.ts`.
 - The application name lives in `src/shared/app.ts`.
 - A plugin wakes agents only through `threads/wake.ts`, with an event it declared and a routine that waits for it. An event carries no content.
 - Plugins in `plugins/` get no special access. Build steps of one plugin go in its `build.ts`, code that several use in `plugins/common`.

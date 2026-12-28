@@ -1,37 +1,48 @@
-# General configuration
+---
+description: Where settings, files and keys are, how changes apply and are undone, with the full config.yaml reference
+---
 
-`config.yaml` in the data directory (`~/.ritma` by default) applies to all agents. **General settings** in the interface edits the same file. Its **Text config** switch shows the file itself instead of the forms. The details of an agent have the same switch for the agent's files.
+# Configuration
+
+Everything you set in the app is stored in text files. Change settings for all agents in **General settings**, or ask Ritma. Settings of one agent are in its details. **Text config** in both places shows the files.
+
+## Data directory
+
+Everything is in `~/.ritma` on the server:
+
+| Path            | Holds                                                         |
+| --------------- | ------------------------------------------------------------- |
+| `config.yaml`   | General settings, below                                       |
+| `secrets.env`   | Keys and the password, as `NAME=value`. Agents cannot read it |
+| `agents/<id>/`  | The files of each [agent](agents.md#files-of-an-agent)        |
+| `plugins/<id>/` | Installed [plugins](plugins.md)                               |
+| `state/`        | Conversations and other data. Do not edit it                  |
+
+- A saved change applies within two seconds, without a restart.
+- A file with a mistake is not used: the last valid version stays, and the [Inbox](other-features.md#inbox) shows the error.
+- Changes are recorded with Git in this folder, except keys and `state/`. **History** in an agent's details undoes changes to that agent.
+
+## config.yaml
+
+The settings for the whole app. All parts are optional, and unknown settings are refused.
 
 ```yaml
 timezone: Europe/Paris
-night_window: { start: "01:00", end: "07:00" } # when threads postponed to tonight start
+night_window: { start: "01:00", end: "07:00" }
 
 providers:
   anthropic:
     api_key_env: ANTHROPIC_API_KEY
-  openai:
-    auth: api_key # or: auth: chatgpt, without api_key_env
-    api_key_env: OPENAI_API_KEY
-  compatible: # any OpenAI-compatible service
-    ollama:
-      base_url: http://127.0.0.1:11434/v1
-      models:
-        - id: qwen3.5:4b
-          context_window: 32768
-          max_tokens: 8192
-          images: true # the model can read images
-          reasoning: false
-          price: { input: 0, output: 0 } # dollars per million tokens, leave out if unknown
 
 web_search:
   backend: tavily
   api_key_env: TAVILY_API_KEY
 
-connectors: {} # links to outside services and programs, see connectors
-disabled_plugins: [] # installed plugins that are turned off, see plugins
-
 temporary_chats:
-  model: anthropic/claude-haiku-5-5 # for quick chats, leave out to use Ritma's model
+  model: anthropic/claude-haiku-5-5
+
+connectors: {}
+disabled_plugins: []
 
 limits:
   running_threads: 3
@@ -39,29 +50,36 @@ limits:
   container: { memory: 2g, cpus: 2, processes: 512 }
 ```
 
-A change of the model for temporary chats applies to the next message, also in open chats. If the model is not available, only quick chats stop working, and the Inbox says so.
-
-A model is written as `provider/model`, for example `ollama/qwen3.5:4b`.
-
-## Claude subscription
-
-The Anthropic key can be an API key or a token for your Claude subscription. To use the subscription:
-
-1. Run `claude setup-token` in a terminal and approve it in the browser. This needs Claude Code and a paid Claude plan. The token lasts one year.
-2. Paste the token, which starts with `sk-ant-oat`, as the Anthropic key in **General settings**.
-
-The configuration stays the same: the token is saved in `secrets.env` under the name in `api_key_env`.
-
-- The cost shows as unknown, so dollar limits cannot act on it. The turn limit still applies.
-- Anthropic decides whether this use counts against your plan or is billed as extra usage. Check the usage page of your Claude account.
-- Pi identifies these requests as Claude Code. Anthropic's terms reserve subscription sign-in for its own applications, so it may block this use without notice. An API key has no such restriction.
-
-## How changes apply
-
-- A saved file applies within a second or two, without a restart.
-- An invalid file changes nothing: the last valid version keeps running and the Inbox shows the error.
-- Valid changes are committed to a Git repository in the data directory.
+| Setting                      | Default        | Meaning                                                          |
+| ---------------------------- | -------------- | ---------------------------------------------------------------- |
+| `timezone`                   | `Europe/Paris` | For routines, the night window and monthly budgets               |
+| `night_window`               | 01:00 to 07:00 | When [threads](threads.md) for `tonight` start. Quote times      |
+| `providers`                  | none           | See [Model providers](model-providers.md#configuration)          |
+| `web_search`                 | none           | See [Web](web.md#web-search)                                     |
+| `temporary_chats.model`      | Ritma's model  | The model of [quick chats](chats.md#quick-chats)                 |
+| `connectors`                 | none           | See [Connectors](connectors.md)                                  |
+| `disabled_plugins`           | none           | Ids of installed [plugins](plugins.md) that are off for everyone |
+| `limits.running_threads`     | 3              | Threads that run at once, from all agents together               |
+| `limits.memory_characters`   | 8000           | Size of each agent's [memory](memory.md)                         |
+| `limits.container.memory`    | `2g`           | Memory of each container, a number with `m` or `g`               |
+| `limits.container.cpus`      | 2              | Processor cores of each container                                |
+| `limits.container.processes` | 512            | Processes in each container                                      |
 
 ## Keys
 
-Keys are in `secrets.env`, next to `config.yaml`. The configuration only contains names of variables. You enter keys in the interface; they are never shown again, and agents never see them. `APP_PASSWORD` in the same file is the password for signing in. If it is empty, the environment variable `APP_PASSWORD` is used.
+Keys are only in `secrets.env`. Other files hold the name of the variable, such as `ANTHROPIC_API_KEY`. The [Inbox](other-features.md#inbox) asks you for a missing value, and agents can never read or write one.
+
+## For agents
+
+| Tool | Does | Who has it | Asks the user |
+| --- | --- | --- | --- |
+| `read_own_file` | Reads the agent's own files | every agent | no |
+| `propose_settings_change` | Changes the agent's own `agent.yaml` or `routines.yaml` | every agent | always |
+| `list_configuration` | Lists `config.yaml` and the files of all agents | Ritma, in its main chat | no |
+| `read_configuration` | Reads one of these files | Ritma, in its main chat | no |
+| `change_configuration` | Changes one of these files by replacing one exact piece of text | Ritma, in its main chat | always |
+
+- Read the file before a change. `old_text` must occur exactly once. Leave it empty to add to the end.
+- Only Ritma can see or change `config.yaml`. Other agents tell the user to ask Ritma.
+- Write only names of variables for keys, never values.
+- The format of each file is on its own page: [agent.yaml](agents.md#agent-yaml), [routines.yaml](routines.md#configuration), [skills](skills.md#configuration) and [memory](memory.md#configuration).

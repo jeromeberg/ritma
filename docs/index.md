@@ -1,0 +1,50 @@
+---
+layout: home
+hero:
+  name: Ritma
+  tagline: Self-hosted personal AI agents with their own chat, threads, memory, files and tools.
+  actions:
+    - theme: brand
+      text: Get started
+      link: /guide/installation
+    - theme: alt
+      text: What is Ritma?
+      link: /guide/introduction
+features:
+  - title: Permanent agents
+    details: Each agent has its own chat, instructions, files and tools. Ritma, your main agent, sets up the others.
+    link: /guide/agents
+  - title: Threads
+    details: Longer tasks run in the background, now, tonight or at a time you choose.
+    link: /guide/threads
+  - title: Routines
+    details: Work that repeats starts on a schedule, or on an event such as new mail.
+    link: /guide/routines
+  - title: Memory
+    details: Agents keep facts and preferences in a text file you can read and change.
+    link: /guide/memory
+  - title: Skills
+    details: Explain a kind of work once. The agent reads the instructions when it needs them.
+    link: /guide/skills
+  - title: Quick chats
+    details: Ask something without choosing an agent. The chat disappears after a day.
+    link: /guide/chats#quick-chats
+  - title: Inbox
+    details: Approvals, questions and problems from all agents in one place.
+    link: /guide/other-features#inbox
+  - title: Permissions
+    details: Allow, ask or deny, for each tool and each agent.
+    link: /guide/permissions
+  - title: Browser
+    details: Agents use a real browser. Watch them and take over at any time.
+    link: /guide/browser
+  - title: Own computer
+    details: Give an agent its own Linux system, where it can install programs and use a desktop.
+    link: /guide/computer
+  - title: Plugins
+    details: Mail, calendar and spreadsheets that you and your agents use together.
+    link: /guide/plugins
+  - title: Connectors
+    details: Link agents to outside services and programs through MCP.
+    link: /guide/connectors
+---
