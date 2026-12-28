@@ -87,3 +87,9 @@ You need to set `APP_PASSWORD` in `~/.ritma/secrets.env` (created at first launc
 3. Chat with **Ritma**, your main agent. It can set up the app, create agents, routines, and run tasks in threads.
 4. Click **New agent** to create more agents, each with its own role and tools.
 5. Install plugins on the **Plugins** page, then turn them on in the details of each agent that may use them.
+
+## License
+
+Copyright (C) 2026 Jerome Berg
+
+Ritma is licensed under the [GNU Affero General Public License, version 3 only](LICENSE). Bundled dependencies keep their own licenses.
