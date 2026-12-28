@@ -3,7 +3,8 @@ import { api } from "../api.ts";
 import { AppearancePicker } from "../AppearancePicker.tsx";
 import { FileEditor } from "../FileEditor.tsx";
 import { ModelPicker } from "../models/ModelPicker.tsx";
-import { Field, Input, Select } from "../ui/Field.tsx";
+import { Field, Select } from "../ui/Field.tsx";
+import { SavedInput } from "../ui/SavedInput.tsx";
 import { Section } from "./Section.tsx";
 import { type SettingsFields, SettingsForm } from "./SettingsForm.tsx";
 
@@ -19,14 +20,10 @@ function IdentityFields({ draft, change, defaultModel }: SettingsFields & { defa
   return (
     <>
       <Field label="Name">
-        <Input required maxLength={60} value={draft.name} onChange={(event) => change({ name: event.target.value })} />
+        <SavedInput required maxLength={60} value={draft.name} onSave={(name) => change({ name })} />
       </Field>
       <Field label="Description" hint="Ritma reads this to decide which work fits this agent.">
-        <Input
-          maxLength={300}
-          value={draft.description}
-          onChange={(event) => change({ description: event.target.value })}
-        />
+        <SavedInput maxLength={300} value={draft.description} onSave={(description) => change({ description })} />
       </Field>
       <div className="grid grid-cols-[2fr_1fr] gap-4 max-md:grid-cols-1">
         <Field label="Model">
@@ -61,6 +58,7 @@ export function OverviewSection({ agentId, defaultModel }: { agentId: string; de
         <FileEditor
           label="Prompt"
           isProse
+          autoSaves
           placeholder="You are..."
           load={async () => (await api.files(agentId))["prompt.md"]}
           save={(base, text) => api.saveFile(agentId, "prompt.md", base, text)}

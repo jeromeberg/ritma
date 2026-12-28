@@ -1,24 +1,20 @@
-import { Field, Input } from "../ui/Field.tsx";
+import { Field } from "../ui/Field.tsx";
+import { SavedInput } from "../ui/SavedInput.tsx";
 import { OptionGroup } from "./OptionGroup.tsx";
 import { type OptionsFields, OptionsForm } from "./OptionsForm.tsx";
 
 const TIMEZONES = Intl.supportedValuesOf("timeZone");
 
-function TimeFields({ options, onChange }: OptionsFields) {
+function TimeFields({ options, change }: OptionsFields) {
   const { timezone, night_window: night } = options;
-  const setNight = (changes: Partial<typeof night>) => onChange({ ...options, night_window: { ...night, ...changes } });
+  const setNight = (changes: Partial<typeof night>) => change({ night_window: { ...night, ...changes } });
   return (
     <OptionGroup
       title="Time"
       hint="Threads you postpone to tonight start inside the night window. Routines use the same timezone."
     >
       <Field label="Timezone">
-        <Input
-          required
-          list="timezones"
-          value={timezone}
-          onChange={(event) => onChange({ ...options, timezone: event.target.value })}
-        />
+        <SavedInput required list="timezones" value={timezone} onSave={(value) => change({ timezone: value })} />
       </Field>
       <datalist id="timezones">
         {TIMEZONES.map((zone) => (
@@ -27,15 +23,10 @@ function TimeFields({ options, onChange }: OptionsFields) {
       </datalist>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Night starts">
-          <Input
-            type="time"
-            required
-            value={night.start}
-            onChange={(event) => setNight({ start: event.target.value })}
-          />
+          <SavedInput type="time" required value={night.start} onSave={(start) => setNight({ start })} />
         </Field>
         <Field label="Night ends">
-          <Input type="time" required value={night.end} onChange={(event) => setNight({ end: event.target.value })} />
+          <SavedInput type="time" required value={night.end} onSave={(end) => setNight({ end })} />
         </Field>
       </div>
     </OptionGroup>

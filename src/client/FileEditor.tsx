@@ -8,18 +8,21 @@ import { confirmLeaving, useUnsavedChanges } from "./unsavedChanges.ts";
 type Props = {
   label: string;
   isProse: boolean;
+  autoSaves?: boolean;
   placeholder: string;
   load: () => Promise<string>;
   save: (base: string, text: string) => Promise<unknown>;
 };
 
-export function FileEditor({ label, isProse, placeholder, load, save }: Props) {
+export function FileEditor({ label, isProse, autoSaves = false, placeholder, load, save }: Props) {
   const [saved, setSaved] = useState<string>();
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
+  const [isFocused, setIsFocused] = useState(false);
   const { busy, error, run } = useAction();
   const isChanged = saved !== undefined && text !== saved;
-  useUnsavedChanges(isChanged);
+  const savesItself = autoSaves && !isFocused && !error;
+  useUnsavedChanges(isChanged && !savesItself);
   const reload = () =>
     run(async () => {
       const current = await load();
@@ -34,6 +37,11 @@ export function FileEditor({ label, isProse, placeholder, load, save }: Props) {
       setSaved(text);
       setNote("Saved");
     });
+  const shouldSave = savesItself && isChanged && !busy;
+  useEffect(() => {
+    if (shouldSave) void saveText();
+  }, [shouldSave]);
+  const hasButtons = !autoSaves || error !== "";
   return (
     <div className="grid gap-3">
       <TextArea
@@ -43,6 +51,8 @@ export function FileEditor({ label, isProse, placeholder, load, save }: Props) {
         value={text}
         placeholder={placeholder}
         className="field-sizing-content min-h-60 max-h-[65dvh] font-mono text-[0.8125rem] leading-relaxed"
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
         onChange={(event) => {
           setText(event.target.value);
           setNote("");
@@ -53,12 +63,16 @@ export function FileEditor({ label, isProse, placeholder, load, save }: Props) {
         <span className="mr-auto text-xs text-muted" role="status">
           {note || `${text.length} characters`}
         </span>
-        <Button disabled={busy} onClick={() => confirmLeaving() && void reload()}>
-          Reload
-        </Button>
-        <Button variant="primary" disabled={busy || !isChanged} onClick={saveText}>
-          Save
-        </Button>
+        {hasButtons && (
+          <>
+            <Button disabled={busy} onClick={() => confirmLeaving() && void reload()}>
+              Reload
+            </Button>
+            <Button variant="primary" disabled={busy || !isChanged} onClick={saveText}>
+              Save
+            </Button>
+          </>
+        )}
       </div>
     </div>
   );

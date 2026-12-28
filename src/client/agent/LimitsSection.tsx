@@ -1,8 +1,9 @@
 import type { Budget } from "../../shared/agents.ts";
 import type { AgentSummary } from "../../shared/types.ts";
 import { formatCost } from "../format.ts";
-import { Field, Input } from "../ui/Field.tsx";
+import { Field } from "../ui/Field.tsx";
 import { Gauge } from "../ui/Gauge.tsx";
+import { SavedInput } from "../ui/SavedInput.tsx";
 import { Section } from "./Section.tsx";
 import { SettingsForm } from "./SettingsForm.tsx";
 
@@ -44,13 +45,13 @@ export function LimitsSection({ agent }: { agent: AgentSummary }) {
             <div className="grid grid-cols-3 gap-4 max-md:grid-cols-1">
               {FIELDS.map(({ name, label, hint, step }) => (
                 <Field key={name} label={label} hint={hint}>
-                  <Input
+                  <SavedInput
                     type="number"
                     required
                     min={0}
                     step={step}
-                    value={Number.isNaN(draft.budget[name]) ? "" : draft.budget[name]}
-                    onChange={(event) => change({ budget: { ...draft.budget, [name]: event.target.valueAsNumber } })}
+                    value={String(draft.budget[name])}
+                    onSave={(text) => change({ budget: { ...draft.budget, [name]: Number(text) } })}
                   />
                 </Field>
               ))}

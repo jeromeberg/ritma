@@ -1,31 +1,27 @@
-import type { ComponentProps } from "react";
 import type { GeneralOptions } from "../../shared/types.ts";
-import { Field, Input } from "../ui/Field.tsx";
+import { Field } from "../ui/Field.tsx";
+import { SavedInput } from "../ui/SavedInput.tsx";
 import { OptionGroup } from "./OptionGroup.tsx";
 import { type OptionsFields, OptionsForm } from "./OptionsForm.tsx";
 
 type Limits = GeneralOptions["limits"];
 
-function CountInput({
-  value,
-  onValue,
-  ...props
-}: { value: number; onValue: (value: number) => void } & Omit<ComponentProps<"input">, "value">) {
-  return (
-    <Input
-      type="number"
-      min={1}
-      required
-      value={value || ""}
-      onChange={(event) => onValue(Number(event.target.value))}
-      {...props}
-    />
-  );
-}
+type CountInputProps = { value: number; onValue: (value: number) => void; min?: number; step?: string };
 
-function AgentLimitFields({ options, onChange }: OptionsFields) {
+const CountInput = ({ value, onValue, min = 1, step }: CountInputProps) => (
+  <SavedInput
+    type="number"
+    required
+    min={min}
+    step={step}
+    value={String(value)}
+    onSave={(text) => onValue(Number(text))}
+  />
+);
+
+function AgentLimitFields({ options, change }: OptionsFields) {
   const { limits } = options;
-  const setLimits = (changes: Partial<Limits>) => onChange({ ...options, limits: { ...limits, ...changes } });
+  const setLimits = (changes: Partial<Limits>) => change({ limits: { ...limits, ...changes } });
   return (
     <OptionGroup title="Agents" hint="These limits apply to all agents together, or to each agent's memory.">
       <Field label="Threads at once" hint="More threads wait until one ends.">
@@ -38,19 +34,14 @@ function AgentLimitFields({ options, onChange }: OptionsFields) {
   );
 }
 
-function ContainerFields({ options, onChange }: OptionsFields) {
+function ContainerFields({ options, change }: OptionsFields) {
   const { container } = options.limits;
   const setContainer = (changes: Partial<Limits["container"]>) =>
-    onChange({ ...options, limits: { ...options.limits, container: { ...container, ...changes } } });
+    change({ limits: { ...options.limits, container: { ...container, ...changes } } });
   return (
     <OptionGroup title="Containers" hint="What each agent's container may use on this machine.">
       <Field label="Memory" hint="A number with m or g, such as 512m or 2g.">
-        <Input
-          required
-          pattern="\d+[mg]"
-          value={container.memory}
-          onChange={(event) => setContainer({ memory: event.target.value })}
-        />
+        <SavedInput required pattern="\d+[mg]" value={container.memory} onSave={(memory) => setContainer({ memory })} />
       </Field>
       <Field label="Processor cores">
         <CountInput min={0.1} step="any" value={container.cpus} onValue={(value) => setContainer({ cpus: value })} />
