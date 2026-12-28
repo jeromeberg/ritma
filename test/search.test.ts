@@ -80,7 +80,12 @@ function addThread(store: App["store"], id: string, createdAt: number, agentId =
 
 function returnToVersionWithoutSearch(directory: string) {
   const database = new DatabaseSync(join(directory, "state/ritma.sqlite"));
-  database.exec("DROP TABLE message_search; ALTER TABLE threads DROP COLUMN newest_indexed; PRAGMA user_version = 6");
+  database.exec(`
+    DROP TABLE message_search;
+    ALTER TABLE threads DROP COLUMN newest_indexed;
+    ALTER TABLE threads DROP COLUMN thinking;
+    PRAGMA user_version = 6;
+  `);
   database.close();
 }
 

@@ -82,11 +82,12 @@ test("a closed server loses nothing and finishes the thread after it reopens", a
 test("a thread that answers in plain text waits for you, then goes on", async (t) => {
   const script: Script = (r) =>
     lastMessage(r).text === "blue" ? finishCall("painted blue") : { text: "Which colour?" };
-  const { app } = await openTestApp(t, createDataDirectory(t, { agents: { coder: {} } }), script);
+  const at = Date.now();
+  const { app } = await openTestApp(t, createDataDirectory(t, { agents: { coder: {} } }), script, { now: () => at });
   const { id } = createThread(app, request("paint"));
   const waiting = await until("it asks", () => app.store.threads.get(id)?.needsYou);
   await assert.rejects(stopChat(app, id), /Only a main chat can be stopped/);
-  assert.deepEqual(waiting, { kind: "question", detail: "Which colour?" });
+  assert.deepEqual(waiting, { kind: "question", detail: "Which colour?", at });
   await sendMessage(app, id, "blue");
   await until("it is done", () => app.store.threads.get(id)?.status === "done");
   await assert.rejects(continueThread(app, id), /nothing to continue/);
