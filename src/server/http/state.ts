@@ -2,6 +2,7 @@ import { ORCHESTRATOR_ID } from "../../shared/app.ts";
 import type { AgentSummary, AppState, Approval, ThreadSummary } from "../../shared/types.ts";
 import type { App } from "../app.ts";
 import type { AgentConfig } from "../config/schema.ts";
+import { defaultModel, modelOf } from "../models.ts";
 import { collectProblems } from "../problems.ts";
 import type { StoredThread } from "../store/threads.ts";
 import { canAlwaysAllow } from "../permissions/alwaysAllow.ts";
@@ -13,14 +14,14 @@ import { currentQuickChats } from "../threads/quickChats.ts";
 import { currentMonth } from "../threads/usage.ts";
 
 function summarizeAgent(app: App, agent: AgentConfig): AgentSummary {
-  const { id, name, description, avatar, color, model, tools, network, computer, budget } = agent;
+  const { id, name, description, avatar, color, tools, network, computer, budget } = agent;
   return {
     id,
     name,
     description,
     avatar,
     color,
-    model,
+    model: modelOf(app.config, agent),
     tools,
     network,
     computer,
@@ -77,6 +78,7 @@ export function describeState(app: App): AppState {
     pluginDrafts: app.drafts.summaries(),
     problems: collectProblems(app),
     memoryLimit: app.config.global.limits.memory_characters,
+    defaultModel: defaultModel(app.config) ?? null,
     timezone: app.config.global.timezone,
     chatgpt: app.runtime.signIn.state(),
   };

@@ -4,7 +4,7 @@ import type { AgentSummary, RoutineInput, RoutineSummary } from "../../shared/ty
 import { AgentSelect } from "../AgentSelect.tsx";
 import { api } from "../api.ts";
 import { changedFields } from "../mergeEdits.ts";
-import { ModelInput } from "../ModelInput.tsx";
+import { ModelPicker } from "../models/ModelPicker.tsx";
 import { Button } from "../ui/Button.tsx";
 import { ConfirmButton } from "../ui/ConfirmButton.tsx";
 import { Dialog } from "../ui/Dialog.tsx";
@@ -51,7 +51,7 @@ export function RoutineDialog({ agents, plugins, agentId, routine, task = "", on
   };
   const save = (event: FormEvent) => {
     event.preventDefault();
-    const input = { ...values, title: values.title.trim(), model: values.model?.trim() || null };
+    const input = { ...values, title: values.title.trim() };
     void finish(() =>
       routine
         ? api.changeRoutine(owner, routine.id, changedFields(toInput(routine, task), input))
@@ -87,11 +87,11 @@ export function RoutineDialog({ agents, plugins, agentId, routine, task = "", on
             onChange={(report_to_chat) => change({ report_to_chat })}
           />
         </div>
-        <Field label="Model" hint="Leave empty to use the agent's model.">
-          <ModelInput
-            value={values.model ?? ""}
-            placeholder={agent?.model}
-            onChange={(model) => change({ model: model || null })}
+        <Field label="Model">
+          <ModelPicker
+            value={values.model}
+            fallback={{ label: "Agent's model", model: agent?.model }}
+            onChange={(model) => change({ model })}
           />
         </Field>
         <ErrorNote>{error}</ErrorNote>

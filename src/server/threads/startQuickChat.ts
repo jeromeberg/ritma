@@ -8,7 +8,7 @@ import { QUICK_CHAT_ID, quickChatProfile } from "./quickChats.ts";
 function requireQuickChatModel(app: App) {
   const { model } = quickChatProfile(app);
   if (!app.runtime.hasModel(model))
-    throw new UserError(`The model ${model} for temporary chats is not available. Choose another in General settings.`);
+    throw new UserError(`The model ${model} for quick chats is not available. Choose another in General settings.`);
 }
 
 export async function startQuickChat(app: App, text: string, files: AttachedFile[] = []): Promise<string> {

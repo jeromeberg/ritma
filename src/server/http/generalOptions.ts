@@ -5,11 +5,14 @@ import type { App } from "../app.ts";
 import { setValues } from "../config/editYaml.ts";
 import { GLOBAL_FILE } from "../../shared/configFiles.ts";
 
-const changes = z.partialRecord(z.enum(["timezone", "night_window", "temporary_chats", "limits"]), z.json());
+const changes = z.partialRecord(
+  z.enum(["timezone", "night_window", "default_model", "temporary_chats", "limits"]),
+  z.json(),
+);
 
 function optionsOf(app: App): GeneralOptions {
-  const { timezone, night_window, temporary_chats, limits } = app.config.global;
-  return { timezone, night_window, temporary_chats, limits };
+  const { timezone, night_window, default_model = null, temporary_chats, limits } = app.config.global;
+  return { timezone, night_window, default_model, temporary_chats, limits };
 }
 
 export function registerGeneralOptions(server: FastifyInstance, app: App) {

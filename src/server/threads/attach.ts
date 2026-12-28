@@ -1,6 +1,7 @@
 import type { App } from "../app.ts";
 import type { AgentConfig } from "../config/schema.ts";
 import { UserError } from "../errors.ts";
+import { modelOf } from "../models.ts";
 import type { AttachedContent, PreparedImage } from "../runtime/types.ts";
 import type { StoredThread } from "../store/threads.ts";
 import { markUntrusted } from "../tools/untrusted.ts";
@@ -75,7 +76,7 @@ async function saveFile(
 export async function attachFiles(app: App, thread: StoredThread, files: AttachedFile[]): Promise<AttachedContent[]> {
   const agent = agentOf(app, thread);
   const checked: CheckedFile[] = [];
-  for (const file of files) checked.push(await checkFile(app, agent, thread.model ?? agent.model, file));
+  for (const file of files) checked.push(await checkFile(app, agent, thread.model ?? modelOf(app.config, agent), file));
   const contents: AttachedContent[] = [];
   for (const { prepared, text, ...file } of checked) {
     const { stem, extension } = safeName(file.name);

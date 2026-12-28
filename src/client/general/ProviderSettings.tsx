@@ -60,8 +60,8 @@ export function ProviderSettings({ chatgpt }: { chatgpt: SignInState }) {
   return (
     <div className="grid gap-6">
       <p className="max-w-prose text-muted">
-        Keys are saved in secrets.env on the server and are never shown again. Each agent chooses its model in its own
-        details.
+        Keys are saved in secrets.env on the server and are never shown again. Choose the default model under Chats, or
+        a model for one agent in its details.
       </p>
       <div className="divide-y divide-line">
         <ConnectionCard

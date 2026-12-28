@@ -58,7 +58,7 @@ To open the app from another device, start it with `HOST=192.168.1.7 npm start`.
 
 1. Open http://localhost:4310, or `http://<HOST>:4310` if you set `HOST`, and sign in.
 2. Connect a model under **General settings > [Model providers](model-providers.md)**.
-3. Set your timezone under **General settings > Time and limits**.
+3. Set your timezone under **General settings > General**.
 4. For web search, add a key under **General settings > [Web search](web.md)**.
 5. Write to **Ritma**, for example "Create an agent that helps me with research".
 6. Install [plugins](plugins.md) on the **Plugins** page.

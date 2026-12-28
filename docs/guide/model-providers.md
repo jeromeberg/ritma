@@ -4,7 +4,7 @@ description: Connect Anthropic, OpenAI, a Claude or ChatGPT subscription, Ollama
 
 # Model providers
 
-Agents need an AI model. Connect a provider under **General settings > Model providers**, then choose the model in the agent's details, under **Overview**.
+Agents need an AI model. Connect a provider under **General settings > Model providers**, then choose the [default model](#default-model).
 
 | Provider | How to connect it |
 | --- | --- |
@@ -16,11 +16,16 @@ Agents need an AI model. Connect a provider under **General settings > Model pro
 
 For a provider you add yourself, open **Edit models** afterwards to set the context window, prices, and whether a model reads images or can think.
 
+## Default model
+
+Choose it under **General settings > Chats**. Every agent uses it, unless you choose another model in the agent's details, under **Overview**. Without a default model, agents use the model of Ritma.
+
 ## Configuration
 
 In [config.yaml](configuration.md#config-yaml), with only the providers you use:
 
 ```yaml
+default_model: anthropic/claude-opus-5-6
 providers:
   anthropic:
     api_key_env: ANTHROPIC_API_KEY
@@ -72,7 +77,7 @@ If a model on the same machine is not found at `127.0.0.1` with Docker on macOS 
 ## For agents
 
 - **Write a model** as `provider/model`: `anthropic/claude-opus-5-6`, `openai/<model>`, `ollama/qwen3.5:4b` or `openrouter/anthropic/claude-opus-5.6`. A subscription uses the same names as the API.
-- **Where a model is set:** for an [agent](agents.md#agent-yaml), a [routine](routines.md) and [quick chats](chats.md#quick-chats). The user can also choose one for a new [thread](threads.md).
+- **Where a model is set:** `default_model` in `config.yaml`, and for an [agent](agents.md#agent-yaml), a [routine](routines.md) and [quick chats](chats.md#quick-chats). The user can also choose one for a new [thread](threads.md).
 - **Add or change a provider:** only Ritma can, with `change_configuration` on `config.yaml`. The user approves it.
 - **Keys:** agents can never read or write them. Write only the variable's name in `api_key_env`. The user enters the value in the [Inbox](other-features.md#inbox), which asks for it, or in General settings. If a user pastes a key in the chat, tell them to enter it there instead.
 - **A model that is not available** is refused by `create_agent`. In `agent.yaml` it is accepted, but the Inbox shows a problem and the agent cannot answer.

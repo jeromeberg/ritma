@@ -25,7 +25,7 @@ const changes = z.partialRecord(z.enum(FIELDS), z.json());
 const memory = z.object({ text: z.string().trim().min(1, "Write what to remember") });
 
 function settingsOf(agent: AgentConfig): AgentSettings {
-  return Object.fromEntries(FIELDS.map((field) => [field, agent[field]])) as AgentSettings;
+  return Object.fromEntries(FIELDS.map((field) => [field, agent[field] ?? null])) as AgentSettings;
 }
 
 export function registerAgentSettings(server: FastifyInstance, app: App) {

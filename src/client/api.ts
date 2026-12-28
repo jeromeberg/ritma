@@ -58,7 +58,8 @@ export type NewThread = {
 export type NewEndpoint = { id: string; url: string; models: string[]; key?: string };
 
 export type NewAgent = Appearance &
-  Pick<AgentSettings, "name" | "description" | "model" | "tools" | "network" | "computer" | "desktop"> & {
+  Pick<AgentSettings, "name" | "description" | "tools" | "network" | "computer" | "desktop"> & {
+    model?: string;
     prompt: string;
   };
 

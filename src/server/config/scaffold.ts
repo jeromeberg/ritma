@@ -5,6 +5,7 @@ import { GLOBAL_FILE, SECRETS_FILE } from "../../shared/configFiles.ts";
 const IGNORED = `/state/\n/${SECRETS_FILE}\n`;
 
 const CONFIG = `timezone: Europe/Paris
+default_model: anthropic/claude-opus-5-6
 
 providers:
   anthropic:
@@ -18,7 +19,6 @@ const ORCHESTRATOR = `name: Ritma
 description: Your main agent.
 avatar: bob
 color: teal
-model: anthropic/claude-opus-5-6
 tools: [web_search, web_fetch]
 budget:
   turns_per_run: 30

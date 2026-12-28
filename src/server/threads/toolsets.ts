@@ -1,6 +1,7 @@
 import { ORCHESTRATOR_ID } from "../../shared/app.ts";
 import type { App } from "../app.ts";
 import type { AgentConfig } from "../config/schema.ts";
+import { modelOf } from "../models.ts";
 import type { ToolDefinition } from "../runtime/types.ts";
 import { createAgent } from "../newAgent.ts";
 import { browserTools } from "../tools/browser.ts";
@@ -47,7 +48,7 @@ function configuredTools(app: App, agent: AgentConfig): ToolDefinition[] {
     ...(agent.tools.includes("browser") ? browserTools(app.browsers.of(agent.id)) : []),
     ...(agent.desktop
       ? desktopTools(app.desktops.of(agent.id), (id) =>
-          app.runtime.readsImages(app.store.threads.byConversation(id)?.model ?? agent.model),
+          app.runtime.readsImages(app.store.threads.byConversation(id)?.model ?? modelOf(app.config, agent)),
         )
       : []),
     ...(agent.tools.includes("build_plugins") && hasWorkspace(agent) ? [submitPluginTool(app, agent.id)] : []),

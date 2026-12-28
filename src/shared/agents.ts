@@ -50,7 +50,7 @@ export type Budget = { turns_per_run: number; cost_per_thread: number; cost_per_
 export type AgentSettings = Appearance & {
   name: string;
   description: string;
-  model: string;
+  model: string | null;
   thinking: ThinkingLevel;
   tools: AgentTool[];
   network: boolean;

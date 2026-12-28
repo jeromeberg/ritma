@@ -4,6 +4,7 @@ import { eventTrigger } from "../shared/routines.ts";
 import type { ConfigProblem } from "../shared/types.ts";
 import type { App } from "./app.ts";
 import type { AgentConfig } from "./config/schema.ts";
+import { defaultModel } from "./models.ts";
 import { MAX_TOOL_NAME } from "./mcp/toolList.ts";
 import { ownersOf, type ServerSource, sourcesOf } from "./mcp/sources.ts";
 import { enabledPluginsOf } from "./plugins/usage.ts";
@@ -14,7 +15,7 @@ function agentProblems(app: App, agent: AgentConfig): ConfigProblem[] {
   const path = `agents/${agent.id}/agent.yaml`;
   const { web_search: search } = app.config.global;
   const messages = [
-    ...(app.runtime.hasModel(agent.model)
+    ...(!agent.model || app.runtime.hasModel(agent.model)
       ? []
       : [`The model ${agent.model} is not available. Check providers in config.yaml.`]),
     ...agent.plugins.filter((id) => !app.config.plugins.has(id)).map((id) => `The plugin ${id} is not installed.`),
@@ -55,7 +56,16 @@ function routineProblems(app: App, agent: AgentConfig): ConfigProblem[] {
 function temporaryChatProblems(app: App): ConfigProblem[] {
   const { model } = app.config.global.temporary_chats;
   if (!model || app.runtime.hasModel(model)) return [];
-  return [{ path: GLOBAL_FILE, message: `The model ${model} for temporary chats is not available.` }];
+  return [{ path: GLOBAL_FILE, message: `The model ${model} for quick chats is not available.` }];
+}
+
+function defaultModelProblems({ config, runtime }: App): ConfigProblem[] {
+  const { default_model: chosen } = config.global;
+  if (chosen && !runtime.hasModel(chosen))
+    return [{ path: GLOBAL_FILE, message: `The default model ${chosen} is not available.` }];
+  if (defaultModel(config) || [...config.agents.values()].every(({ model }) => model)) return [];
+  const message = "Some agents use the default model, but none is set. Choose one under General settings > Chats.";
+  return [{ path: GLOBAL_FILE, message }];
 }
 
 function missingSecrets(app: App): ConfigProblem[] {
@@ -85,6 +95,7 @@ export function collectProblems(app: App): ConfigProblem[] {
     ...app.config.problems,
     ...app.bundledPlugins.problems(),
     ...missingSecrets(app),
+    ...defaultModelProblems(app),
     ...temporaryChatProblems(app),
     ...agents.flatMap((agent) => [...agentProblems(app, agent), ...routineProblems(app, agent)]),
     ...(container ? [{ path: "docker", message: container }] : []),

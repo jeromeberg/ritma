@@ -67,6 +67,7 @@ export const configSchema = z.strictObject({
   connectors: connectorsSchema.default({}),
   disabled_plugins: z.array(serverIdentifier).default([]),
   web_search: z.strictObject({ backend: z.literal("tavily"), api_key_env: environmentName }).optional(),
+  default_model: modelReference.optional(),
   temporary_chats: z.strictObject({ model: modelReference.optional() }).default({}),
   limits: limits.default(limits.parse({})),
 });
@@ -84,7 +85,7 @@ export const agentSchema = z
     avatar: z.enum(AGENT_AVATARS).default("bob"),
     icon: z.string().optional(),
     color: z.enum(AGENT_COLORS).default("slate"),
-    model: modelReference,
+    model: modelReference.optional(),
     thinking: z.enum(THINKING_LEVELS).default("medium"),
     tools: z.array(z.enum(AGENT_TOOLS)).default([]),
     network: z.boolean().default(false),

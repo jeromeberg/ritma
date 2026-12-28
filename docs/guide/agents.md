@@ -56,7 +56,7 @@ Unknown settings are refused.
 | `description` | empty    | What the agent is for. Ritma reads it to decide who gets a task                           |
 | `avatar`      | `bob`    | See below                                                                                 |
 | `color`       | `slate`  | slate, teal, blue, violet, pink, red, orange or green                                     |
-| `model`       |          | Required. `provider/model`, see [Model providers](model-providers.md)                     |
+| `model`       | default  | `provider/model`. Without it, the [default model](model-providers.md#default-model)       |
 | `thinking`    | `medium` | off, minimal, low, medium or high. More is slower and costs more                          |
 | `tools`       | none     | See below                                                                                 |
 | `network`     | `false`  | Its container reaches the internet and the local network. The [shell](files.md) then asks |

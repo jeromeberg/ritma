@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 
-const CONTROL =
+export const CONTROL =
   "w-full rounded-lg border border-line bg-sheet px-3 py-2 focus:border-tone focus:outline-2 focus:outline-tone/25 focus:outline-offset-0 disabled:opacity-50";
 
 export const Input = ({ className = "", ...props }: ComponentProps<"input">) => (

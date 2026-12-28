@@ -9,27 +9,31 @@ import { type Tab, Tabs } from "../ui/Tabs.tsx";
 import { confirmLeaving } from "../unsavedChanges.ts";
 import { generalLink } from "../useLocation.ts";
 import { useTextConfig } from "../useTextConfig.ts";
+import { ChatSettings } from "./ChatSettings.tsx";
 import { LimitSettings } from "./LimitSettings.tsx";
 import { ProviderSettings } from "./ProviderSettings.tsx";
 import { SearchSettings } from "./SearchSettings.tsx";
-import { TemporaryChatSettings } from "./TemporaryChatSettings.tsx";
+import { TimeSettings } from "./TimeSettings.tsx";
 
 const SECTIONS = {
+  general: { label: "General" },
   providers: { label: "Model providers" },
   search: { label: "Web search" },
-  temporary: { label: "Temporary chats" },
-  limits: { label: "Time and limits" },
+  chats: { label: "Chats" },
+  limits: { label: "Limits" },
 } satisfies Record<string, Tab>;
 type Section = keyof typeof SECTIONS;
 
 function SectionContent({ section, state }: { section: Section; state: AppState }): ReactNode {
   switch (section) {
+    case "general":
+      return <TimeSettings />;
     case "providers":
       return <ProviderSettings chatgpt={state.chatgpt} />;
     case "search":
       return <SearchSettings />;
-    case "temporary":
-      return <TemporaryChatSettings />;
+    case "chats":
+      return <ChatSettings defaultModel={state.defaultModel} />;
     case "limits":
       return <LimitSettings />;
   }
@@ -67,7 +71,7 @@ function ConfigFile() {
 }
 
 export function GeneralSettings({ state, section: requested }: { state: AppState; section: string }) {
-  const section = requested in SECTIONS ? (requested as Section) : "providers";
+  const section = requested in SECTIONS ? (requested as Section) : "general";
   const textConfig = useTextConfig(requested, generalLink);
   return (
     <Page

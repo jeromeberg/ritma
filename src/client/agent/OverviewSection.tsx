@@ -2,7 +2,7 @@ import { THINKING_LEVELS, type ThinkingLevel } from "../../shared/agents.ts";
 import { api } from "../api.ts";
 import { AppearancePicker } from "../AppearancePicker.tsx";
 import { FileEditor } from "../FileEditor.tsx";
-import { ModelInput } from "../ModelInput.tsx";
+import { ModelPicker } from "../models/ModelPicker.tsx";
 import { Field, Input, Select } from "../ui/Field.tsx";
 import { Section } from "./Section.tsx";
 import { type SettingsFields, SettingsForm } from "./SettingsForm.tsx";
@@ -15,7 +15,7 @@ const THINKING_LABELS: Record<ThinkingLevel, string> = {
   high: "High",
 };
 
-function IdentityFields({ draft, change }: SettingsFields) {
+function IdentityFields({ draft, change, defaultModel }: SettingsFields & { defaultModel: string | null }) {
   return (
     <>
       <Field label="Name">
@@ -29,8 +29,12 @@ function IdentityFields({ draft, change }: SettingsFields) {
         />
       </Field>
       <div className="grid grid-cols-[2fr_1fr] gap-4 max-md:grid-cols-1">
-        <Field label="Model" hint="Written as provider/model.">
-          <ModelInput required value={draft.model} onChange={(model) => change({ model })} />
+        <Field label="Model">
+          <ModelPicker
+            value={draft.model}
+            fallback={{ label: "Default model", model: defaultModel }}
+            onChange={(model) => change({ model })}
+          />
         </Field>
         <Field label="Thinking" hint="More thinking is slower and costs more.">
           <Select
@@ -50,7 +54,7 @@ function IdentityFields({ draft, change }: SettingsFields) {
   );
 }
 
-export function OverviewSection({ agentId }: { agentId: string }) {
+export function OverviewSection({ agentId, defaultModel }: { agentId: string; defaultModel: string | null }) {
   return (
     <>
       <Section title="Prompt" lead="Who the agent is and how it should work. It is sent with every message.">
@@ -63,7 +67,9 @@ export function OverviewSection({ agentId }: { agentId: string }) {
         />
       </Section>
       <Section title="Profile">
-        <SettingsForm agentId={agentId}>{(fields) => <IdentityFields {...fields} />}</SettingsForm>
+        <SettingsForm agentId={agentId}>
+          {(fields) => <IdentityFields {...fields} defaultModel={defaultModel} />}
+        </SettingsForm>
       </Section>
     </>
   );

@@ -47,7 +47,10 @@ export function setListed(document: Document, key: string, item: string, isListe
 
 export function setValues(file: string, values: Record<string, unknown>): (text: string) => string {
   return editYaml(file, (document) => {
-    for (const [key, value] of Object.entries(values)) setValue(document, [key], value);
+    for (const [key, value] of Object.entries(values)) {
+      if (value === null) document.delete(key);
+      else setValue(document, [key], value);
+    }
   });
 }
 

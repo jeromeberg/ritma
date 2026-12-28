@@ -12,7 +12,7 @@ A thread is a task that an agent works on in the background. It keeps longer wor
 
 ## Configuration
 
-In [config.yaml](configuration.md#config-yaml), or under **General settings > Time and limits**:
+In [config.yaml](configuration.md#config-yaml), or under **General settings > General** and **Limits**:
 
 | Setting | Default | Meaning |
 | --- | --- | --- |

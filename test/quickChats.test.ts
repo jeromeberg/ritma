@@ -128,7 +128,7 @@ test("the model setting applies to later messages, and Ritma's model is the defa
   assert.equal(app.config.global.temporary_chats.model, "local/small");
 
   assert.equal((await setModel({ model: "local/missing" })).status, 200);
-  await assert.rejects(startQuickChat(app, "three"), /local\/missing for temporary chats is not available/);
+  await assert.rejects(startQuickChat(app, "three"), /local\/missing for quick chats is not available/);
   assert.ok(collectProblems(app).some(({ message }) => message.includes("local/missing")));
   await sendMessage(app, id, "four");
   const needsYou = await until("the error shows", () => app.store.threads.get(id)?.needsYou);

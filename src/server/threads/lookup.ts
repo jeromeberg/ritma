@@ -3,6 +3,7 @@ import type { App } from "../app.ts";
 import type { AgentConfig } from "../config/schema.ts";
 import type { AgentSandbox } from "../containers/open.ts";
 import { UserError } from "../errors.ts";
+import { modelOf } from "../models.ts";
 import type { ConversationSetup } from "../runtime/types.ts";
 import type { StoredThread } from "../store/threads.ts";
 import { hasExpired, quickChatProfile } from "./quickChats.ts";
@@ -58,7 +59,7 @@ export function sandboxOf(app: App, agent: AgentConfig): AgentSandbox {
 export function conversationSetup(app: App, thread: Thread): ConversationSetup {
   const agent = agentOf(app, thread);
   return {
-    model: thread.model ?? agent.model,
+    model: thread.model ?? modelOf(app.config, agent),
     thinking: agent.thinking,
     toolset: toolsetOf(thread),
     turnsPerRun: agent.budget.turns_per_run,

@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import type { SnippetPart } from "../../shared/search.ts";
 import type { AgentSummary } from "../../shared/types.ts";
 import { Avatar } from "../Avatar.tsx";
@@ -6,7 +5,7 @@ import { formatTime } from "../format.ts";
 import { Icon } from "../ui/Icon.tsx";
 import type { Result } from "./results.ts";
 
-type Props = { result: Result; agent: AgentSummary | undefined; selected: boolean; onChoose: () => void };
+type Props = { result: Result; agent: AgentSummary | undefined };
 
 function Snippet({ parts }: { parts: SnippetPart[] }) {
   return parts.map(({ text, isMatch }, index) =>
@@ -50,27 +49,14 @@ function Title({ result }: { result: Result }) {
   );
 }
 
-export function ResultRow({ result, agent, selected, onChoose }: Props) {
-  const element = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (selected) element.current?.scrollIntoView({ block: "nearest" });
-  }, [selected]);
+export function ResultRow({ result, agent }: Props) {
   return (
-    <div
-      id={result.key}
-      role="option"
-      aria-selected={selected}
-      data-color={agent?.color}
-      ref={element}
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={onChoose}
-      className="flex cursor-pointer items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-sunken aria-selected:bg-tone-soft max-md:min-h-11"
-    >
+    <>
       <Picture agent={agent} />
       <span className="min-w-0 flex-1">
         <Title result={result} />
         <span className="block truncate text-xs text-muted">{describe(result, agent?.name ?? result.agentId)}</span>
       </span>
-    </div>
+    </>
   );
 }

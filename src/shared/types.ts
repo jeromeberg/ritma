@@ -136,6 +136,7 @@ export type EndpointModel = {
 
 export type GeneralOptions = {
   timezone: string;
+  default_model: string | null;
   temporary_chats: { model?: string };
   night_window: { start: string; end: string };
   limits: {
@@ -166,6 +167,7 @@ export type AppState = {
   pluginDrafts: PluginDraftSummary[];
   problems: ConfigProblem[];
   memoryLimit: number;
+  defaultModel: string | null;
   timezone: string;
   chatgpt: SignInState;
 };

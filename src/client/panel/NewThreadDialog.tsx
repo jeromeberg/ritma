@@ -3,7 +3,7 @@ import type { OpenPage } from "../../shared/plugins.ts";
 import type { AgentSummary } from "../../shared/types.ts";
 import { AgentSelect } from "../AgentSelect.tsx";
 import { api } from "../api.ts";
-import { ModelInput } from "../ModelInput.tsx";
+import { ModelPicker } from "../models/ModelPicker.tsx";
 import { SharedPage } from "../plugins/chat/SharedPage.tsx";
 import { Button } from "../ui/Button.tsx";
 import { Dialog } from "../ui/Dialog.tsx";
@@ -24,7 +24,7 @@ type Props = {
 export function NewThreadDialog({ agents, task: suggestedTask = "", page, onClose, onStarted = onClose }: Props) {
   const [agentId, setAgentId] = useState(agents[0]!.id);
   const [task, setTask] = useState(suggestedTask);
-  const [model, setModel] = useState("");
+  const [model, setModel] = useState<string | null>(null);
   const [when, setWhen] = useState(RIGHT_NOW);
   const { busy, error, run } = useAction();
   const submit = (event: FormEvent) => {
@@ -34,7 +34,7 @@ export function NewThreadDialog({ agents, task: suggestedTask = "", page, onClos
         agentId,
         title: "",
         task,
-        model: model.trim() || null,
+        model,
         when: toWhen(when),
         page,
       });
@@ -56,8 +56,8 @@ export function NewThreadDialog({ agents, task: suggestedTask = "", page, onClos
           <span className="font-medium">When</span>
           <WhenField value={when} onChange={setWhen} />
         </div>
-        <Field label="Model" hint="Leave empty to use the agent's model.">
-          <ModelInput value={model} placeholder={agent?.model} onChange={setModel} />
+        <Field label="Model">
+          <ModelPicker value={model} fallback={{ label: "Agent's model", model: agent?.model }} onChange={setModel} />
         </Field>
         <ErrorNote>{error}</ErrorNote>
         <div className="flex justify-end gap-2">

@@ -5,7 +5,7 @@ import { type ToolSettings, ToolSwitches } from "./agent/ToolSwitches.tsx";
 import { api } from "./api.ts";
 import { AppearancePicker } from "./AppearancePicker.tsx";
 import { Avatar } from "./Avatar.tsx";
-import { ModelInput } from "./ModelInput.tsx";
+import { ModelPicker } from "./models/ModelPicker.tsx";
 import { Button } from "./ui/Button.tsx";
 import { Field, Input, TextArea } from "./ui/Field.tsx";
 import { ErrorNote } from "./ui/Notes.tsx";
@@ -18,9 +18,9 @@ export function NewAgent({ state }: { state: AppState }) {
   const [values, setValues] = useState({
     name: usePrefill("agent"),
     description: "",
-    model: state.agents[0]?.model ?? "",
     prompt: "",
   });
+  const [model, setModel] = useState<string | null>(null);
   const [appearance, setAppearance] = useState<Appearance>({ avatar: "bob", color: "blue" });
   const [tools, setTools] = useState<ToolSettings>({ tools: [], network: false, computer: false, desktop: false });
   const { busy, error, run } = useAction();
@@ -28,7 +28,7 @@ export function NewAgent({ state }: { state: AppState }) {
   const create = (event: FormEvent) => {
     event.preventDefault();
     void run(async () => {
-      const { chatId } = await api.createAgent({ ...values, ...appearance, ...tools });
+      const { chatId } = await api.createAgent({ ...values, model: model ?? undefined, ...appearance, ...tools });
       go(threadLink(chatId));
     });
   };
@@ -62,7 +62,11 @@ export function NewAgent({ state }: { state: AppState }) {
           />
         </Field>
         <Field label="Model">
-          <ModelInput required value={values.model} onChange={(model) => change({ model })} />
+          <ModelPicker
+            value={model}
+            fallback={{ label: "Default model", model: state.defaultModel }}
+            onChange={setModel}
+          />
         </Field>
         <Field label="Prompt" hint="How it should work and answer.">
           <TextArea

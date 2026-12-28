@@ -24,7 +24,7 @@ For a question that needs no agent, click **Quick chat** or press `q`. It disapp
 
 A quick chat can search the [web](web.md) and read pages. It has no memory, files or other tools.
 
-Choose the model under **General settings > Temporary chats**, or in [config.yaml](configuration.md#config-yaml). Without one, it uses Ritma's model.
+Choose the model under **General settings > Chats**, or in [config.yaml](configuration.md#config-yaml). Without one, it uses the [default model](model-providers.md#default-model).
 
 ```yaml
 temporary_chats:

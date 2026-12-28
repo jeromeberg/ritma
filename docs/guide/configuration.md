@@ -38,6 +38,7 @@ web_search:
   backend: tavily
   api_key_env: TAVILY_API_KEY
 
+default_model: anthropic/claude-opus-5-6
 temporary_chats:
   model: anthropic/claude-haiku-5-5
 
@@ -56,7 +57,8 @@ limits:
 | `night_window`               | 01:00 to 07:00 | When [threads](threads.md) for `tonight` start. Quote times      |
 | `providers`                  | none           | See [Model providers](model-providers.md#configuration)          |
 | `web_search`                 | none           | See [Web](web.md#web-search)                                     |
-| `temporary_chats.model`      | Ritma's model  | The model of [quick chats](chats.md#quick-chats)                 |
+| `default_model`              | Ritma's model  | For agents without a model of their own, and quick chats         |
+| `temporary_chats.model`      | default model  | The model of [quick chats](chats.md#quick-chats)                 |
 | `connectors`                 | none           | See [Connectors](connectors.md)                                  |
 | `disabled_plugins`           | none           | Ids of installed [plugins](plugins.md) that are off for everyone |
 | `limits.running_threads`     | 3              | Threads that run at once, from all agents together               |

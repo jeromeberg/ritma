@@ -21,7 +21,10 @@ import { ToolsSection } from "./ToolsSection.tsx";
 type Props = { agent: AgentSummary; state: AppState; section: string; item: string };
 
 const SECTIONS: Record<string, { label: string; render: (props: Props) => ReactNode }> = {
-  overview: { label: "Overview", render: ({ agent }) => <OverviewSection agentId={agent.id} /> },
+  overview: {
+    label: "Overview",
+    render: ({ agent, state }) => <OverviewSection agentId={agent.id} defaultModel={state.defaultModel} />,
+  },
   memory: { label: "Memory", render: ({ agent, state }) => <MemorySection agent={agent} limit={state.memoryLimit} /> },
   skills: { label: "Skills", render: ({ agent, item }) => <SkillsSection agent={agent} item={item} /> },
   tools: { label: "Tools", render: ({ agent }) => <ToolsSection agent={agent} /> },

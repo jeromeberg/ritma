@@ -13,7 +13,12 @@ export const newAgentSchema = z.object({
   description: z.string().trim().max(300).default(""),
   avatar: z.enum(AGENT_AVATARS).default("bob"),
   color: z.enum(AGENT_COLORS).default("blue"),
-  model: z.string().trim().pipe(modelReference),
+  model: z
+    .string()
+    .trim()
+    .pipe(modelReference)
+    .optional()
+    .describe("Written as provider/model. Without it, the agent uses the default model"),
   tools: z.array(z.enum(AGENT_TOOLS)).default([]),
   network: z.boolean().optional(),
   computer: z.boolean().optional(),

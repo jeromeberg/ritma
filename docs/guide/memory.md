@@ -19,7 +19,7 @@ Memory is the file `agents/<id>/memory.md`, best with one fact per line:
 - Lives in Paris
 ```
 
-It can have 8,000 characters. Change this for all agents under **General settings > Time and limits**, or in [config.yaml](configuration.md#config-yaml):
+It can have 8,000 characters. Change this for all agents under **General settings > Limits**, or in [config.yaml](configuration.md#config-yaml):
 
 ```yaml
 limits:

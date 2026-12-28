@@ -1,5 +1,6 @@
 import { DESKTOP_MEMORY_MB, type DesktopState } from "../../shared/desktop.ts";
 import type { App } from "../app.ts";
+import { modelOf } from "../models.ts";
 import { UserError } from "../errors.ts";
 import { createDesktopSession, type DesktopSession } from "./session.ts";
 
@@ -62,7 +63,11 @@ export function createDesktopSessions(app: App, idleMs = IDLE_MS): DesktopSessio
       const agent = agentWithDesktop(agentId);
       if (!agent) return null;
       const state = sessions.get(agentId)?.state() ?? { running: false, control: "agent" };
-      return { ...state, modelSeesImages: app.runtime.readsImages(agent.model), memoryProblem: memoryProblem() };
+      return {
+        ...state,
+        modelSeesImages: app.runtime.readsImages(modelOf(app.config, agent)),
+        memoryProblem: memoryProblem(),
+      };
     },
     close: () => clearInterval(timer),
   };
