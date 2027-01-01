@@ -2,7 +2,7 @@
 layout: home
 hero:
   name: Ritma
-  tagline: Self-hosted personal AI agents with their own chat, threads, memory, files and tools.
+  tagline: Self-hosted AI agents with memory, browser, linux containers, spreadsheets, and much more...
   actions:
     - theme: brand
       text: Get started

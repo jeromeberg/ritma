@@ -1,0 +1,24 @@
+.home-video {
+  padding: 0 24px 48px;
+}
+
+.home-video video {
+  width: 100%;
+  max-width: 1152px;
+  height: auto;
+  margin: 0 auto;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+}
+
+@media (min-width: 640px) {
+  .home-video {
+    padding: 0 48px 64px;
+  }
+}
+
+@media (min-width: 960px) {
+  .home-video {
+    padding: 0 64px 64px;
+  }
+}

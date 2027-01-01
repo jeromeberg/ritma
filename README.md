@@ -1,47 +1,30 @@
 # Ritma
 
-A small self-hosted personal AI agent system (harness), to run on your own server or computer. With permanent agents, threads, memory, browser, isolated virtual computers with optional desktop, and much more.
+A small self-hosted AI agent system with memory, browser, linux containers, spreadsheets, and much more... It supports Claude, ChatGPT, and local models. Each agent runs in its own container.
+
+### Visit the website: [ritma.jebrg.com](https://ritma.jebrg.com/)
+
+<a href="https://ritma.jebrg.com"><img src="docs/public/trip.gif" width="600px" alt="Trip planning"/></a>
+
 
 ## Features
 
-**Agents**
+Read the [full list of features](docs/guide/introduction.md) in the documentation.
 
-- **Permanent agents**: each agent has its own chat, prompt, memory, skills, files, and tools.
-- **Threads**: delegated tasks run in the background, now or later.
-- **Routines**: recurring tasks on a schedule, or on event (such as new mail).
-
-**Tools**
-
-- **Shell and files**: agents can run commands and work with files. You can browse the files and open a terminal.
+- **Agents**: with their own memory, skills, files and tools. Agents complete longer tasks in threads (sub-agents).
+- **Board**: view all threads from to do to done, and approvals, in one place.
 - **Browser**: agents can use Chromium. You can watch and take control at any time.
 - **Own computer**: an isolated Linux system for your agent, with `sudo` and an optional desktop.
-
-**Safety**
-
-- **Inbox**: approvals and questions, all in one place.
-- **Permissions**: allow, ask or deny, for each tool and each agent.
-- **Isolation**: each agent works in its own Docker container.
-- **Budget**: set budget limits per agent.
-
-**Interface**
-
-- **Board**: a dashboard for all threads, from to do to done.
-- **Search**, **bookmarks**
-- **Keyboard navigation**
-- **Quick chats**
-- **Text editor** with syntax highlighting and markdown preview.
-
-**Customization**
-
-- **Plugins**: add screens to the app and tools for your agents.
+- **Routines**: recurring tasks on a schedule, or on event (such as new mail).
+- **Shell and files**: agents can run commands and work with files. You can browse the files and open a terminal.
 - **Connectors**: link agents to outside services and programs through MCP.
-- **Text-based configuration**: plain files with a history of changes. Agents can improve their own prompt, memory and skills.
+- **Plugins**: Mail, Calendar, Spreadsheets, 3D viewer...
 
 ## Built-in plugins
 
-- **Spreadsheets**: edit spreadsheets together with your agents. Opens XLSX and CSV files.
 - **Calendar**: iCloud, other CalDAV servers, or calendars kept on your own server.
 - **Mail**: iCloud, Gmail and other IMAP/SMTP providers.
+- **Spreadsheets**: edit spreadsheets together with your agents. Opens XLSX and CSV files.
 - **3D viewer**: view 3D models from the Files tab.
 
 ## Installation
@@ -91,6 +74,6 @@ You need to set `APP_PASSWORD` in `~/.ritma/secrets.env` (created at first launc
 
 ## License
 
-Copyright (C) 2026 Jerome Berg
+Copyright (C) 2027 Jerome Berg
 
 Ritma is licensed under the [GNU Affero General Public License, version 3 only](LICENSE). Bundled dependencies keep their own licenses.

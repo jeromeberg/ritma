@@ -4,9 +4,11 @@ description: What Ritma is, and all its features with the page that explains eac
 
 # Introduction
 
-Ritma is a small personal AI agent system that runs on your own computer or server. You create permanent agents, talk to them in a web app, and choose what each one can use.
+Ritma is a small personal AI agent system that runs on your own computer or server, with memory, browser, linux containers, spreadsheets, and much more... It supports Claude, ChatGPT, and local models. Each agent runs in its own container.
 
-**Ritma** is also the name of your main agent. It can set up the app, create other agents and give them work.
+**Ritma** is your main agent, it can create new agents, delegate work to other agents and manage everything.
+
+<img src="../public/board-dark.png" alt="Dashboard" width="600px"/>
 
 ## Features
 
