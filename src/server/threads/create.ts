@@ -4,6 +4,7 @@ import type { App } from "../app.ts";
 import { requireModel } from "../models.ts";
 import type { StoredThread } from "../store/threads.ts";
 import { agentOf } from "./lookup.ts";
+import { routineIdFrom } from "./routineOrigin.ts";
 import { startWaitingThreads } from "./start.ts";
 import { timingOf } from "./timing.ts";
 
@@ -58,13 +59,8 @@ export function createThread(app: App, request: ThreadRequest): StoredThread {
   return app.store.threads.get(id)!;
 }
 
-const ROUTINE_ORIGIN = "routine:";
-
-export const routineOrigin = (agentId: string, routineId: string, run: string | number) =>
-  `${ROUTINE_ORIGIN}${agentId}:${routineId}:${run}`;
-
 export const reportsWithoutAnswer = ({ createdByThread, origin }: StoredThread) =>
-  createdByThread !== null && origin.startsWith(ROUTINE_ORIGIN);
+  createdByThread !== null && routineIdFrom(origin) !== null;
 
 export const chatOrigin = (agentId: string) => `chat:${agentId}`;
 
@@ -84,6 +80,7 @@ export function insertChat(app: App, { agentId, kind, title, origin }: NewChat):
     createdByThread: null,
     notBefore: null,
     night: false,
+    parked: false,
     status: "doing",
     costAllowance: Number.MAX_VALUE,
     createdAt: app.now(),

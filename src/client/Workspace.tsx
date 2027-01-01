@@ -3,6 +3,7 @@ import { APP_NAME } from "../shared/app.ts";
 import type { AgentSummary, AppState } from "../shared/types.ts";
 import { AgentDetails } from "./agent/AgentDetails.tsx";
 import { api } from "./api.ts";
+import { BoardView } from "./board/BoardView.tsx";
 import { BookmarksView } from "./bookmarks/BookmarksView.tsx";
 import { QuickChatView } from "./chat/QuickChatView.tsx";
 import { ThreadView } from "./chat/ThreadView.tsx";
@@ -35,6 +36,7 @@ import { SearchDialog } from "./search/SearchDialog.tsx";
 import { useEvents } from "./useEvents.ts";
 import { useOpenThread } from "./useOpenThread.ts";
 import {
+  BOARD_LINK,
   BOOKMARKS_LINK,
   CONNECTORS_LINK,
   detailsLink,
@@ -127,16 +129,19 @@ function OpenForms({
   form,
   agent,
   state: { agents, plugins },
+  onBoard,
   onClose,
 }: {
   form: OpenedForm | undefined;
   agent: AgentSummary | undefined;
   state: AppState;
+  onBoard: boolean;
   onClose: () => void;
 }) {
   const owner = agent ?? agents[0];
   if (!form || !owner) return null;
-  if (form.kind === "thread") return <NewThreadDialog agents={[owner]} onClose={onClose} />;
+  if (form.kind === "thread")
+    return <NewThreadDialog agents={onBoard ? agents : [owner]} opensThread={!onBoard} onClose={onClose} />;
   return <RoutineDialog agents={agents} plugins={plugins} agentId={owner.id} task={form.task} onClose={onClose} />;
 }
 
@@ -168,6 +173,7 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
     "/": focusComposer,
     "?": () => setHelping(true),
     "mod+k": () => setSearching(true),
+    k: () => go(BOARD_LINK),
     a: () => go(INBOX_LINK),
     b: () => go(BOOKMARKS_LINK),
     r: () => go(ROUTINES_LINK),
@@ -250,6 +256,7 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
               thinking={state.quickChatThinking}
             />
           )}
+          {place.view === "board" && <BoardView state={state} onNewThread={() => setForm({ kind: "thread" })} />}
           {place.view === "inbox" && <InboxView state={state} />}
           {place.view === "bookmarks" && <BookmarksView state={state} />}
           {place.view === "routines" && <RoutinesView state={state} />}
@@ -321,6 +328,7 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
           form={form}
           agent={agent ?? state.agents.find(({ id }) => id === thread?.agentId)}
           state={state}
+          onBoard={place.view === "board"}
           onClose={() => setForm(undefined)}
         />
       </div>

@@ -12,6 +12,7 @@ import { IconButton } from "../ui/Button.tsx";
 import { Icon, type IconName } from "../ui/Icon.tsx";
 import { Badge } from "../ui/Notes.tsx";
 import {
+  BOARD_LINK,
   BOOKMARKS_LINK,
   CONNECTORS_LINK,
   generalLink,
@@ -164,6 +165,7 @@ export function Sidebar({
           className="max-md:hidden"
         />
       </div>
+      <PageItem href={BOARD_LINK} selected={view === "board"} icon="board" label="Board" minimized={minimized} />
       <PageItem
         href={QUICK_CHAT_LINK}
         selected={view === "quick"}

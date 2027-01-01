@@ -29,6 +29,7 @@ Ritma is a small personal AI agent system that runs on your own computer or serv
 
 - **[Permissions](permissions.md)**: allow, ask or deny, for each tool and each agent.
 - **[Budgets](budgets.md)**: spending limits for each agent.
+- **[Board](other-features.md#board)**: a dashboard view for all threads, sorted by what needs you, to do, doing and done.
 - **[Inbox](other-features.md#inbox)**: approvals and questions from all agents in one place.
 - **Isolation**: each agent works in its own Docker container.
 

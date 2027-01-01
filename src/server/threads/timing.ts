@@ -1,5 +1,5 @@
 import { Cron } from "croner";
-import type { When } from "../../shared/types.ts";
+import type { Thread, When } from "../../shared/types.ts";
 import type { App } from "../app.ts";
 import { UserError } from "../errors.ts";
 
@@ -37,9 +37,12 @@ export function parseWhen(app: App, text: string): When {
   return { kind: "at", time: time.getTime() };
 }
 
-export function timingOf(app: App, when: When): { notBefore: number | null; night: boolean } {
-  if (when.kind === "now") return { notBefore: null, night: false };
-  if (when.kind === "tonight") return { notBefore: nextNight(app), night: true };
+export type Timing = Pick<Thread, "notBefore" | "night" | "parked">;
+
+export function timingOf(app: App, when: When): Timing {
+  if (when.kind === "now") return { notBefore: null, night: false, parked: false };
+  if (when.kind === "unscheduled") return { notBefore: null, night: false, parked: true };
+  if (when.kind === "tonight") return { notBefore: nextNight(app), night: true, parked: false };
   if (when.time <= app.now()) throw new UserError("Choose a time in the future");
-  return { notBefore: when.time, night: false };
+  return { notBefore: when.time, night: false, parked: false };
 }

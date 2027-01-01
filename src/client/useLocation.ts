@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { confirmLeaving } from "./unsavedChanges.ts";
 
-const PAGES = ["quick", "inbox", "bookmarks", "routines", "plugins", "connectors", "new-agent"] as const;
+const PAGES = ["board", "quick", "inbox", "bookmarks", "routines", "plugins", "connectors", "new-agent"] as const;
 
 export type Place =
   | { view: "thread"; threadId: string; inspecting: boolean; messageId: number | null }
@@ -29,6 +29,7 @@ export const detailsLink = (agentId: string, section = "", item = "") =>
   ["#/details", agentId, section, item].filter(Boolean).join("/");
 export const generalLink = (section = "") => `#/general${section && `/${section}`}`;
 export const QUICK_CHAT_LINK = "#/quick";
+export const BOARD_LINK = "#/board";
 export const INBOX_LINK = "#/inbox";
 export const ROUTINES_LINK = "#/routines";
 export const PLUGINS_LINK = "#/plugins";

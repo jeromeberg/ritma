@@ -146,3 +146,27 @@ test("the orchestrator delegates, sees statuses but not private reports, and get
   assert.equal(app.runtime.toolIn("agent:coder:chat", "delegate"), undefined);
   assert.equal(app.runtime.toolIn("agent:ritma:work", "delegate"), undefined);
 });
+
+test("a thread that is not scheduled waits until you run it, also after a restart", async (t) => {
+  const { app, clock, close, open } = await openWithClock(t, parisWinter(10, 15));
+  const parked = createThread(app, request({ kind: "unscheduled" }, "parked"));
+  clock.now = parisWinter(12, 2);
+  await app.checkSchedule();
+  assert.equal(app.store.threads.get(parked.id)?.status, "todo");
+  await close();
+
+  const { app: second } = await open();
+  await second.checkSchedule();
+  assert.equal(second.store.threads.get(parked.id)?.status, "todo");
+  await rescheduleThread(second, parked.id, { kind: "now" });
+  await until("it is done", () => second.store.threads.get(parked.id)?.status === "done");
+});
+
+test("a thread taken off the schedule does not hold back its queue", async (t) => {
+  const { app, clock } = await openWithClock(t, parisWinter(10, 15));
+  const later: When = { kind: "at", time: clock.now + HOUR };
+  const { id } = createThread(app, { ...request(later), queue: "mail" });
+  assert.equal(app.store.threads.hasWaitingIn("mail"), true);
+  await rescheduleThread(app, id, { kind: "unscheduled" });
+  assert.equal(app.store.threads.hasWaitingIn("mail"), false);
+});

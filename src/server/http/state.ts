@@ -9,6 +9,7 @@ import type { StoredThread } from "../store/threads.ts";
 import { canAlwaysAllow } from "../permissions/alwaysAllow.ts";
 import { sourceOfTool } from "../mcp/sources.ts";
 import { summarizePlugin } from "../plugins/summary.ts";
+import { routineIdFrom } from "../threads/routineOrigin.ts";
 import { summarizeRoutines } from "../threads/routines.ts";
 import { hasWorkspace, requireThread } from "../threads/lookup.ts";
 import { currentQuickChats } from "../threads/quickChats.ts";
@@ -46,10 +47,11 @@ function summarizeAgent(app: App, agent: AgentConfig): AgentSummary {
 }
 
 function summarizeThread(app: App, thread: StoredThread, approvals: Pick<Approval, "threadId">[]): ThreadSummary {
-  const { origin: _origin, conversationId, costAllowance: _allowance, ...visible } = thread;
+  const { origin, conversationId, costAllowance: _allowance, ...visible } = thread;
   return {
     ...visible,
     thinking: thinkingOf(app, thread),
+    routine: routineIdFrom(origin),
     hasConversation: conversationId !== null,
     cost: app.store.usage.ofThread(thread.id),
     pendingApprovals: approvals.filter((approval) => approval.threadId === thread.id).length,

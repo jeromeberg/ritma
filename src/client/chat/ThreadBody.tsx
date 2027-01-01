@@ -24,14 +24,16 @@ export type ThreadBodyProps = {
   focusComposer?: boolean;
 };
 
+function describeWait({ parked, notBefore, night }: ThreadSummary): string {
+  if (parked) return "Not scheduled. It starts when you run it or give it a time.";
+  if (notBefore === null) return "Starts when a place is free.";
+  return `Starts ${night ? "in the night window, from " : ""}${formatTime(notBefore)}.`;
+}
+
 function WaitingThread({ thread }: { thread: ThreadSummary }) {
-  const start =
-    thread.notBefore === null
-      ? "Starts when a place is free."
-      : `Starts ${thread.night ? "in the night window, from " : ""}${formatTime(thread.notBefore)}.`;
   return (
     <div className="mx-auto w-full max-w-184 min-h-0 flex-1 overflow-y-auto px-4 py-6">
-      <p className="mb-3 text-muted">{start}</p>
+      <p className="mb-3 text-muted">{describeWait(thread)}</p>
       <p className="rounded-2xl bg-tone-soft px-4 py-3 leading-relaxed whitespace-pre-wrap wrap-anywhere">
         {thread.task}
       </p>

@@ -2,6 +2,7 @@ import { slugFrom } from "../shared/slug.ts";
 import type { ThreadKind } from "../shared/types.ts";
 import { api } from "./api.ts";
 import {
+  BOARD_LINK,
   BOOKMARKS_LINK,
   CONNECTORS_LINK,
   detailsLink,
@@ -96,6 +97,7 @@ const COMMANDS: Command[] = [
     run: clear,
   },
   { name: "stop", description: "Stop the agent, or cancel this thread", run: stop },
+  { name: "board", description: "Open the board of all threads", run: () => go(BOARD_LINK) },
   { name: "inbox", description: "Open the inbox", run: () => go(INBOX_LINK) },
   { name: "routines", description: "Open all routines", run: () => go(ROUTINES_LINK) },
   { name: "plugins", description: "Open plugins", run: () => go(PLUGINS_LINK) },

@@ -314,7 +314,17 @@ test("no agent can take the reserved id or be reached under it", async (t) => {
 
 test("a quick chat offers only the commands that need no agent", () => {
   const names = matchingCommands("/", "quick").map(({ name }) => name);
-  assert.deepEqual(names, ["agent", "stop", "inbox", "routines", "plugins", "connectors", "bookmarks", "settings"]);
+  assert.deepEqual(names, [
+    "agent",
+    "stop",
+    "board",
+    "inbox",
+    "routines",
+    "plugins",
+    "connectors",
+    "bookmarks",
+    "settings",
+  ]);
   assert.equal(parseCommand("/remember this", "quick")?.command, undefined);
   assert.equal(parseCommand("/clear", "work")?.command, undefined);
   assert.equal(parseCommand("/clear", "chat")?.command?.name, "clear");

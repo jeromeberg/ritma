@@ -8,6 +8,7 @@ const KEYS = [
   ["n", "new thread"],
   ["i", "inspector or conversation"],
   ["d", "agent details"],
+  ["k", "board"],
   ["a", "inbox"],
   ["b", "bookmarks"],
   ["r", "routines"],

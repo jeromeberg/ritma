@@ -19,6 +19,7 @@ const when = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("now") }),
   z.object({ kind: z.literal("tonight") }),
   z.object({ kind: z.literal("at"), time: z.number().int() }),
+  z.object({ kind: z.literal("unscheduled") }),
 ]);
 const thinkingBody = z.object({ level: z.enum(THINKING_LEVELS) });
 const scheduleBody = z.object({ when });

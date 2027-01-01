@@ -20,6 +20,7 @@ Type `/` in a chat to see them.
 | `/clear`           | The agent forgets this conversation. Only in a main chat  |
 | `/stop`            | Stops the current answer. In a thread, cancels the thread |
 | `/details`         | Opens the agent's details                                 |
+| `/board`           | Opens the [Board](other-features.md#board)                               |
 | `/inbox`           | Opens the [Inbox](other-features.md#inbox)                |
 | `/bookmarks`       | Opens the [bookmarks](other-features.md#bookmarks)        |
 | `/routines`        | Opens all routines                                        |
@@ -42,6 +43,7 @@ Single keys work while you are not writing.
 | `n`               | New thread                         |
 | `i`               | Inspect, or back to the chat       |
 | `d`               | Agent details                      |
+| `k`               | Board                              |
 | `a`               | Inbox                              |
 | `b`               | Bookmarks                          |
 | `r`               | Routines                           |

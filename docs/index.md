@@ -29,9 +29,9 @@ features:
   - title: Quick chats
     details: Ask something without choosing an agent. The chat disappears after a day.
     link: /guide/chats#quick-chats
-  - title: Inbox
-    details: Approvals, questions and problems from all agents in one place.
-    link: /guide/other-features#inbox
+  - title: Board
+    details: A dashboard view for all your threads, sorted by what needs you, to do, doing and done.
+    link: /guide/other-features#board
   - title: Permissions
     details: Allow, ask or deny, for each tool and each agent.
     link: /guide/permissions

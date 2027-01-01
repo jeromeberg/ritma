@@ -7,7 +7,7 @@ import type { TerminalState } from "./terminal.ts";
 
 export type ThreadKind = "chat" | "work" | "quick";
 export type ThreadStatus = "todo" | "doing" | "done";
-export type When = { kind: "now" } | { kind: "tonight" } | { kind: "at"; time: number };
+export type When = { kind: "now" } | { kind: "tonight" } | { kind: "at"; time: number } | { kind: "unscheduled" };
 export type Outcome = "succeeded" | "failed" | "cancelled";
 export type Report = { done: string; result: string; unresolved: string };
 export type NeedsYou = { kind: "question" | "budget" | "uncertain" | "error"; detail: string; at?: number };
@@ -23,6 +23,7 @@ export type Thread = {
   model: string | null;
   notBefore: number | null;
   night: boolean;
+  parked: boolean;
   status: ThreadStatus;
   outcome: Outcome | null;
   report: Report | null;
@@ -34,6 +35,7 @@ export type Thread = {
 
 export type ThreadSummary = Thread & {
   cost: Cost;
+  routine: string | null;
   pendingApprovals: number;
   hasConversation: boolean;
   thinking: ThinkingChoice;

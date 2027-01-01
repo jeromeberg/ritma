@@ -11,7 +11,7 @@ import { Field, TextArea } from "../ui/Field.tsx";
 import { ErrorNote } from "../ui/Notes.tsx";
 import { useAction } from "../useAction.ts";
 import { go, threadLink } from "../useLocation.ts";
-import { RIGHT_NOW, toWhen, WhenField } from "./WhenField.tsx";
+import { RIGHT_NOW, toWhen, type WhenChoice, WhenField } from "./WhenField.tsx";
 
 type Props = {
   agents: Pick<AgentSummary, "id" | "name" | "model">[];
@@ -19,9 +19,24 @@ type Props = {
   page?: OpenPage;
   onClose: () => void;
   onStarted?: () => void;
+  opensThread?: boolean;
 };
 
-export function NewThreadDialog({ agents, task: suggestedTask = "", page, onClose, onStarted = onClose }: Props) {
+const SUBMIT_LABELS: Record<WhenChoice["kind"], string> = {
+  now: "Start thread",
+  tonight: "Schedule thread",
+  at: "Schedule thread",
+  unscheduled: "Save thread",
+};
+
+export function NewThreadDialog({
+  agents,
+  task: suggestedTask = "",
+  page,
+  onClose,
+  onStarted = onClose,
+  opensThread = true,
+}: Props) {
   const [agentId, setAgentId] = useState(agents[0]!.id);
   const [task, setTask] = useState(suggestedTask);
   const [model, setModel] = useState<string | null>(null);
@@ -39,7 +54,7 @@ export function NewThreadDialog({ agents, task: suggestedTask = "", page, onClos
         page,
       });
       onStarted();
-      go(threadLink(id));
+      if (opensThread) go(threadLink(id));
     });
   };
   const isChoosing = agents.length > 1;
@@ -63,7 +78,7 @@ export function NewThreadDialog({ agents, task: suggestedTask = "", page, onClos
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={busy || !task.trim()}>
-            {when.kind === "now" ? "Start thread" : "Schedule thread"}
+            {SUBMIT_LABELS[when.kind]}
           </Button>
         </div>
       </form>

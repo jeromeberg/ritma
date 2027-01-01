@@ -1,6 +1,8 @@
 import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
 import type { ThinkingLevel } from "../../shared/agents.ts";
 import type { NeedsYou, Outcome, Report, Thread, ThreadKind, ThreadStatus } from "../../shared/types.ts";
+import { ROUTINE_ORIGIN } from "../threads/routineOrigin.ts";
+import type { Timing } from "../threads/timing.ts";
 
 export type StoredThread = Thread & {
   origin: string;
@@ -21,6 +23,7 @@ export type NewThread = {
   model: string | null;
   notBefore: number | null;
   night: boolean;
+  parked: boolean;
   status: ThreadStatus;
   costAllowance: number;
   createdAt: number;
@@ -29,6 +32,12 @@ export type NewThread = {
 type Row = Record<string, SQLOutputValue>;
 
 const VISIBLE_DONE_THREADS = 200;
+const IS_RECENTLY_DONE = `id IN (
+  SELECT id FROM (
+    SELECT id, ROW_NUMBER() OVER (PARTITION BY origin LIKE '${ROUTINE_ORIGIN}%' ORDER BY finished_at DESC) AS position
+    FROM threads WHERE kind != 'quick' AND status = 'done'
+  ) WHERE position <= ?
+)`;
 const IS_NEXT_IN_QUEUE =
   "(queue IS NULL OR NOT EXISTS (SELECT 1 FROM threads AS earlier WHERE earlier.queue = threads.queue AND earlier.status = 'doing'))";
 const HAS_PENDING_APPROVAL = "EXISTS (SELECT 1 FROM approvals WHERE thread_id = threads.id AND status = 'pending')";
@@ -53,6 +62,7 @@ function toThread(row: Row): StoredThread {
     thinking: row.thinking as ThinkingLevel | null,
     notBefore: row.not_before as number | null,
     night: row.night === 1,
+    parked: row.parked === 1,
     status: row.status as ThreadStatus,
     outcome: row.outcome as Outcome | null,
     report: parseJson<Report>(row.report),
@@ -79,8 +89,8 @@ export function createThreadStore(database: DatabaseSync) {
     insert(thread: NewThread) {
       database
         .prepare(
-          `INSERT INTO threads (id, agent_id, kind, title, task, origin, queue, created_by_thread, model, not_before, night, status, cost_allowance, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO threads (id, agent_id, kind, title, task, origin, queue, created_by_thread, model, not_before, night, parked, status, cost_allowance, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           thread.id,
@@ -94,6 +104,7 @@ export function createThreadStore(database: DatabaseSync) {
           thread.model,
           thread.notBefore,
           Number(thread.night),
+          Number(thread.parked),
           thread.status,
           thread.costAllowance,
           thread.createdAt,
@@ -107,11 +118,11 @@ export function createThreadStore(database: DatabaseSync) {
     byConversation: (conversationId: number) => findOne("conversation_id = ?", conversationId),
     nextWaiting: (now: number, isNight: boolean) =>
       findMany(
-        `WHERE status = 'todo' AND needs_you IS NULL AND (not_before IS NULL OR not_before <= ?) AND (night = 0 OR ?) AND ${IS_NEXT_IN_QUEUE} ORDER BY created_at, rowid LIMIT 1`,
+        `WHERE status = 'todo' AND parked = 0 AND needs_you IS NULL AND (not_before IS NULL OR not_before <= ?) AND (night = 0 OR ?) AND ${IS_NEXT_IN_QUEUE} ORDER BY created_at, rowid LIMIT 1`,
         now,
         Number(isNight),
       )[0],
-    hasWaitingIn: (queue: string) => findOne("status = 'todo' AND queue = ?", queue) !== undefined,
+    hasWaitingIn: (queue: string) => findOne("status = 'todo' AND parked = 0 AND queue = ?", queue) !== undefined,
     unfinished: () => findMany("WHERE status = 'doing' ORDER BY created_at, rowid"),
     unfinishedOf: (agentId: string) =>
       findMany("WHERE agent_id = ? AND kind != 'quick' AND status != 'done' ORDER BY created_at, rowid", agentId),
@@ -119,7 +130,7 @@ export function createThreadStore(database: DatabaseSync) {
       findMany("WHERE agent_id = ? AND kind = 'work' ORDER BY created_at DESC, rowid DESC LIMIT 50", agentId),
     visible: () => [
       ...findMany("WHERE kind != 'quick' AND status != 'done' ORDER BY created_at DESC, rowid DESC"),
-      ...findMany("WHERE kind != 'quick' AND status = 'done' ORDER BY finished_at DESC LIMIT ?", VISIBLE_DONE_THREADS),
+      ...findMany(`WHERE ${IS_RECENTLY_DONE} ORDER BY finished_at DESC`, VISIBLE_DONE_THREADS),
     ],
     quickChats: (activeSince: number) =>
       findMany(
@@ -140,8 +151,10 @@ export function createThreadStore(database: DatabaseSync) {
     setThinking(id: string, level: ThinkingLevel) {
       database.prepare("UPDATE threads SET thinking = ? WHERE id = ?").run(level, id);
     },
-    setTiming(id: string, notBefore: number | null, night: boolean) {
-      database.prepare("UPDATE threads SET not_before = ?, night = ? WHERE id = ?").run(notBefore, Number(night), id);
+    setTiming(id: string, { notBefore, night, parked }: Timing) {
+      database
+        .prepare("UPDATE threads SET not_before = ?, night = ?, parked = ? WHERE id = ?")
+        .run(notBefore, Number(night), Number(parked), id);
     },
     markDoing(id: string, at: number) {
       database

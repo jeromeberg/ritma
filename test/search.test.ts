@@ -72,6 +72,7 @@ function addThread(store: App["store"], id: string, createdAt: number, agentId =
     model: null,
     notBefore: null,
     night: false,
+    parked: false,
     status: "todo",
     costAllowance: 1,
     createdAt,
@@ -84,6 +85,7 @@ function returnToVersionWithoutSearch(directory: string) {
     DROP TABLE message_search;
     ALTER TABLE threads DROP COLUMN newest_indexed;
     ALTER TABLE threads DROP COLUMN thinking;
+    ALTER TABLE threads DROP COLUMN parked;
     PRAGMA user_version = 6;
   `);
   database.close();

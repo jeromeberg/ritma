@@ -96,6 +96,7 @@ const MIGRATIONS = [
   );
   `,
   `ALTER TABLE threads ADD COLUMN thinking TEXT`,
+  `ALTER TABLE threads ADD COLUMN parked INTEGER NOT NULL DEFAULT 0`,
 ];
 
 function applyMigrations(database: DatabaseSync) {

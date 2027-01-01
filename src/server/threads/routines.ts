@@ -4,7 +4,8 @@ import type { App } from "../app.ts";
 import type { AgentConfig, Routine } from "../config/schema.ts";
 import { routineOf } from "../routines.ts";
 import type { StoredThread } from "../store/threads.ts";
-import { createThread, ensureChat, routineOrigin, type ThreadRequest } from "./create.ts";
+import { createThread, ensureChat, type ThreadRequest } from "./create.ts";
+import { routineOrigin } from "./routineOrigin.ts";
 import { nextRunAfter } from "./timing.ts";
 
 function missedSince(app: App, { enabled, schedule }: Routine, lastCheck: number | undefined): number | undefined {

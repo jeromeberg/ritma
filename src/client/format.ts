@@ -31,7 +31,8 @@ export function isWaitingForYou(thread: ThreadSummary): boolean {
   return thread.needsYou !== null || thread.pendingApprovals > 0;
 }
 
-function describeStart({ notBefore, night }: Thread): string {
+function describeStart({ notBefore, night, parked }: Thread): string {
+  if (parked) return "not scheduled";
   if (notBefore === null) return "waiting to start";
   return `${night ? "tonight, " : ""}${formatTime(notBefore)}`;
 }

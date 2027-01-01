@@ -42,6 +42,7 @@ function finishNewerThreads(app: App, count: number) {
       model: null,
       notBefore: null,
       night: false,
+      parked: false,
       status: "done",
       costAllowance: 1,
       createdAt: later,

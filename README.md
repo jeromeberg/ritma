@@ -25,6 +25,7 @@ A small self-hosted personal AI agent system (harness), to run on your own serve
 
 **Interface**
 
+- **Board**: a dashboard for all threads, from to do to done.
 - **Search**, **bookmarks**
 - **Keyboard navigation**
 - **Quick chats**
