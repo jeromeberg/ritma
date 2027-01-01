@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import {
   type Attachment,
   ATTACHMENT_LIMIT_TEXT,
   MAX_ATTACHMENT_BYTES,
   MAX_ATTACHMENTS,
 } from "../../shared/attachments.ts";
+import { isInFront } from "./frontComposer.ts";
 
 export type PendingFile = { id: string; name: string; type: string; url: string };
 
@@ -29,7 +30,10 @@ export const toAttachment = ({ name, type, url }: PendingFile): Attachment => ({
   data: url.slice(url.indexOf(",") + 1),
 });
 
-export function useAttachments(run: (work: () => Promise<unknown>) => Promise<boolean>) {
+export function useAttachments(
+  run: (work: () => Promise<unknown>) => Promise<boolean>,
+  field: RefObject<HTMLElement | null>,
+) {
   const [files, setFiles] = useState<PendingFile[]>([]);
   const add = (chosen: Iterable<File>) => {
     const added = [...chosen];
@@ -48,7 +52,7 @@ export function useAttachments(run: (work: () => Promise<unknown>) => Promise<bo
     const onDrag = (event: DragEvent) => {
       if (!event.dataTransfer?.types.includes("Files")) return;
       event.preventDefault();
-      if (event.type === "drop") latestAdd.current(event.dataTransfer.files);
+      if (event.type === "drop" && isInFront(field.current)) latestAdd.current(event.dataTransfer.files);
     };
     addEventListener("dragover", onDrag);
     addEventListener("drop", onDrag);

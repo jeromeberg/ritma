@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { OpenPage } from "../../shared/plugins.ts";
 import type { ThreadKind } from "../../shared/types.ts";
 import { api } from "../api.ts";
@@ -47,10 +48,11 @@ export function Composer({
   autoFocus?: boolean;
   thinking: ThinkingSetting;
 }) {
-  const { text, write, menu, selected, hint, confirmation, action, attachments, canSend, send, onKeyDown } =
+  const { field, text, write, menu, selected, hint, confirmation, action, attachments, canSend, send, onKeyDown } =
     useComposer(context, contacts, page, start);
   const { threadId, kind, busy } = context;
-  const activeOption = menu[selected] && suggestionId(selected);
+  const menuId = useId();
+  const activeOption = menu[selected] && suggestionId(menuId, selected);
   return (
     <div className="mx-auto grid w-full max-w-184 shrink-0 gap-2 px-4 pb-4">
       <ErrorNote>{action.error}</ErrorNote>
@@ -59,17 +61,18 @@ export function Composer({
       </div>
       <SharedPage page={page} />
       <div className="relative rounded-2xl border border-line bg-sheet shadow-sm transition-colors focus-within:border-tone">
-        {menu.length > 0 && <SuggestionMenu suggestions={menu} selected={selected} />}
+        {menu.length > 0 && <SuggestionMenu id={menuId} suggestions={menu} selected={selected} />}
         <PendingFiles files={attachments.files} onRemove={attachments.remove} />
         <textarea
-          id="composer"
+          ref={field}
+          data-composer
           aria-label="Message"
           rows={2}
           value={text}
           placeholder={placeholder ?? PLACEHOLDERS[kind]}
           autoFocus={autoFocus}
           aria-autocomplete="list"
-          aria-controls={menu.length > 0 ? "suggestions" : undefined}
+          aria-controls={menu.length > 0 ? menuId : undefined}
           aria-activedescendant={activeOption}
           onChange={(event) => write(event.target.value)}
           onKeyDown={onKeyDown}

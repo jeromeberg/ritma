@@ -5,8 +5,10 @@ import { AgentDetails } from "./agent/AgentDetails.tsx";
 import { api } from "./api.ts";
 import { BoardView } from "./board/BoardView.tsx";
 import { BookmarksView } from "./bookmarks/BookmarksView.tsx";
-import { QuickChatView } from "./chat/QuickChatView.tsx";
+import { focusComposer } from "./chat/frontComposer.ts";
+import { QuickChatDialog } from "./chat/QuickChatDialog.tsx";
 import { ThreadView } from "./chat/ThreadView.tsx";
+import { useQuickChat } from "./chat/useQuickChat.ts";
 import type { OpenForm } from "./commands.ts";
 import { GeneralSettings } from "./general/GeneralSettings.tsx";
 import { Help } from "./Help.tsx";
@@ -45,7 +47,6 @@ import {
   INBOX_LINK,
   type Place,
   PLUGINS_LINK,
-  QUICK_CHAT_LINK,
   ROUTINES_LINK,
   threadLink,
   usePlace,
@@ -55,8 +56,6 @@ import { useShortcuts } from "./useShortcuts.ts";
 const VIEWS_WITH_PLUGIN_SCREEN = ["plugin", "plugin-draft"];
 
 type OpenedForm = Parameters<OpenForm>[0];
-
-const focusComposer = () => document.getElementById("composer")?.focus();
 
 const chatIdOf = (state: AppState | undefined, agentId: string | undefined) =>
   state && agentId ? chatOf(state.threads, agentId)?.id : undefined;
@@ -148,7 +147,11 @@ function OpenForms({
 export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
   const place = usePlace();
   const threadId = place.view === "thread" || place.view === "plugin" ? place.threadId || undefined : undefined;
-  const { state, connected, transcript, loadEarlier } = useEvents(threadId, onSignedOut);
+  const quickChat = useQuickChat(place);
+  const { state, connected, transcripts, loadEarlier } = useEvents(
+    [threadId, quickChat.open ? quickChat.threadId : undefined].filter((id) => id !== undefined),
+    onSignedOut,
+  );
   const layout = useLayout(place);
   const pluginChat = usePluginChat(place);
   const [tab, setTab] = useState<{ name: PanelTab; agentId: string }>({ name: "threads", agentId: "" });
@@ -162,10 +165,9 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
   const { thread, isLoading } = useOpenThread(state, threadId);
   const agentId = place.view === "thread" ? thread?.agentId : place.view === "details" ? place.agentId : undefined;
   const agent = state?.agents.find((each) => each.id === agentId);
-  const isQuickChat = place.view === "thread" && thread?.kind === "quick";
-  const prepareQuickChat = () => {
+  const openQuickChat = () => {
     layout.setDrawer(null);
-    if (place.view === "quick") focusComposer();
+    quickChat.show();
   };
   useShortcuts({
     "[": () => selectAgent(state, agentId, -1),
@@ -182,10 +184,7 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
     g: () => go(generalLink()),
     d: () => agent && go(detailsLink(agent.id)),
     i: () => place.view === "thread" && go(threadLink(place.threadId, !place.inspecting)),
-    q: () => {
-      go(QUICK_CHAT_LINK);
-      prepareQuickChat();
-    },
+    q: openQuickChat,
     n: () => setForm({ kind: "thread" }),
   });
 
@@ -204,13 +203,16 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
   );
 
   const shownPlugin = place.view === "plugin" ? state.plugins.find(({ id }) => id === place.id) : undefined;
-  const conversation = {
-    transcript,
+  const conversationIn = (id = "") => ({
+    transcript: transcripts[id],
     openForm: setForm,
-    onLoadEarlier: loadEarlier,
+    onLoadEarlier: (until?: number) => loadEarlier(id, until),
+    bookmarks: state.bookmarks.filter((bookmark) => bookmark.threadId === id),
+    approvals: state.approvals.filter((approval) => approval.threadId === id),
+  });
+  const conversation = {
+    ...conversationIn(threadId),
     contacts: thread ? contactsOf(state, thread.agentId) : [],
-    bookmarks: state.bookmarks.filter((bookmark) => bookmark.threadId === threadId),
-    approvals: state.approvals.filter((approval) => approval.threadId === threadId),
   };
 
   return (
@@ -226,10 +228,10 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
           state={state}
           selectedAgent={agent?.id}
           selectedPlugin={place.view === "plugin" ? place.id : undefined}
-          view={isQuickChat ? "quick" : place.view}
+          view={place.view}
           minimized={hasSidebarColumn && layout.minimized}
           onMinimize={layout.setMinimized}
-          onQuickChat={prepareQuickChat}
+          onQuickChat={openQuickChat}
           onSearch={() => {
             setDrawer(null);
             setSearching(true);
@@ -247,14 +249,6 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
               {menuButton || <span />}
               {panelButton}
             </div>
-          )}
-          {place.view === "quick" && (
-            <QuickChatView
-              chats={state.quickChats}
-              contacts={contactsOf(state)}
-              openForm={setForm}
-              thinking={state.quickChatThinking}
-            />
           )}
           {place.view === "board" && <BoardView state={state} onNewThread={() => setForm({ kind: "thread" })} />}
           {place.view === "inbox" && <InboxView state={state} />}
@@ -332,6 +326,14 @@ export function Workspace({ onSignedOut }: { onSignedOut: () => void }) {
           onClose={() => setForm(undefined)}
         />
       </div>
+      {quickChat.wasOpened && (
+        <QuickChatDialog
+          {...conversationIn(quickChat.threadId)}
+          state={state}
+          contacts={contactsOf(state)}
+          quickChat={quickChat}
+        />
+      )}
       {helping && <Help onClose={() => setHelping(false)} />}
       {searching && <SearchDialog state={state} onClose={() => setSearching(false)} />}
       {!connected && <ConnectionNotice />}

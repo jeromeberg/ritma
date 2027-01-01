@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AppState, LiveState, Message, ThreadUpdate } from "../shared/types.ts";
 import { api } from "./api.ts";
 
@@ -37,17 +37,20 @@ async function loadBack(threadId: string, before: number, until: number): Promis
   return { ...earlier, messages: [...earlier.messages, ...page.messages] };
 }
 
-export function useEvents(threadId: string | undefined, onSignedOut: () => void) {
+const eventsUrl = (threadIds: string[]) =>
+  `/api/events?${new URLSearchParams([...new Set(threadIds)].map((id) => ["thread", id]))}`;
+
+export function useEvents(threadIds: string[], onSignedOut: () => void) {
   const [state, setState] = useState<AppState>();
   const [transcripts, setTranscripts] = useState<Record<string, Transcript>>({});
-  const transcript = threadId ? transcripts[threadId] : undefined;
   const [connected, setConnected] = useState(false);
-  const starting = useRef(true);
+  const started = useRef(new Set<string>());
+  const url = eventsUrl(threadIds);
 
   useEffect(() => {
-    const source = new EventSource(`/api/events${threadId ? `?thread=${threadId}` : ""}`);
+    const source = new EventSource(url);
     source.onopen = () => {
-      starting.current = true;
+      started.current.clear();
       setConnected(true);
     };
     source.onerror = () => {
@@ -60,30 +63,27 @@ export function useEvents(threadId: string | undefined, onSignedOut: () => void)
     source.addEventListener("state", (event) => setState(JSON.parse(event.data)));
     source.addEventListener("thread", (event) => {
       const update = JSON.parse(event.data) as ThreadUpdate;
-      const isFirst = starting.current;
-      starting.current = false;
+      const isFirst = !started.current.has(update.threadId);
+      started.current.add(update.threadId);
       setTranscripts((known) => ({
         ...known,
         [update.threadId]: (isFirst ? replace : append)(known[update.threadId], update),
       }));
     });
     return () => source.close();
-  }, [threadId, onSignedOut]);
+  }, [url, onSignedOut]);
 
-  const loadEarlier = useCallback(
-    async (until = Infinity) => {
-      const oldest = transcript?.messages[0]?.id;
-      if (!transcript || oldest === undefined) return;
-      const page = await loadBack(transcript.threadId, oldest, until);
-      setTranscripts((known) => {
-        const current = known[transcript.threadId] ?? transcript;
-        if (current.messages[0]?.id !== oldest) return known;
-        const messages = prepend(page.messages, current.messages);
-        return { ...known, [transcript.threadId]: { ...current, hasEarlier: page.hasEarlier, messages } };
-      });
-    },
-    [transcript],
-  );
+  const loadEarlier = async (threadId: string, until = Infinity) => {
+    const oldest = transcripts[threadId]?.messages[0]?.id;
+    if (oldest === undefined) return;
+    const page = await loadBack(threadId, oldest, until);
+    setTranscripts((known) => {
+      const current = known[threadId];
+      if (!current || current.messages[0]?.id !== oldest) return known;
+      const messages = prepend(page.messages, current.messages);
+      return { ...known, [threadId]: { ...current, hasEarlier: page.hasEarlier, messages } };
+    });
+  };
 
-  return { state, connected, loadEarlier, transcript };
+  return { state, connected, loadEarlier, transcripts };
 }

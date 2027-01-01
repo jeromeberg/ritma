@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createServer } from "../src/server/http/server.ts";
+import { sendMessage } from "../src/server/threads/control.ts";
 import { SERVER_PROBLEM } from "../src/shared/configFiles.ts";
 import { collectProblems } from "../src/server/problems.ts";
-import { chatOf, createDataDirectory, openTestApp } from "./support/app.ts";
+import { chatOf, createDataDirectory, openTestApp, until } from "./support/app.ts";
+import { openSignedInServer } from "./support/server.ts";
 
 test("only a signed-in browser on the app's own origin can act", async (t) => {
   const directory = createDataDirectory(t, { agents: { coder: {} }, secrets: { APP_PASSWORD: "correct horse" } });
@@ -69,4 +71,40 @@ test("a request that cannot be read is refused, not reported as a server problem
     collectProblems(app).filter(({ path }) => path === SERVER_PROBLEM),
     [],
   );
+});
+
+test("one event stream follows the threads it names, and no others", async (t) => {
+  const password = "correct horse";
+  const directory = createDataDirectory(t, {
+    agents: { coder: {}, writer: {}, reader: {} },
+    secrets: { APP_PASSWORD: password },
+  });
+  const { app } = await openTestApp(t, directory, () => ({ text: "hi" }));
+  const { server, cookie } = await openSignedInServer(t, app, password);
+  const address = await server.listen({ port: 0, host: "127.0.0.1" });
+  const [coder, writer, reader] = ["coder", "writer", "reader"].map((id) => chatOf(app, id).id) as [
+    string,
+    string,
+    string,
+  ];
+  for (const id of [coder, writer, reader]) await sendMessage(app, id, "hello");
+
+  const follow = async (threads: string[]) => {
+    const closing = new AbortController();
+    const search = new URLSearchParams(threads.map((id) => ["thread", id]));
+    const response = await fetch(`${address}/api/events?${search}`, { headers: { cookie }, signal: closing.signal });
+    let received = "";
+    const reading = (async () => {
+      for await (const chunk of response.body!.pipeThrough(new TextDecoderStream())) received += chunk;
+    })().catch(() => undefined);
+    const followed = () =>
+      new Set([...received.matchAll(/^event: thread\ndata: (.*)\n\n/gm)].map(([, data]) => JSON.parse(data!).threadId));
+    await until("every named thread is sent", () => threads.every((id) => followed().has(id)));
+    closing.abort();
+    await reading;
+    return [...followed()].sort();
+  };
+
+  assert.deepEqual(await follow([coder]), [coder]);
+  assert.deepEqual(await follow([coder, writer]), [coder, writer].sort());
 });

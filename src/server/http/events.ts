@@ -8,7 +8,9 @@ import { describeState } from "./state.ts";
 const STATE_INTERVAL_MS = 100;
 const HEARTBEAT_MS = 20_000;
 
-const query = z.object({ thread: z.string().optional() });
+const query = z.object({
+  thread: z.preprocess((value) => (typeof value === "string" ? [value] : value), z.array(z.string()).default([])),
+});
 
 function createStateFeed(app: App) {
   const viewers = new Set<Send>();
@@ -76,7 +78,7 @@ export function registerEvents(server: FastifyInstance, app: App) {
     const { thread } = query.parse(request.query);
     reply.hijack();
     const { send } = openEventStream(reply.raw);
-    const stops = [streamState(send), ...(thread ? [streamThread(app, thread, send)] : [])];
+    const stops = [streamState(send), ...[...new Set(thread)].map((id) => streamThread(app, id, send))];
     const heartbeat = setInterval(() => reply.raw.write(": still here\n\n"), HEARTBEAT_MS);
     reply.raw.on("close", () => {
       clearInterval(heartbeat);

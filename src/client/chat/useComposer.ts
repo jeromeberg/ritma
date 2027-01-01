@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 import type { Attachment } from "../../shared/attachments.ts";
 import type { OpenPage } from "../../shared/plugins.ts";
 import { api } from "../api.ts";
@@ -38,7 +38,8 @@ export function useComposer(context: CommandContext, contacts: Contact[], page?:
   const [dismissed, setDismissed] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation>();
   const action = useAction();
-  const attachments = useAttachments(action.run);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const attachments = useAttachments(action.run, field);
   const parsed = parseCommand(text, context.kind);
   const mention = parseMention(text, contacts);
   const hasFiles = attachments.files.length > 0;
@@ -126,5 +127,5 @@ export function useComposer(context: CommandContext, contacts: Contact[], page?:
   };
 
   const hint = menu.length === 0 && parsed?.command?.argument && !parsed.argument ? parsed.command : undefined;
-  return { text, write, menu, selected, hint, confirmation, action, attachments, canSend, send, onKeyDown };
+  return { field, text, write, menu, selected, hint, confirmation, action, attachments, canSend, send, onKeyDown };
 }

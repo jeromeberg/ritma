@@ -20,7 +20,6 @@ import {
   NEW_AGENT_LINK,
   pluginLink,
   PLUGINS_LINK,
-  QUICK_CHAT_LINK,
   ROUTINES_LINK,
   threadLink,
 } from "../useLocation.ts";
@@ -113,17 +112,11 @@ function ItemContent({ icon, picture, label, minimized, badge }: ItemLook) {
   );
 }
 
-type PageItemProps = ItemLook & { href: string; selected: boolean; onClick?: () => void };
+type PageItemProps = ItemLook & { href: string; selected: boolean };
 
-function PageItem({ href, selected, onClick, ...content }: PageItemProps) {
+function PageItem({ href, selected, ...content }: PageItemProps) {
   return (
-    <a
-      href={href}
-      onClick={onClick}
-      aria-current={selected ? "page" : undefined}
-      title={content.label}
-      className={ITEM}
-    >
+    <a href={href} aria-current={selected ? "page" : undefined} title={content.label} className={ITEM}>
       <ItemContent {...content} />
     </a>
   );
@@ -166,14 +159,7 @@ export function Sidebar({
         />
       </div>
       <PageItem href={BOARD_LINK} selected={view === "board"} icon="board" label="Board" minimized={minimized} />
-      <PageItem
-        href={QUICK_CHAT_LINK}
-        selected={view === "quick"}
-        onClick={onQuickChat}
-        icon="quickChat"
-        label={QUICK_CHAT_NAME}
-        minimized={minimized}
-      />
+      <ActionItem onClick={onQuickChat} icon="quickChat" label={QUICK_CHAT_NAME} minimized={minimized} />
       <ul aria-label="Agents" className="mt-3 grid grid-cols-1 gap-0.5">
         {state.agents.map((agent) => (
           <li key={agent.id}>

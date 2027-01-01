@@ -22,7 +22,9 @@ All commands are in [Shortcuts and commands](shortcuts.md).
 
 ## Quick chats
 
-For a question that needs no agent, click **Quick chat** or press `q`. It disappears 24 hours after the last message. Its text stays on the server in the folder `state/`.
+For a question that needs no agent, click **Quick chat** or press `q`. It opens over the page you are on, which stays as it was. Close it with the button, `Esc` or a click outside.
+
+Opening it again returns to your last quick chat. Click **New chat** to ask something else or to find the other recent ones. A quick chat disappears 24 hours after the last message. Its text stays on the server in the folder `state/`.
 
 A quick chat can search the [web](web.md) and read pages. It has no memory, files or other tools. You can set how much it thinks, as in the main chat.
 
